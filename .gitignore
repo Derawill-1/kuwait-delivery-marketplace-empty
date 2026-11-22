@@ -147,3 +147,24 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# RABTA local development and backup files
+backup/
+backups/
+reports/
+*.tar.gz
+*.zip
+__pycache__/
+end
+dist-ssr/
+*.local
+pnpm-debug.log*
+
+# Historical source-file backups
+*.bak
+*.backup
+*.backup-*
+*.save
+*.before-*
+supabase/migrations/*.original.sql
+supabase/migrations/*.backup-*

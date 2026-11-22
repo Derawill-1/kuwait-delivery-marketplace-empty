@@ -1,0 +1,192 @@
+/* RABTA — project-wide Material Design 3 application layer.
+   Shared by public, vendor, rider and administration portals. */
+:root {
+  /* Canonical 8pt spacing scale (4px is the half-step). */
+  --md-space-half: 4px;
+  --md-space-1: 8px;
+  --md-space-2: 16px;
+  --md-space-3: 24px;
+  --md-space-4: 32px;
+  --md-space-5: 40px;
+  --md-space-6: 48px;
+  --md-space-7: 56px;
+  --md-space-8: 64px;
+
+  /* Shared M3 component geometry and interaction. */
+  --md-control-height: 48px;
+  --md-control-radius: 12px;
+  --md-card-radius: 16px;
+  --md-panel-radius: 20px;
+  --md-dialog-radius: 28px;
+  --md-control-gap: 8px;
+  --md-page-gutter: clamp(16px, 3vw, 32px);
+  --md-content-max-width: 1440px;
+}
+
+html { min-width: 320px; scroll-behavior: smooth; }
+body { min-width: 320px; background: var(--md-sys-color-background, var(--md3-legacy-color-f8faf7, #F8FAF7)); color: var(--md-sys-color-on-background, var(--md3-legacy-color-191d19, #14262A)); }
+
+/* Every portal uses the same typography and direction-aware foundation. */
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: var(--md-sys-color-on-surface, var(--md3-legacy-color-191d19, #14262A));
+  font-family: var(--md-font-family, "Roboto", "Inter", "Segoe UI", var(--md3-font-family-latin), sans-serif);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  text-align: start;
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) *,
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) *::before,
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) *::after { box-sizing: border-box; }
+
+html[lang="ar"], html[lang="ar"] body,
+[dir="rtl"], [dir="rtl"] :where(button, input, select, textarea) {
+  font-family: var(--md-font-arabic, "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, var(--md3-font-family-latin), sans-serif);
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app)[dir="rtl"] { direction: rtl; text-align: start; }
+:where(.app-shell, .vendor-app, .rider-app, .admin-app)[dir="ltr"] { direction: ltr; text-align: start; }
+
+/* Shared page and panel rhythm. */
+:where(.main-content, .vendor-main, .rider-main, .admin-content) {
+  min-width: 0;
+  width: 100%;
+}
+:where(.admin-panel, .admin-auth-card, .rp-panel, .rp-subpanel, .vas-panel,
+       .vendor-portal-info, .rider-portal-info, .vendor-card, .rider-card,
+       .panel, .content-card, .form-card, .dashboard-card) {
+  border-radius: var(--md-card-radius);
+}
+:where(.admin-panel, .rp-panel, .rp-subpanel, .vas-panel) {
+  border-color: var(--md-sys-color-outline-variant, var(--md3-legacy-color-c2c9c0, #C2C9C0));
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(h1, h2, h3, h4) {
+  color: var(--md-sys-color-on-surface, var(--md3-legacy-color-191d19, #14262A));
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(p, label, small, td, th) {
+  line-height: 1.5;
+}
+:where(.admin-muted, .vendor-muted, .rider-muted, .muted, .admin-footnote) {
+  color: var(--md-sys-color-on-surface-variant, var(--md3-legacy-color-414941, #414941));
+}
+
+/* Consistent controls without changing component behaviour or form semantics. */
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--md-control-radius);
+  border-color: var(--md-sys-color-outline, var(--md3-legacy-color-727970, #727970));
+  color: var(--md-sys-color-on-surface, var(--md3-legacy-color-191d19, #14262A));
+  background-color: var(--md-sys-color-surface-container-lowest, var(--md3-legacy-color-ffffff, #FFFFFF));
+  font: inherit;
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(input:not([type="checkbox"]):not([type="radio"]), select) {
+  min-height: var(--md-control-height);
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(textarea) { min-height: 104px; }
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(button, .admin-button, .rp-primary-btn, .rp-secondary-btn, .rp-danger-btn) {
+  font-family: inherit;
+  border-radius: var(--md-control-radius);
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: var(--md-focus-ring, 2px solid var(--md3-legacy-color-176b45, #0A6C74));
+  outline-offset: 2px;
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(input, textarea)::placeholder {
+  color: var(--md-sys-color-on-surface-variant, var(--md3-legacy-color-626b63, #626B63));
+  opacity: .72;
+}
+
+/* Tables and long operational registers stay readable and scroll safely. */
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(table) {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+:where(.app-shell, .vendor-app, .rider-app, .admin-app) :where(th, td) {
+  text-align: start;
+  vertical-align: middle;
+}
+:where(.admin-content, .admin-panel, .rp-table-wrap, .admin-verification-details) {
+  min-width: 0;
+}
+:where(.admin-content, .admin-panel, .rp-table-wrap) :where(table) { max-width: 100%; }
+
+/* Navigation and header controls share one spacing rhythm. */
+:where(.topbar, .vendor-header, .rider-header, .admin-header,
+       .admin-header-right, .vendor-header-actions, .rider-header-actions) {
+  min-width: 0;
+  gap: var(--md-control-gap);
+}
+:where(.menu-panel, .vendor-menu-panel, .rider-site-menu, .admin-sidebar) {
+  gap: 4px;
+}
+:where(.menu-panel, .vendor-menu-panel, .rider-site-menu, .admin-sidebar) :where(a, button) {
+  text-align: start;
+  line-height: 1.45;
+}
+
+/* Shared responsive behaviour across all portals. */
+@media (max-width: 840px) {
+  :where(.app-shell, .vendor-app, .rider-app, .admin-app) {
+    overflow-wrap: anywhere;
+  }
+  :where(.admin-layout) { grid-template-columns: minmax(0, 1fr); }
+  :where(.admin-sidebar) {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  :where(.admin-sidebar) :where(button) { flex: 0 0 auto; }
+  :where(.admin-content, .main-content, .vendor-main, .rider-main) {
+    padding-inline: var(--md-page-gutter);
+  }
+  :where(.admin-form-grid, .rp-form-grid, .admin-summary-grid, .admin-verification-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+}
+@media (max-width: 600px) {
+  :where(.app-shell, .vendor-app, .rider-app, .admin-app) { font-size: 14px; }
+  :where(.admin-panel, .rp-panel, .vas-panel, .admin-auth-card) {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  :where(.admin-content, .main-content, .vendor-main, .rider-main) {
+    padding-inline: 12px;
+  }
+  :where(.admin-content, .admin-panel, .rp-table-wrap) :where(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  :where(.admin-header, .vendor-header, .rider-header, .topbar) { flex-wrap: wrap; }
+  :where(.admin-header-right) { flex-wrap: wrap; justify-content: flex-end; }
+  :where(.admin-form-grid, .rp-form-grid, .admin-summary-grid, .admin-verification-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Dark theme compatibility for all portal roots. */
+.dark-mode :where(.admin-panel, .rp-panel, .rp-subpanel, .vas-panel),
+[data-theme="dark"] :where(.admin-panel, .rp-panel, .rp-subpanel, .vas-panel) {
+  color: var(--md-sys-color-on-surface, var(--md3-legacy-color-e1e5de, #E1E5DE));
+  border-color: var(--md-sys-color-outline-variant, var(--md3-legacy-color-414a42, #414A42));
+}
+
+/* Shared accessible loading state for lazily loaded portals */
+.md3-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--md-sys-color-on-surface, var(--md3-legacy-color-202124, #202124));
+  background: var(--md-sys-color-surface, var(--md3-legacy-color-fff, #fff));
+  font: inherit;
+  font-weight: 500;
+}

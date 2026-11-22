@@ -1,0 +1,546 @@
+/* =========================================================
+   RABTA DESIGN SYSTEM
+   Material Design 3 foundation
+   8pt spacing grid | Latin + Arabic | Responsive | RTL
+   ========================================================= */
+
+:root {
+  /* M3 COLOR ROLES — LIGHT */
+  color-scheme: light;
+
+  --md-sys-color-primary: var(--md3-legacy-color-176b45, #0A6C74);
+  --md-sys-color-on-primary: var(--md3-legacy-color-ffffff, #FFFFFF);
+  --md-sys-color-primary-container: var(--md3-legacy-color-c5f0d0, #C5F0D0);
+  --md-sys-color-on-primary-container: var(--md3-legacy-color-00210f, #00210F);
+
+  --md-sys-color-secondary: var(--md3-legacy-color-52635a, #52635A);
+  --md-sys-color-on-secondary: var(--md3-legacy-color-ffffff, #FFFFFF);
+  --md-sys-color-secondary-container: var(--md3-legacy-color-d5e8d9, #D5E8D9);
+  --md-sys-color-on-secondary-container: var(--md3-legacy-color-101f17, #101F17);
+
+  --md-sys-color-tertiary: var(--md3-legacy-color-38656a, #38656A);
+  --md-sys-color-error: var(--md3-legacy-color-ba1a1a, #BA1A1A);
+  --md-sys-color-on-error: var(--md3-legacy-color-ffffff, #FFFFFF);
+
+  --md-sys-color-background: var(--md3-legacy-color-f8faf7, #F8FAF7);
+  --md-sys-color-on-background: var(--md3-legacy-color-191d19, #14262A);
+
+  --md-sys-color-surface: var(--md3-legacy-color-f8faf7, #F8FAF7);
+  --md-sys-color-surface-container-lowest: var(--md3-legacy-color-ffffff, #FFFFFF);
+  --md-sys-color-surface-container-low: var(--md3-legacy-color-f2f5f0, #F2F5F0);
+  --md-sys-color-surface-container: var(--md3-legacy-color-ecefea, #ECEFEA);
+  --md-sys-color-surface-container-high: var(--md3-legacy-color-e6eae4, #E6EAE4);
+  --md-sys-color-surface-container-highest: var(--md3-legacy-color-e0e4de, #E0E4DE);
+
+  --md-sys-color-on-surface: var(--md3-legacy-color-191d19, #14262A);
+  --md-sys-color-on-surface-variant: var(--md3-legacy-color-414941, #414941);
+  --md-sys-color-outline: var(--md3-legacy-color-727970, #727970);
+  --md-sys-color-outline-variant: var(--md3-legacy-color-c2c9c0, #C2C9C0);
+
+  --md-sys-color-inverse-surface: var(--md3-legacy-color-2e322e, #2E322E);
+  --md-sys-color-inverse-on-surface: var(--md3-legacy-color-eff2ec, #EFF2EC);
+  --md-sys-color-inverse-primary: var(--md3-legacy-color-9dd5ad, #5FD3C8);
+
+  --md-sys-color-scrim: var(--md3-legacy-color-000000, #000000);
+  --md-sys-color-shadow: var(--md3-legacy-color-000000, #000000);
+
+  /* LEGACY COMPATIBILITY ALIASES */
+  --green: var(--md-sys-color-primary);
+  --green-dark: var(--md3-legacy-color-105536, #105536);
+  --green-light: var(--md-sys-color-secondary-container);
+  --ink: var(--md-sys-color-on-surface);
+  --muted: var(--md3-legacy-color-626b63, #626B63);
+  --line: var(--md-sys-color-outline-variant);
+  --surface: var(--md-sys-color-surface-container-lowest);
+  --page: var(--md-sys-color-background);
+  --radius: 16px;
+
+  /* 8PT SPACING GRID */
+  --md-space-0: 0;
+  --md-space-half: 4px;
+  --md-space-1: 8px;
+  --md-space-2: 16px;
+  --md-space-3: 24px;
+  --md-space-4: 32px;
+  --md-space-5: 40px;
+  --md-space-6: 48px;
+  --md-space-7: 56px;
+  --md-space-8: 64px;
+  --md-space-9: 72px;
+  --md-space-10: 80px;
+
+  /* TYPOGRAPHY — MATERIAL 3 SCALE */
+  --md-font-latin: "Roboto", "Inter", "Segoe UI", var(--md3-font-family-latin), sans-serif;
+  --md-font-arabic: "Noto Sans Arabic", "Noto Naskh Arabic",
+                    Tahoma, var(--md3-font-family-latin), sans-serif;
+  --md-font-family: var(--md-font-latin);
+
+  --md-type-display-large: 57px;
+  --md-type-display-medium: 45px;
+  --md-type-display-small: 36px;
+  --md-type-headline-large: 32px;
+  --md-type-headline-medium: 28px;
+  --md-type-headline-small: 24px;
+  --md-type-title-large: 22px;
+  --md-type-title-medium: 16px;
+  --md-type-title-small: 14px;
+  --md-type-body-large: 16px;
+  --md-type-body-medium: 14px;
+  --md-type-body-small: 12px;
+  --md-type-label-large: 14px;
+  --md-type-label-medium: 12px;
+  --md-type-label-small: 11px;
+
+  --md-line-display: 1.12;
+  --md-line-headline: 1.25;
+  --md-line-title: 1.35;
+  --md-line-body: 1.5;
+
+  /* SHAPE TOKENS */
+  --md-shape-none: 0;
+  --md-shape-extra-small: 4px;
+  --md-shape-small: 8px;
+  --md-shape-medium: 12px;
+  --md-shape-large: 16px;
+  --md-shape-extra-large: 28px;
+  --md-shape-full: 9999px;
+
+  /* ELEVATION TOKENS */
+  --md-elevation-0: none;
+  --md-elevation-1: 0 1px 3px rgba(0,0,0,.12),
+                    0 1px 2px rgba(0,0,0,.08);
+  --md-elevation-2: 0 2px 6px rgba(0,0,0,.12),
+                    0 1px 3px rgba(0,0,0,.08);
+  --md-elevation-3: 0 4px 8px rgba(0,0,0,.12),
+                    0 2px 4px rgba(0,0,0,.08);
+  --md-elevation-4: 0 6px 12px rgba(0,0,0,.12);
+  --md-elevation-5: 0 8px 16px rgba(0,0,0,.14);
+
+  /* INTERACTION */
+  --md-focus-ring: 2px solid var(--md-sys-color-primary);
+  --md-control-min-height: 48px;
+  --md-transition-standard: 200ms ease;
+
+  /* LAYOUT */
+  --md-content-max-width: 1440px;
+  --md-page-gutter: clamp(16px, 3vw, 32px);
+}
+
+/* DARK COLOR ROLES */
+.dark-mode,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --md-sys-color-primary: var(--md3-legacy-color-9dd5ad, #5FD3C8);
+  --md-sys-color-on-primary: var(--md3-legacy-color-00391c, #00391C);
+  --md-sys-color-primary-container: var(--md3-legacy-color-00522c, #00522C);
+  --md-sys-color-on-primary-container: var(--md3-legacy-color-baf1c7, #BAF1C7);
+
+  --md-sys-color-secondary: var(--md3-legacy-color-b9ccbe, #B9CCBE);
+  --md-sys-color-on-secondary: var(--md3-legacy-color-24352a, #24352A);
+  --md-sys-color-secondary-container: var(--md3-legacy-color-3a4b3f, #3A4B3F);
+  --md-sys-color-on-secondary-container: var(--md3-legacy-color-d5e8d9, #D5E8D9);
+
+  --md-sys-color-tertiary: var(--md3-legacy-color-a0cfd3, #A0CFD3);
+  --md-sys-color-error: var(--md3-legacy-color-ffb4ab, #FFB4AB);
+  --md-sys-color-on-error: var(--md3-legacy-color-690005, #690005);
+
+  --md-sys-color-background: var(--md3-legacy-color-111a14, #111A14);
+  --md-sys-color-on-background: var(--md3-legacy-color-e1e5de, #E1E5DE);
+
+  --md-sys-color-surface: var(--md3-legacy-color-111a14, #111A14);
+  --md-sys-color-surface-container-lowest: var(--md3-legacy-color-0c130e, #0C130E);
+  --md-sys-color-surface-container-low: var(--md3-legacy-color-18221b, #18221B);
+  --md-sys-color-surface-container: var(--md3-legacy-color-1c2920, #1C2920);
+  --md-sys-color-surface-container-high: var(--md3-legacy-color-26342a, #26342A);
+  --md-sys-color-surface-container-highest: var(--md3-legacy-color-303e34, #303E34);
+
+  --md-sys-color-on-surface: var(--md3-legacy-color-e1e5de, #E1E5DE);
+  --md-sys-color-on-surface-variant: var(--md3-legacy-color-c1c9bf, #C1C9BF);
+  --md-sys-color-outline: var(--md3-legacy-color-8b938a, #8B938A);
+  --md-sys-color-outline-variant: var(--md3-legacy-color-414a42, #414A42);
+
+  --md-sys-color-inverse-surface: var(--md3-legacy-color-e1e5de, #E1E5DE);
+  --md-sys-color-inverse-on-surface: var(--md3-legacy-color-2e322e, #2E322E);
+  --md-sys-color-inverse-primary: var(--md3-legacy-color-176b45, #0A6C74);
+
+  --green-dark: var(--md3-legacy-color-9dd5ad, #5FD3C8);
+  --green-light: var(--md3-legacy-color-263d2d, #263D2D);
+  --ink: var(--md-sys-color-on-surface);
+  --muted: var(--md3-legacy-color-aab7ac, #AAB7AC);
+  --line: var(--md-sys-color-outline-variant);
+  --surface: var(--md-sys-color-surface-container-low);
+  --page: var(--md-sys-color-background);
+}
+
+/* SHARED TYPOGRAPHY AND BOX MODEL */
+html {
+  box-sizing: border-box;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+body,
+.app-shell,
+.vendor-app,
+.rider-app,
+.admin-app {
+  font-family: var(--md-font-family);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+/* Arabic font selection follows the active document direction. */
+html[lang="ar"],
+html[lang="ar"] body,
+[dir="rtl"] {
+  font-family: var(--md-font-arabic);
+  font-feature-settings: "kern";
+  line-height: var(--md-line-body);
+}
+
+/* Use logical alignment so both directions work naturally. */
+[dir="ltr"],
+[dir="rtl"] {
+  text-align: start;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Accessible keyboard focus */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: var(--md-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Responsive images and embedded content */
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Tablet and compact layout reference points:
+   600px mobile | 840px tablet | 1200px desktop */
+
+/* RABTA Material 3 — shared portal application layer */
+:root {
+  --md-space-1: 4px;
+  --md-space-2: 8px;
+  --md-space-3: 12px;
+  --md-space-4: 16px;
+  --md-space-5: 24px;
+  --md-space-6: 32px;
+  --md-space-7: 40px;
+  --md-space-8: 48px;
+
+  --md-control-height: 48px;
+  --md-control-radius: 12px;
+  --md-card-radius: 16px;
+  --md-dialog-radius: 28px;
+}
+
+html {
+  font-synthesis: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Roboto", "Inter", "Noto Sans Arabic",
+    "Noto Naskh Arabic", "Segoe UI", Tahoma, var(--md3-font-family-latin), sans-serif;
+}
+
+html:lang(ar),
+html:lang(ar) body,
+html:lang(ar) button,
+html:lang(ar) input,
+html:lang(ar) select,
+html:lang(ar) textarea,
+[lang="ar"] {
+  font-family: "Noto Sans Arabic", "Noto Naskh Arabic",
+    Tahoma, var(--md3-font-family-latin), sans-serif;
+}
+
+.app-shell,
+.vendor-app,
+.rider-app,
+.admin-app {
+  font-family: inherit;
+  text-align: start;
+}
+
+button,
+input,
+select,
+textarea {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  border-radius: var(--md-control-radius);
+}
+
+button {
+  min-height: 40px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select {
+  min-height: var(--md-control-height);
+}
+
+textarea {
+  min-height: 96px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--green, var(--md3-legacy-color-16834a, #16834a));
+  outline-offset: 2px;
+}
+
+img,
+video,
+svg {
+  max-width: 100%;
+}
+
+[dir="rtl"] {
+  text-align: start;
+}
+
+[dir="rtl"] input,
+[dir="rtl"] textarea {
+  text-align: start;
+}
+
+@media (max-width: 600px) {
+  .app-shell,
+  .vendor-app,
+  .rider-app,
+  .admin-app {
+    min-width: 0;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* RABTA M3 CONSOLIDATED MIGRATION LAYER v1 */
+:root {
+  color-scheme: light;
+  --md-sys-color-primary: var(--md3-legacy-color-176b45, #0A6C74);
+  --md-sys-color-on-primary: var(--md3-legacy-color-ffffff, #FFFFFF);
+  --md-sys-color-primary-container: var(--md3-legacy-color-c5f0d0, #C5F0D0);
+  --md-sys-color-on-primary-container: var(--md3-legacy-color-00210f, #00210F);
+  --md-sys-color-secondary: var(--md3-legacy-color-52635a, #52635A);
+  --md-sys-color-on-secondary: var(--md3-legacy-color-ffffff, #FFFFFF);
+  --md-sys-color-secondary-container: var(--md3-legacy-color-d5e8d9, #D5E8D9);
+  --md-sys-color-background: var(--md3-legacy-color-f8faf7, #F8FAF7);
+  --md-sys-color-surface: var(--md3-legacy-color-ffffff, #FFFFFF);
+  --md-sys-color-surface-container: var(--md3-legacy-color-ecefea, #ECEFEA);
+  --md-sys-color-on-surface: var(--md3-legacy-color-191d19, #14262A);
+  --md-sys-color-on-surface-variant: var(--md3-legacy-color-414941, #414941);
+  --md-sys-color-outline: var(--md3-legacy-color-727970, #727970);
+  --md-sys-color-outline-variant: var(--md3-legacy-color-c2c9c0, #C2C9C0);
+  --md-sys-color-error: var(--md3-legacy-color-ba1a1a, #BA1A1A);
+  --md-font-latin: "Roboto", "Inter", "Segoe UI", var(--md3-font-family-latin), sans-serif;
+  --md-font-arabic: "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, var(--md3-font-family-latin), sans-serif;
+  --md-font-family: var(--md-font-latin);
+  --md-space-1: 8px;
+  --md-space-2: 16px;
+  --md-space-3: 24px;
+  --md-space-4: 32px;
+  --md-space-5: 40px;
+  --md-space-6: 48px;
+  --md-shape-small: 8px;
+  --md-shape-medium: 12px;
+  --md-shape-large: 16px;
+  --md-shape-extra-large: 28px;
+  --md-elevation-1: 0 1px 2px rgba(20, 35, 25, .12), 0 1px 3px rgba(20, 35, 25, .08);
+  --md-elevation-2: 0 2px 6px rgba(20, 35, 25, .12), 0 1px 2px rgba(20, 35, 25, .08);
+  --md-elevation-3: 0 4px 12px rgba(20, 35, 25, .14);
+  --md-control-height: 48px;
+  --md-focus-ring: 0 0 0 3px rgba(23, 107, 69, .22);
+  --green: var(--md-sys-color-primary);
+  --green-dark: var(--md3-legacy-color-105536, #105536);
+  --green-light: var(--md-sys-color-secondary-container);
+  --ink: var(--md-sys-color-on-surface);
+  --muted: var(--md3-legacy-color-626b63, #626B63);
+  --line: var(--md-sys-color-outline-variant);
+  --surface: var(--md-sys-color-surface);
+  --page: var(--md-sys-color-background);
+  --radius: var(--md-shape-large);
+}
+
+html { font-family: var(--md-font-family); text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; }
+html:lang(ar), html:lang(ar) body, html:lang(ar) button, html:lang(ar) input,
+html:lang(ar) select, html:lang(ar) textarea, [lang="ar"] {
+  font-family: var(--md-font-arabic);
+}
+body, button, input, select, textarea { font-family: inherit; }
+#root { min-width: 320px; }
+.app-shell, .vendor-app, .rider-app, .admin-app {
+  font-family: var(--md-font-family);
+  text-align: start;
+}
+.vendor-app, .rider-app, .admin-app {
+  color: var(--md-sys-color-on-surface);
+}
+button, input, select, textarea { line-height: 1.5; }
+button { min-height: 40px; }
+input:not([type="checkbox"]):not([type="radio"]), select { min-height: var(--md-control-height); }
+input, select, textarea { max-width: 100%; }
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  box-shadow: var(--md-focus-ring);
+}
+[dir="rtl"] { text-align: start; }
+[dir="rtl"] input, [dir="rtl"] textarea { text-align: start; }
+[dir="rtl"] .admin-header, [dir="rtl"] .admin-header-right,
+[dir="rtl"] .admin-layout { direction: rtl; }
+[dir="rtl"] .admin-table-wrap { direction: rtl; }
+[dir="rtl"] .admin-table-wrap th, [dir="rtl"] .admin-table-wrap td { text-align: start; }
+@media (max-width: 720px) {
+  .app-shell, .vendor-app, .rider-app, .admin-app { min-width: 0; }
+  .admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-sidebar { width: 100%; }
+  .admin-content { min-width: 0; }
+  .admin-table-wrap { max-width: 100%; overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* RABTA M3 ADMIN OPERATIONAL LOCALIZATION LAYER */
+
+
+/* RABTA M3 Admin operational components — localization and responsive layer */
+.admin-app,
+.admin-verification,
+.rp-panel,
+.vas-panel {
+  min-width: 0;
+  font-family: var(--md-font-family, "Roboto", "Inter", sans-serif);
+  text-align: start;
+}
+.admin-app :is(input, select, textarea, button),
+.admin-verification :is(input, select, textarea, button),
+.rp-panel :is(input, select, textarea, button),
+.vas-panel :is(input, select, textarea, button) {
+  font: inherit;
+}
+.admin-app :is(input:not([type="checkbox"]):not([type="radio"]), select),
+.admin-verification :is(input:not([type="checkbox"]):not([type="radio"]), select),
+.rp-panel :is(input:not([type="checkbox"]):not([type="radio"]), select),
+.vas-panel :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  min-height: var(--md-control-height, 48px);
+  border-radius: var(--md-shape-medium, 12px);
+  max-width: 100%;
+}
+.admin-app :is(textarea), .admin-verification textarea,
+.rp-panel textarea, .vas-panel textarea {
+  border-radius: var(--md-shape-medium, 12px);
+  max-width: 100%;
+}
+.admin-app :is(button), .admin-verification :is(button),
+.rp-panel :is(button), .vas-panel :is(button) {
+  border-radius: var(--md-shape-medium, 12px);
+}
+.admin-verification-card, .admin-panel, .rp-subpanel, .rp-request-item, .vas-panel > div {
+  border-radius: var(--md-shape-large, 16px);
+}
+.admin-verification-grid, .rp-form-grid {
+  min-width: 0;
+}
+.admin-verification-details,
+.admin-document-links,
+.rp-request-meta,
+.rp-request-detail-grid {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[dir="rtl"] .admin-app,
+[dir="rtl"] .admin-verification,
+[dir="rtl"] .rp-panel,
+[dir="rtl"] .vas-panel {
+  direction: rtl;
+  text-align: start;
+}
+[dir="rtl"] .admin-app :is(th, td, label, input, select, textarea),
+[dir="rtl"] .admin-verification :is(th, td, label, input, select, textarea),
+[dir="rtl"] .rp-panel :is(th, td, label, input, select, textarea),
+[dir="rtl"] .vas-panel :is(th, td, label, input, select, textarea) {
+  text-align: start;
+}
+[dir="rtl"] .admin-actions,
+[dir="rtl"] .rp-form-footer,
+[dir="rtl"] .admin-header-right {
+  direction: rtl;
+}
+[dir="rtl"] .admin-verification-card,
+[dir="rtl"] .rp-request-item,
+[dir="rtl"] .vas-panel {
+  text-align: start;
+}
+@media (max-width: 720px) {
+  .admin-verification-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-verification-card, .rp-subpanel, .vas-panel > div { min-width: 0; }
+  .rp-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .rp-request-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-actions, .rp-form-footer { flex-wrap: wrap; }
+  .vas-panel select, .vas-panel textarea, .vas-panel input { width: 100%; box-sizing: border-box; }
+}

@@ -1,0 +1,140 @@
+/* RABTA shared Arabic and RTL foundation */
+:root {
+  --md3-font-arabic: "Noto Sans Arabic", "Noto Kufi Arabic",
+    "Tahoma", sans-serif;
+}
+
+html[lang="ar"],
+html[lang="ar"] body,
+[dir="rtl"] {
+  font-family: var(--md3-font-arabic);
+}
+
+[dir="rtl"] {
+  direction: rtl;
+  text-align: start;
+}
+
+[dir="ltr"] {
+  direction: ltr;
+  text-align: start;
+}
+
+/* Direction-aware typography and controls */
+[dir="rtl"] input,
+[dir="rtl"] textarea,
+[dir="rtl"] select {
+  direction: rtl;
+  text-align: start;
+}
+
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[type="password"] {
+  direction: ltr;
+  text-align: left;
+}
+
+[dir="rtl"] input::placeholder,
+[dir="rtl"] textarea::placeholder {
+  text-align: right;
+}
+
+/* Shared layout primitives */
+[dir="rtl"] .md3-layout,
+[dir="rtl"] .md3-toolbar,
+[dir="rtl"] .md3-navigation,
+[dir="rtl"] .md3-action-row {
+  direction: rtl;
+}
+
+[dir="rtl"] .md3-back-icon {
+  transform: scaleX(-1);
+}
+
+/* Logical alignment for common portal components */
+[dir="rtl"] .admin-content,
+[dir="rtl"] .admin-panel,
+[dir="rtl"] .vendor-app,
+[dir="rtl"] .rider-app,
+[dir="rtl"] .app-shell {
+  text-align: start;
+}
+
+[dir="rtl"] th,
+[dir="rtl"] td,
+[dir="rtl"] label,
+[dir="rtl"] .admin-panel,
+[dir="rtl"] .vendor-portal-info,
+[dir="rtl"] .rider-portal-info {
+  text-align: start;
+}
+
+/* Preserve intentional LTR data such as references and identifiers */
+[dir="rtl"] .order-number,
+[dir="rtl"] .batch-number,
+[dir="rtl"] .vendor-number,
+[dir="rtl"] .reference-number,
+[dir="rtl"] .transaction-reference,
+[dir="rtl"] code,
+[dir="rtl"] pre {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+/* Accessible controls */
+:where(button, input, select, textarea, a, [role="button"]):focus-visible {
+  outline: 3px solid var(--md-sys-color-primary, #356b52);
+  outline-offset: 2px;
+}
+
+:where(button, [role="button"]) {
+  min-height: 40px;
+}
+
+/* Small-screen portal layouts */
+@media (max-width: 840px) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-content,
+  .vendor-app,
+  .rider-app,
+  .app-shell {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-form-grid,
+  .admin-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-content,
+  .admin-panel {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-content,
+  .vendor-app,
+  .rider-app {
+    padding-inline: max(12px, env(safe-area-inset-left));
+  }
+
+  table {
+    max-width: 100%;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+  }
+}
