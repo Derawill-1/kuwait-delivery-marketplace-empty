@@ -1,0 +1,32 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rabta.rider",
+      "sha256_cert_fingerprints": [
+        "8D:17:EF:3D:E3:5A:FC:A2:04:E1:A7:8A:E9:14:39:F8:EE:F5:85:FF:AB:E5:CE:59:4E:F6:3D:51:EA:F3:15:13"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rabta.vendor",
+      "sha256_cert_fingerprints": [
+        "8D:17:EF:3D:E3:5A:FC:A2:04:E1:A7:8A:E9:14:39:F8:EE:F5:85:FF:AB:E5:CE:59:4E:F6:3D:51:EA:F3:15:13"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rabta.admin",
+      "sha256_cert_fingerprints": [
+        "8D:17:EF:3D:E3:5A:FC:A2:04:E1:A7:8A:E9:14:39:F8:EE:F5:85:FF:AB:E5:CE:59:4E:F6:3D:51:EA:F3:15:13"
+      ]
+    }
+  }
+]

@@ -10,6 +10,25 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RABTA" />
+
+<script id="rabta-dynamic-manifest">
+(() => {
+  const path = window.location.pathname;
+  const manifest =
+    path.startsWith('/vendor') ? '/manifest-vendor.webmanifest' :
+    path.startsWith('/admin') ? '/manifest-admin.webmanifest' :
+    path.startsWith('/rider') ? '/manifest-rider.webmanifest' :
+    null;
+
+  if (manifest) {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = manifest;
+    document.head.appendChild(link);
+  }
+})();
+</script>
+
 </head>
   <body>
     <div id="root"></div>
