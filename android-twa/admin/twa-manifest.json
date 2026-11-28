@@ -1,0 +1,48 @@
+{
+  "packageId": "com.rabta.admin",
+  "host": "rabta-test-v2.derawill27.workers.dev",
+  "name": "RABTA Admin",
+  "launcherName": "RABTA Admin",
+  "display": "standalone",
+  "themeColor": "#0A6C74",
+  "themeColorDark": "#0A6C74",
+  "navigationColor": "#F6F8FA",
+  "navigationColorDark": "#101820",
+  "backgroundColor": "#F6F8FA",
+  "enableNotifications": false,
+  "startUrl": "/admin",
+  "iconUrl": "https://rabta-test-v2.derawill27.workers.dev/icons/rabta-admin-512.png",
+  "maskableIconUrl": "https://rabta-test-v2.derawill27.workers.dev/icons/rabta-admin-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./rabta-release-key.jks",
+    "alias": "rabta"
+  },
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "orientation": "portrait",
+  "webManifestUrl": "https://rabta-test-v2.derawill27.workers.dev/manifest-admin.webmanifest",
+  "fallbackType": "customtabs",
+  "minSdkVersion": 21,
+  "fingerprints": [
+    {
+      "name": "RABTA Release",
+      "value": "8D:17:EF:3D:E3:5A:FC:A2:04:E1:A7:8A:E9:14:39:F8:EE:F5:85:FF:AB:E5:CE:59:4E:F6:3D:51:EA:F3:15:13"
+    }
+  ],
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://rabta-test-v2.derawill27.workers.dev/",
+  "shortcuts": [],
+  "displayOverride": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "generatorApp": "bubblewrap-cli"
+}
