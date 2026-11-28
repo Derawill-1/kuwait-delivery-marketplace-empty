@@ -61,7 +61,19 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_MIRROR" >> "$GITHUB_ENV"
 
           mkdir -p "$HOME/.bubblewrap"
-          printf '%s\\n' "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$SDK_MIRROR\"}" > "$HOME/.bubblewrap/config.json"
+          python - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          config = {
+              "jdkPath": os.environ["JAVA_HOME"],
+              "androidSdkPath": os.environ["ANDROID_HOME"],
+          }
+          target = Path.home() / ".bubblewrap" / "config.json"
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(json.dumps(config) + "\n", encoding="utf-8")
+          json.loads(target.read_text(encoding='utf-8'))
+          print("Valid Bubblewrap configuration:", target.read_text())
+          PYCODE
           cat "$HOME/.bubblewrap/config.json"
           echo "Both Android SDK variables now use the same path."
 
