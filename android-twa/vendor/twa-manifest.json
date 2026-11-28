@@ -23,7 +23,7 @@
   "orientation": "portrait",
   "webManifestUrl": "https://rabta-test-v2.derawill27.workers.dev/manifest-vendor.webmanifest",
   "fallbackType": "customtabs",
-  "minSdkVersion": 21,
+  "minSdkVersion": 24,
   "fingerprints": [
     {
       "name": "RABTA Release",
