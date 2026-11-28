@@ -52,27 +52,25 @@ jobs:
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
           cat "$HOME/.bubblewrap/config.json"
 
-      - name: Validate signing key secret
+      - name: Prepare existing signing key
         env:
           KEYSTORE: ${{ secrets.RABTA_KEYSTORE_BASE64 }}
         run: |
           python - <<'PYCODE'
           import os, base64, re
-          value = os.environ.get("KEYSTORE", "")
-          clean = re.sub(r"\s+", "", value)
-          print("Secret present:", bool(value))
-          print("Encoded length:", len(clean))
-          print("Valid Base64 characters:", bool(re.fullmatch(r"[A-Za-z0-9+/]*={0,2}", clean)))
-          try:
-              decoded = base64.b64decode(clean, validate=True)
-              print("Decoded successfully:", bool(decoded))
-              print("Decoded byte length:", len(decoded))
-          except Exception as e:
-              print("Decode error:", type(e).__name__)
-              raise
+          from pathlib import Path
+
+          value = os.environ["KEYSTORE"]
+          clean = re.sub(r"\\s+", "", value)
+          decoded = base64.b64decode(clean, validate=True)
+
+          target = Path("android-twa/${{ matrix.app }}/android-keystore")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(decoded)
+
+          print("Signing key decoded and saved successfully.")
+          print("Key size:", len(decoded), "bytes")
           PYCODE
-          mkdir -p android-twa/${{ matrix.app }}
-          printf '%s' "$KEYSTORE" | tr -d '\\r\\n ' | base64 --decode > android-twa/${{ matrix.app }}/android-keystore
           test -s android-twa/${{ matrix.app }}/android-keystore
 
       - name: Configure app
