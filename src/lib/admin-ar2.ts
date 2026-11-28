@@ -90,4 +90,10 @@ export const adminPairs2: [string, string][] = [
   ['Customer reschedule', 'العميل طلب إعادة الجدولة'], ['Rider delay', 'تأخر السائق'],
   ['Add a note (optional)', 'أضف ملاحظة (اختياري)'], ['Anything RABTA should know', 'أي شيء تود إعلام RABTA به'],
   ['Area', 'المنطقة'], ['Details', 'التفاصيل'], ['Reason', 'السبب'],
+  ['Pricing and rules', 'التسعير والقواعد'], ['Vendor rules', 'قواعد المتاجر'], ['Rider rules', 'قواعد السائقين'],
+  ['New vendor sign-ups', 'تسجيل متاجر جديدة'], ['Vendors can request riders', 'يمكن للمتاجر طلب السائقين'],
+  ['Vendors can send bulk orders', 'يمكن للمتاجر إرسال طلبات مجمّعة'], ['Vendors can request Now deliveries', 'يمكن للمتاجر طلب التوصيل الفوري'],
+  ['Vendors can request Today and Later deliveries', 'يمكن للمتاجر طلب التوصيل اليوم أو لاحقاً'],
+  ['New rider sign-ups', 'تسجيل سائقين جدد'], ['Riders can accept jobs', 'يمكن للسائقين قبول المهام'],
+  ['Riders can accept bulk jobs', 'يمكن للسائقين قبول المهام المجمّعة'], ['Riders can report failed or returned stops', 'يمكن للسائقين الإبلاغ عن التوقفات الفاشلة أو المرتجعة'],
 ];

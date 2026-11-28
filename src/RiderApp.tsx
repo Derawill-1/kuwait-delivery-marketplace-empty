@@ -1,3 +1,9 @@
+import { RiderJobsScreen, RiderHistoryScreen, RiderAccountScreen, RiderHelpScreen, RiderBackBar } from './RiderScreens';
+import { RiderTabs } from './RiderTabs';
+import RiderEarnings from './RiderEarnings';
+
+
+import { useRiderDialogs, } from './RiderDialogs';
 import { M3PasswordInput } from './components/ui/M3PasswordInput';
 import { M3Button } from './components/ui/M3Components';
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
@@ -96,7 +102,8 @@ type TaskStop = {
 };
 
 const KUWAIT_CENTER: [number, number] = [29.3759, 47.9774];
-const SUPPORT_WHATSAPP = ""; // Add the official RABTA support number later.
+const SUPPORT_WHATSAPP = "";
+void SUPPORT_WHATSAPP; // Add the official RABTA support number later.
 const ROUTING_URL = "https://router.project-osrm.org";
 
 function messageOf(error: unknown) {
@@ -111,6 +118,7 @@ function formatDate(value?: string | null) {
     timeStyle: "short",
   });
 }
+void formatDate;
 
 function money(value?: number | null) {
   return value == null ? "Awaiting calculation" : `${Number(value).toFixed(3)} KD`;
@@ -155,13 +163,14 @@ function RiderMap({
   const points = singleStop.filter(
     (s) => s.delivery_lat != null && s.delivery_lng != null,
   );
+  const coarse = (v: number) => Math.round(v * 100) / 100;
 
   const center = position ?? pickup ?? KUWAIT_CENTER;
   const line: LatLngExpression[] = [];
   if (position) line.push(position);
   if (pickup) line.push(pickup);
   points.forEach((s) => {
-    line.push([s.delivery_lat!, s.delivery_lng!]);
+    line.push([coarse(s.delivery_lat!), coarse(s.delivery_lng!)]);
   });
 
   return (
@@ -181,7 +190,7 @@ function RiderMap({
           <CircleMarker
             center={position}
             radius={9}
-            pathOptions={{ color: "#fff", weight: 3, fillColor: "#1677e8", fillOpacity: 1 }}
+            pathOptions={{ color: "#fff", weight: 3, fillColor: "#202124", fillOpacity: 1 }}
           >
             <Popup>Your current location</Popup>
           </CircleMarker>
@@ -190,7 +199,7 @@ function RiderMap({
           <CircleMarker
             center={pickup}
             radius={9}
-            pathOptions={{ color: "#fff", weight: 3, fillColor: "#dc3939", fillOpacity: 1 }}
+            pathOptions={{ color: "#fff", weight: 3, fillColor: "#159447", fillOpacity: 1 }}
           >
             <Popup>Vendor pickup</Popup>
           </CircleMarker>
@@ -199,12 +208,12 @@ function RiderMap({
           const last = index === points.length - 1;
           const color =
             task.task_type === "single"
-              ? "#159447"
-              : last ? "#159447" : "#e4a51b";
+              ? "#c43d3d"
+              : last ? "#c43d3d" : "#e4a51b";
           return (
             <CircleMarker
               key={stop.order_id}
-              center={[stop.delivery_lat!, stop.delivery_lng!]}
+              center={[coarse(stop.delivery_lat!), coarse(stop.delivery_lng!)]}
               radius={8}
               pathOptions={{
                 color: "#fff",
@@ -214,8 +223,8 @@ function RiderMap({
               }}
             >
               <Popup>
-                {stop.order_number} — {stop.customer_name}
-                {task.task_type === "batch" && last ? " (final planned stop)" : ""}
+                {task.task_type === "single" ? "Delivery area" : `Stop ${index + 1}`}
+                {task.task_type === "batch" && last ? " · final stop" : ""}
               </Popup>
             </CircleMarker>
           );
@@ -228,10 +237,10 @@ function RiderMap({
         )}
       </MapContainer>
       <div className="rider-map-legend">
-        <span><i className="dot blue" /> Rider</span>
-        <span><i className="dot red" /> Pickup</span>
-        {task.task_type === "batch" && <span><i className="dot yellow" /> Pending stops</span>}
-        <span><i className="dot green" /> Destination / final planned stop</span>
+        <span><i className="dot black" /> Rider</span>
+        <span><i className="dot green" /> Pickup</span>
+        {task.task_type === "batch" && <span><i className="dot yellow" /> Intermediate stops</span>}
+        <span><i className="dot red" /> Destination / final stop</span>
       </div>
       <p className="rider-map-note">
         Map routes are indicative. Follow the live road-navigation directions when travelling.
@@ -364,10 +373,48 @@ export default function RiderApp() {
   const [activeStops, setActiveStops] = useState<TaskStop[]>([]);
   const [history, setHistory] = useState<Task[]>([]);
   const [position, setPosition] = useState<[number, number] | null>(null);
+  const dlg = useRiderDialogs(position);
+  const [acctEdit, setAcctEdit] = useState(false);
+  useEffect(() => {
+    let l = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
+    if (!l) { l = document.createElement("link"); l.rel = "manifest"; document.head.appendChild(l); }
+    l.href = "/manifest-rider.webmanifest";
+  }, []);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem("rabta-theme") === "dark");
+  useEffect(() => {
+    localStorage.setItem("rabta-theme", darkMode ? "dark" : "light");
+    document.documentElement.classList.toggle("dark-mode", darkMode);
+    document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
+  const posRef = useRef(position);
+  posRef.current = position;
+  useEffect(() => {
+    if (!activeTask) return;
+    const send = () => {
+      const p = posRef.current;
+      if (p) void supabase.rpc("rider_log_ping", { p_task_id: activeTask.id, p_lat: p[0], p_lng: p[1], p_accuracy: null });
+    };
+    send();
+    const t = window.setInterval(send, 20000);
+    return () => window.clearInterval(t);
+  }, [activeTask?.id]);
+  useEffect(() => {
+    if (!activeTask) return;
+    const holder: { lock: { release: () => Promise<void> } | null } = { lock: null };
+    const wl = (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+    const get = async () => {
+      try { if (wl && document.visibilityState === "visible") holder.lock = await wl.request("screen"); } catch { /* optional */ }
+    };
+    void get();
+    const onVis = () => { if (document.visibilityState === "visible") void get(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { document.removeEventListener("visibilitychange", onVis); void holder.lock?.release(); };
+  }, [activeTask?.id]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [routeError, setRouteError] = useState("");
+void routeError;
   const [profileForm, setProfileForm] = useState({
     full_name: "",
     nationality: "",
@@ -450,11 +497,10 @@ export default function RiderApp() {
     setActiveTask(data as Task | null);
 
     if (data) {
-      const { data: stops, error: stopError } = await supabase
-        .from("rider_task_orders")
-        .select("id, order_id, stop_sequence, stop_status, order:delivery_orders(order_number, customer_name, delivery_address)")
-        .eq("task_id", data.id)
-        .order("stop_sequence");
+      const { data: stops, error: stopError } = await supabase.rpc(
+        "rider_task_details",
+        { p_task_id: data.id }
+      );
       if (stopError) throw stopError;
       setActiveStops((stops ?? []) as unknown as TaskStop[]);
     } else {
@@ -493,6 +539,40 @@ export default function RiderApp() {
       setError(messageOf(e));
     }
   }, [loadProfile, loadActive, loadHistory, loadAvailable]);
+
+  const [pull, setPull] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    let startY = 0, active = false, dist = 0;
+    const onStart = (e: TouchEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (window.scrollY > 0 || t?.closest?.(".leaflet-container,.m3-dialog,textarea,input,select")) { active = false; return; }
+      startY = e.touches[0].clientY; active = true; dist = 0;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!active) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy <= 0) { dist = 0; setPull(0); return; }
+      dist = Math.min(dy * 0.5, 90);
+      setPull(dist);
+    };
+    const onEnd = async () => {
+      if (!active) return;
+      active = false;
+      if (dist >= 60 && userId) {
+        setRefreshing(true); setPull(48);
+        try { await refreshAll(userId); } finally { setRefreshing(false); setPull(0); }
+      } else setPull(0);
+    };
+    document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: true });
+    document.addEventListener("touchend", onEnd);
+    return () => {
+      document.removeEventListener("touchstart", onStart);
+      document.removeEventListener("touchmove", onMove);
+      document.removeEventListener("touchend", onEnd);
+    };
+  }, [userId, refreshAll]);
 
   useEffect(() => {
     let mounted = true;
@@ -646,7 +726,7 @@ export default function RiderApp() {
       return;
     }
 
-    const confirmed = window.confirm(
+    const confirmed = await dlg.confirm(
       "IMPORTANT: RABTA ORDER ACCEPTANCE RULES\\n\\n" +
       "By accepting this task, you commit to completing it. This applies to the entire order or every delivery in a bulk batch.\\n\\n" +
       "You cannot cancel an accepted task yourself. If an emergency or serious issue prevents you from continuing, you must contact RABTA and request platform review and approval.\\n\\n" +
@@ -743,27 +823,9 @@ export default function RiderApp() {
       "Other",
     ];
 
-    const menu = reasons.map((reason, index) => `${index + 1}. ${reason}`).join("\\n");
-    const choice = window.prompt(
-      `Why are you skipping ${stop.order?.order_number ?? "this package"}?\\n\\n${menu}\\n\\nEnter a number:`,
-    );
-    if (choice === null) return;
-
-    const index = Number(choice.trim()) - 1;
-    if (!Number.isInteger(index) || index < 0 || index >= reasons.length) {
-      setError("Please select a valid skip reason from 1 to 11.");
-      return;
-    }
-
-    let reason = reasons[index];
-    if (reason === "Other") {
-      const explanation = window.prompt("Explain the reason for skipping this package:");
-      if (!explanation || !explanation.trim()) {
-        setError("An explanation is required when selecting Other.");
-        return;
-      }
-      reason = `Other: ${explanation.trim()}`;
-    }
+    const picked = await dlg.reason(`Why are you skipping ${stop.order?.order_number ?? "this package"}?`, reasons);
+    if (!picked) return;
+    const reason = picked;
 
     setBusy(true);
     setError("");
@@ -785,28 +847,20 @@ export default function RiderApp() {
 
   async function completeStop(stop: TaskStop) {
     if (!activeTask) return;
-    const result = window.prompt(
-      "Type DELIVERED, FAILED or RETURNED for this stop.",
-      "DELIVERED",
-    );
-    if (!result) return;
-    const normalized = result.toLowerCase();
-    if (!["delivered", "failed", "returned"].includes(normalized)) {
-      setError("Please enter DELIVERED, FAILED or RETURNED.");
-      return;
-    }
-    const note = window.prompt("Optional note for this stop:", "") ?? "";
+    const out = await dlg.stopResult(`Stop ${stop.stop_sequence} · ${stop.order?.order_number ?? "delivery"}`, stop.order_id);
+    if (!out) return;
+    const normalized = out.result;
+    const note = out.note;
     setBusy(true);
     setError("");
     try {
-      const { error: stopError } = await supabase.rpc("rider_complete_stop", {
+      const { error: stopError } = await supabase.rpc(normalized === "delivered" ? "rider_complete_stop" : "rider_stop_not_delivered", {
         p_task_id: activeTask.id,
         p_order_id: stop.order_id,
         p_result: normalized,
         p_note: note,
       });
       if (stopError) throw stopError;
-      setNotice("Stop updated.");
       await refreshAll(userId!);
     } catch (e) {
       setError(messageOf(e));
@@ -916,6 +970,7 @@ export default function RiderApp() {
     if (!activeTask) return null;
     return activeTask;
   }, [activeTask]);
+void currentTaskCard;
 
   if (!sessionReady) {
     return <div className="rider-loading">Loading RABTA Rider…</div>;
@@ -923,26 +978,14 @@ export default function RiderApp() {
 
   if (!userId) {
     return (
-      <main className={`rider-app ${portalInfo ? "rider-info-open" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
+      <main className={`rider-app ${portalInfo ? "rider-info-open" : ""}${darkMode ? " dark-mode" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
         <header className="rider-header">
           {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => goBackInfo()}>←</M3Button>}
           <a className="rider-brand" href="/">RABTA <span>RIDER</span></a>
-          <LanguageToggle language={language} onChange={setLanguage} />
+          <div className="rider-header-tools"><M3Button className="rider-theme-btn" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "\u2600" : "\u263E"}</M3Button><LanguageToggle language={language} onChange={setLanguage} /></div>
 
-        <M3Button className="rider-menu-toggle" type="button"
-            aria-label="Toggle rider navigation" aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "✕" : "☰"}</M3Button>
-        </header>
-        {menuOpen && (
-          <nav className="rider-site-menu" aria-label="Rider portal navigation">
-            <a href="/">Home</a>
-            <M3Button type="button" onClick={() => { setPortalInfo("about"); setMenuOpen(false); }}>About RABTA</M3Button>
-            <M3Button type="button" onClick={() => { setPortalInfo("how"); setMenuOpen(false); }}>How it works</M3Button>
-
-            <M3Button type="button" onClick={() => { setPortalInfo("contact"); setMenuOpen(false); }}>Contact</M3Button>
-            <M3Button type="button" onClick={() => { setPortalInfo("policies"); setMenuOpen(false); }}>Policies &amp; Transparency</M3Button>
-          </nav>
-        )}
+                </header>
+        
         {portalInfo && (
           <section className="rider-portal-info">
             {(() => {
@@ -1008,29 +1051,16 @@ export default function RiderApp() {
   }
 
   return (
-    <main className={`rider-app ${portalInfo ? "rider-info-open" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
+    <main className={`rider-app ${portalInfo ? "rider-info-open" : ""}${darkMode ? " dark-mode" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
+      {dlg.node}
+      <div className="rptr" aria-hidden="true" style={{ height: pull }}>{pull > 0 ? (refreshing ? "Refreshing\u2026" : pull >= 60 ? "Release to refresh" : "Pull to refresh") : null}</div>
+      <RiderTabs page={page} onPick={(id: string) => setPage(id as Page)} />
       <header className="rider-header">
         {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => setPortalInfo(null)}>←</M3Button>}
         <a className="rider-brand" href="/">RABTA <span>RIDER</span></a>
-          <LanguageToggle language={language} onChange={setLanguage} />
-        <div className="rider-header-right">
-          <span className="rider-online"><i /> Signed in</span>
-          <M3Button className="rider-menu-toggle" type="button"
-            aria-label="Toggle rider navigation" aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "✕" : "☰"}</M3Button>
-          <M3Button className="rider-logout" onClick={() => void logout()}>Log out</M3Button>
-        </div>
-      </header>
-      {menuOpen && (
-          <nav className="rider-site-menu" aria-label="Rider portal navigation">
-            <a href="/">Home</a>
-            <M3Button type="button" onClick={() => { setPortalInfo("about"); setMenuOpen(false); }}>About RABTA</M3Button>
-            <M3Button type="button" onClick={() => { setPortalInfo("how"); setMenuOpen(false); }}>How it works</M3Button>
-
-            <M3Button type="button" onClick={() => { setPortalInfo("contact"); setMenuOpen(false); }}>Contact</M3Button>
-            <M3Button type="button" onClick={() => { setPortalInfo("policies"); setMenuOpen(false); }}>Policies &amp; Transparency</M3Button>
-          </nav>
-        )}
+          <div className="rider-header-tools"><M3Button className="rider-theme-btn" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "\u2600" : "\u263E"}</M3Button><LanguageToggle language={language} onChange={setLanguage} /></div>
+              </header>
+      
         {portalInfo && (
           <section className="rider-portal-info">
 
@@ -1073,199 +1103,24 @@ export default function RiderApp() {
         </aside>
 
         <section className="rider-content">
-          <div className="rider-mobile-nav">
-            {(["home", "history", "payouts", "profile", "support"] as Page[]).map((key) => (
-              <M3Button key={key} className={page === key ? "active" : ""} onClick={() => setPage(key)}>
-                {key === "home" ? "Home" : key === "history" ? "History" : key === "payouts" ? "Earnings" : key === "profile" ? "Profile" : "Support"}
-              </M3Button>
-            ))}
-          </div>
-
+          
           {error && <div className="rider-alert error">{error}</div>}
           {notice && <div className="rider-alert success">{notice}</div>}
 
           {page === "home" && (
-            <>
-              <div className="rider-page-heading">
-                <div>
-                  <div className="rider-eyebrow">RIDER DASHBOARD</div>
-                  <h1>Available deliveries</h1>
-                  <p className="rider-muted">Browse available single deliveries and bulk batches.</p>
-                </div>
-                <M3Button className="rider-outline" onClick={() => void refreshAll(userId)}>Refresh</M3Button>
-              </div>
+        <RiderJobsScreen tasks={available} activeTask={activeTask} activeStops={activeStops} approved={approved} position={position}
+          onAccept={(t: any) => acceptTask(t)} onPickup={(x: any) => pickupStop(x)} onSkip={(x: any) => skipStop(x)} onComplete={(x: any) => completeStop(x)}
+          onUpdateTask={(a: any, r?: any) => updateTask(a, r)} confirm={dlg.confirm} ask={dlg.reason}
+          renderMap={(t: any, stops: any[]) => (t.pickup_lat != null && t.pickup_lng != null) ? <RiderMap task={t.task_type === "single" ? t : { ...t, orders: stops }} position={position} /> : null}
+          onOpenAccount={() => setPage("profile")} />
+      )}
 
-              {!approved && (
-                <div className="rider-verification-banner">
-                  <strong>Verification required</strong>
-                  <p>You can browse available deliveries, but you cannot accept a task until RABTA approves your documents.</p>
-                  <M3Button className="rider-primary small" onClick={() => setPage("profile")}>Complete verification</M3Button>
-                </div>
-              )}
+          {page === "history" && <RiderHistoryScreen history={history} />}
 
-              {currentTaskCard && (
-                <section className="rider-panel rider-active-panel">
-                  <div className="rider-panel-heading">
-                    <div><div className="rider-eyebrow">YOUR ACTIVE TASK</div><h2>{activeTask?.task_type === "batch" ? "Bulk batch" : "Single delivery"}</h2></div>
-                    <span className="rider-pill">{activeTask?.status.replace("_", " ")}</span>
-                  </div>
-                  <p className="rider-muted">Accepted {formatDate(activeTask?.accepted_at)}</p>
-                  {activeStops.map((stop) => (
-                    <div className="rider-stop-row" key={stop.id}>
-                      <div>
-                        <strong>{stop.order?.order_number ?? "Delivery"}</strong>
-                        <span>{stop.order?.customer_name ?? "Customer"} · {stop.order?.delivery_address ?? ""}</span>
-                        <small>Stop {stop.stop_sequence} · {stop.stop_status}</small>
-                      </div>
-                      {activeTask?.status === "accepted" && stop.stop_status === "pending" && (
-                        <div className="rider-action-row">
-                          <M3Button className="rider-primary small" disabled={busy} onClick={() => void pickupStop(stop)}>Confirm pickup</M3Button>
-                          <M3Button className="rider-danger small" disabled={busy} onClick={() => void skipStop(stop)}>Skip package</M3Button>
-                        </div>
-                      )}
-                      {["picked_up", "in_progress"].includes(activeTask?.status ?? "") && stop.stop_status === "picked_up" && (
-                        <M3Button className="rider-outline small" disabled={busy} onClick={() => void completeStop(stop)}>Update stop</M3Button>
-                      )}
-                    </div>
-                  ))}
-                  <div className="rider-action-row">
-
-                    {activeTask?.status === "picked_up" && (
-                      <M3Button className="rider-primary" disabled={busy} onClick={() => void updateTask("start_delivery")}>Start delivery</M3Button>
-                    )}
-                    {activeTask?.status === "in_progress" && (
-                      <M3Button className="rider-danger" disabled={busy} onClick={() => {
-                        const reason = window.prompt("Explain why this task must be returned. Administrator review may be required.");
-                        if (reason) void updateTask("request_reassignment", reason);
-                      }}>Request return</M3Button>
-                    )}
-                  </div>
-                </section>
-              )}
-
-              {routeError && <div className="rider-alert warning">{routeError}</div>}
-              <div className="rider-results-heading">
-                <h2>Available now</h2>
-                <span>{available.length} tasks</span>
-              </div>
-              {available.length === 0 ? (
-                <div className="rider-empty">
-                  <div className="rider-empty-icon">⌁</div>
-                  <h3>No available deliveries right now</h3>
-                  <p>New vendor orders will appear here when available.</p>
-                </div>
-              ) : (
-                <div className="rider-task-list">
-                  {available.map((task) => {
-                    const stops = task.routeOrder ?? task.orders ?? [];
-                    const orderCount = task.task_type === "batch" ? stops.length : 1;
-                    const hasCoordinates = task.pickup_lat != null && task.pickup_lng != null;
-                    const mapTask = task.task_type === "single" ? task : { ...task, orders: stops };
-                    return (
-                      <article className="rider-task-card" key={`${task.task_type}-${task.task_key}`}>
-                        <div className="rider-task-top">
-                          <div>
-                            <span className="rider-task-type">{task.task_type === "batch" ? "BULK BATCH" : "SINGLE DELIVERY"}</span>
-                            <h3>{task.batch_number ?? task.order_number}</h3>
-                            <p>{orderCount} {orderCount === 1 ? "delivery" : "deliveries"}</p>
-                          </div>
-                          <div className="rider-fee">
-                            <strong>{money(task.service_fee ?? stops.reduce((sum, s) => sum + (s.service_fee ?? 0), 0))}</strong>
-                            <small>RABTA service amount</small>
-                          </div>
-                        </div>
-                        <div className="rider-route-summary">
-                          <div><span className="route-pin pickup" /> <section><small>PICKUP</small><strong>{task.pickup_address}</strong></section></div>
-                          {task.task_type === "single" ? (
-                            <div><span className="route-pin destination" /><section><small>DESTINATION</small><strong>{task.delivery_address}</strong></section></div>
-                          ) : stops.map((stop, index) => (
-                            <div key={stop.order_id}>
-                              <span className={`route-pin ${index === stops.length - 1 ? "destination" : "pending"}`} />
-                              <section><small>STOP {index + 1} · {stop.order_number}</small><strong>{stop.delivery_address}</strong></section>
-                            </div>
-                          ))}
-                        </div>
-                        {hasCoordinates ? (
-                          <RiderMap task={mapTask} position={position} />
-                        ) : (
-                          <div className="rider-map-missing">Pickup coordinates are not available for this task.</div>
-                        )}
-                        <div className="rider-metrics">
-                          <div><small>Rider to pickup</small><strong>{task.roadKm != null ? `${task.roadKm.toFixed(1)} km` : "Route unavailable"}</strong></div>
-                          <div><small>Pickup travel ETA</small><strong>{task.roadMinutes != null ? `${Math.round(task.roadMinutes)} min` : "—"}</strong></div>
-
-                        </div>
-                        {task.task_type === "batch" && (
-                          <p className="rider-route-note">
-                            Planned stop order is based on road-route distance. Confirm the route before accepting.
-                          </p>
-                        )}
-                        <M3Button
-                          className="rider-primary full"
-                          disabled={busy || !approved || !!activeTask || (task.task_type === "batch" && stops.length < 2)}
-                          onClick={() => void acceptTask(task)}
-                        >
-                          {!approved ? "Approval required" : activeTask ? "Complete active task first" : "Accept task"}
-                        </M3Button>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </>
-          )}
-
-          {page === "history" && (
-            <>
-              <div className="rider-page-heading">
-                <div><div className="rider-eyebrow">YOUR RECORD</div><h1>Task history</h1><p className="rider-muted">History is grouped by the Kuwait date you accepted each task.</p></div>
-                <M3Button className="rider-outline" onClick={() => userId && void loadHistory(userId)}>Refresh</M3Button>
-              </div>
-              {history.length === 0 ? (
-                <div className="rider-empty"><h3>No completed or resolved tasks yet</h3><p>Your task history will appear here.</p></div>
-              ) : (
-                <div className="rider-panel">
-                  {Object.entries(
-                    history.reduce<Record<string, Task[]>>((groups, task) => {
-                      const date = task.history_date || task.accepted_at.slice(0, 10);
-                      if (!groups[date]) groups[date] = [];
-                      groups[date].push(task);
-                      return groups;
-                    }, {})
-                  ).map(([date, tasks]) => (
-                    <section className="rider-history-day" key={date}>
-                      <h3 className="rider-history-date-heading">
-                        {new Date(`${date}T12:00:00+03:00`).toLocaleDateString("en-GB", {
-                          timeZone: "Asia/Kuwait",
-                          weekday: "long",
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric"
-                        })}
-                      </h3>
-                      {tasks.map((task) => (
-                        <div className="rider-history-row" key={task.id}>
-                          <div>
-                            <strong>{task.task_type === "batch" ? "Bulk batch" : "Single delivery"}</strong>
-                            <small>Accepted: {formatDate(task.accepted_at)}</small>
-                            {task.picked_up_at && <small>Picked up: {formatDate(task.picked_up_at)}</small>}
-                            {task.delivered_at && <small>Delivered: {formatDate(task.delivered_at)}</small>}
-                            {task.returned_at && <small>Returned: {formatDate(task.returned_at)}</small>}
-                            {task.cancelled_at && <small>Cancelled: {formatDate(task.cancelled_at)}</small>}
-                          </div>
-                          <span className={`rider-pill ${task.status}`}>{task.status.replace("_", " ")}</span>
-                        </div>
-                      ))}
-                    </section>
-                  ))}
-                </div>
-              )}
-              <p className="rider-small">Customer phone numbers and private customer details are not displayed in history.</p>
-            </>
-          )}
-
-          {page === "payouts" && <RiderPayouts />}
-      {page === "profile" && (
+          {page === "payouts" && <RiderBackBar title="Earnings" onBack={() => setPage("profile")} />}
+      {page === "payouts" && <><RiderEarnings /><RiderPayouts /></>}
+      {page === "profile" && (acctEdit ? (<><RiderBackBar title="Profile and documents" onBack={() => setAcctEdit(false)} />{(<>
+<div className="racct__bar"><M3Button type="button" className="rider-outline small" onClick={() => void logout()}>Log out</M3Button></div>
             <>
               <div className="rider-page-heading"><div><div className="rider-eyebrow">YOUR ACCOUNT</div><h1>Rider profile</h1><p className="rider-muted">Keep your identity and vehicle details up to date.</p></div></div>
               <section className="rider-panel">
@@ -1317,36 +1172,14 @@ export default function RiderApp() {
                 <M3Button className="rider-danger" onClick={() => void logout()}>Log out</M3Button>
               </section>
             </>
-          )}
+          </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} />))}
 
-          {page === "support" && (
-            <>
-              <div className="rider-page-heading"><div><div className="rider-eyebrow">WE ARE HERE TO HELP</div><h1>Help & support</h1><p className="rider-muted">Guidance for common rider tasks.</p></div></div>
-              {[
-                ["Registration and verification","Register with your mobile number, verify your OTP, complete your profile and upload both sides of your Civil ID. You cannot accept deliveries until approved."],
-                ["Accepting a delivery","Review the pickup, destinations, route and service amount before accepting. Acceptance commits you to the entire single order or bulk batch. You cannot cancel an accepted task yourself. Any emergency cancellation or return request must go through RABTA platform review and approval. Unauthorized cancellation or abandonment may result in a platform ban. You may have only one active task at a time."],
-                ["Bulk deliveries","A bulk batch is one task with several delivery stops. Follow the displayed stop order and update each stop after its outcome."],
-                ["Failed delivery or return","Record the actual outcome and contact RABTA support with the task details. Returns and reassignment may require administrator review."],
-                ["Complaints and disputes","Keep relevant order numbers and explain the issue clearly. Do not share customer information publicly."],
-              ].map(([title, body]) => (
-                <details className="rider-help-item" key={title}>
-                  <summary>{title}</summary><p>{body}</p>
-                </details>
-              ))}
-              <section className="rider-panel">
-                <h2>Contact RABTA</h2>
-                <p className="rider-muted">The official support WhatsApp number will be connected here when supplied.</p>
-                {SUPPORT_WHATSAPP ? (
-                  <a className="rider-primary support-link" href={`https://wa.me/${SUPPORT_WHATSAPP}`} target="_blank" rel="noreferrer">Message RABTA support on WhatsApp</a>
-                ) : (
-                  <M3Button className="rider-outline" disabled>WhatsApp support not configured yet</M3Button>
-                )}
-              </section>
-            </>
-          )}
+          {page === "support" && <RiderHelpScreen onInfo={(k: any) => setPortalInfo(k)} />}
         </section>
       </div>
       <footer className="rider-footer">RABTA · Rider Portal · Kuwait</footer>
     </main>
   );
 }
+
+void money;

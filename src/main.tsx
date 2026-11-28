@@ -1,3 +1,4 @@
+import RiderSplash from "./RiderSplash";
 import './design-system/legacy-compat.css';
 import { lazy, Suspense } from 'react';
 const LazyApp = lazy(() => import("./App.tsx"));
@@ -34,7 +35,7 @@ createRoot(document.getElementById('root')!).render(
     {isAdminPage
       ? <AdminApp />
       : isRiderAppPage
-        ? <RiderApp />
+        ? <><RiderSplash /><RiderApp /></>
         : isVendorPage
           ? <VendorApp />
           : isPublicRiderPage

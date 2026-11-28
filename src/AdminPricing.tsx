@@ -24,7 +24,7 @@ const toDisplay = (r: Row, v: number) => (isShare(r) ? Math.round(v * 10000) / 1
 const fromDisplay = (r: Row, v: number) => (isShare(r) ? v / 100 : v);
 const unitText = (r: Row) => (r.unit === 'share' ? '%' : r.unit === 'x' ? '×' : r.unit);
 const rangeText = (r: Row) => {
-  if (r.min_value == null && r.max_value == null) return '';
+  if (r.unit === 'switch' || (r.min_value == null && r.max_value == null)) return '';
   const lo = r.min_value == null ? '' : toDisplay(r, Number(r.min_value));
   const hi = r.max_value == null ? '' : toDisplay(r, Number(r.max_value));
   return `Allowed: ${lo} to ${hi} ${unitText(r)}`;
@@ -154,7 +154,7 @@ export default function AdminPricing(props: PricingProps) {
       <M3Toast kind="success" message={message} onClose={() => setMessage('')} />
       <div className="ap-head">
         <div>
-          <h2>Pricing</h2>
+          <h2>Pricing and rules</h2>
           <p className="admin-muted">Every price, commission and refund rule. Changes apply to new requests only; an order keeps the price it was given.</p>
         </div>
         <M3Button type="button" className="admin-secondary" onClick={downloadCsv}>Download CSV</M3Button>

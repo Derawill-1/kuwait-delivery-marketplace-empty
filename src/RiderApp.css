@@ -707,3 +707,69 @@
     font-size: 12px !important;
   }
 }
+
+
+/* RABTA rider workflow refresh */
+.rscreen{max-width:720px!important;padding-inline:16px!important}
+.rcard{border-radius:20px!important;border-color:var(--md-sys-color-outline-variant,#d5ded9)!important;box-shadow:0 3px 14px rgba(20,38,42,.07);text-align:start}
+.rcard__map{height:126px!important}
+.rcard__body{padding:15px 16px!important;align-items:flex-start!important}
+.rcard__main{gap:9px!important}
+.rcard__price{color:var(--md-sys-color-primary,#0A6C74)}
+.rcard__row{font-size:13px!important;line-height:19px!important;color:var(--md-sys-color-on-surface-variant,#52635d)}
+.rcard__vendor strong{color:var(--md-sys-color-on-surface,#17251e);font-weight:700}
+.ract{padding:16px!important;border:1px solid var(--md-sys-color-outline-variant,#d5ded9)!important;border-radius:22px!important;background:var(--md-sys-color-surface,#fff)!important;box-shadow:0 4px 18px rgba(20,38,42,.06)}
+.ract__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.ract__head h2{margin:3px 0 0;font-size:20px;line-height:26px;font-weight:700}
+.ract__eyebrow{font-size:10px;letter-spacing:1.2px;color:var(--md-sys-color-primary,#0A6C74);font-weight:800}
+.ract__vendor{display:flex;align-items:center;gap:13px;padding:13px;border-radius:16px;background:var(--md-sys-color-surface-container,#f2f5f3)}
+.ract__vendor img,.ract__vendor-mark{width:54px;height:54px;flex:0 0 54px;border-radius:14px;object-fit:cover}
+.ract__vendor-mark{display:grid;place-items:center;background:var(--md-sys-color-primary,#0A6C74);color:#fff;font-size:24px;font-weight:800}
+.ract__vendor-info{display:flex;min-width:0;flex-direction:column;gap:4px}
+.ract__vendor-info strong{font-size:15px}
+.ract__vendor-info span,.ract__vendor-info small{font-size:12px;color:var(--md-sys-color-on-surface-variant,#52635d);overflow-wrap:anywhere}
+.ract__vendor-info a,.ract__map-link{font-size:13px;font-weight:700;color:var(--md-sys-color-primary,#0A6C74)}
+.ract__map-link{display:inline-flex;margin:12px 0}
+.ract__section-title,.ract__progress{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:17px 0 10px;font-size:13px}
+.ract__section-title span,.ract__progress span:last-child{color:var(--md-sys-color-on-surface-variant,#52635d);font-size:11px}
+.ract__pickup-list{display:flex;flex-direction:column;gap:9px}
+.ract__pickup-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:1px solid var(--md-sys-color-outline-variant,#d5ded9);border-radius:15px}
+.ract__pickup-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
+.ract__order-number{font-size:12px;font-weight:800;color:var(--md-sys-color-primary,#0A6C74)}
+.ract__pickup-copy strong{font-size:14px}
+.ract__pickup-copy small{font-size:11px;color:var(--md-sys-color-on-surface-variant,#52635d)}
+.ract__pickup-actions{display:flex;align-items:center;gap:6px}
+.ract__options,.ract__delivery-options{position:relative}
+.ract__options summary{list-style:none;cursor:pointer;padding:7px 9px;border-radius:10px;background:var(--md-sys-color-surface-container,#f2f5f3);font-weight:800}
+.ract__options summary::-webkit-details-marker,.ract__delivery-options summary::-webkit-details-marker{display:none}
+.ract__options button,.ract__delivery-options button{display:block;width:100%;margin-top:7px;padding:10px;border:0;border-radius:10px;background:var(--md-sys-color-surface-container,#f2f5f3);color:var(--md-sys-color-on-surface,#17251e);text-align:start;font:inherit;font-size:12px}
+.ract__privacy-note,.ract__empty,.ract__start{padding:13px;border-radius:14px;background:var(--md-sys-color-surface-container,#f2f5f3);font-size:12px;line-height:1.6;color:var(--md-sys-color-on-surface-variant,#52635d)}
+.ract__delivery{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--md-sys-color-outline-variant,#d5ded9);border-radius:18px}
+.ract__delivery-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ract__customer{margin:0;font-size:20px;line-height:26px}
+.ract__address{font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.ract__resolved-note{margin:0;color:var(--md-sys-color-primary,#0A6C74);font-size:12px}
+.ract__delivery-options summary{cursor:pointer;color:var(--md-sys-color-primary,#0A6C74);font-size:13px;font-weight:700}
+.ract__arrows{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:14px}
+.ract__arrows span{font-size:12px;color:var(--md-sys-color-on-surface-variant,#52635d);font-variant-numeric:tabular-nums}
+.ract__arrow{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--md-sys-color-outline-variant,#d5ded9);border-radius:50%;background:var(--md-sys-color-surface,#fff);color:var(--md-sys-color-primary,#0A6C74)}
+.ract__arrow:first-child svg{transform:rotate(180deg)}
+.ract__arrow:disabled{opacity:.35}
+.ract__return{align-self:center;border:0;background:transparent;color:var(--md-sys-color-error,#b3261e);font-weight:700;padding:10px}
+.rider-map-legend .dot.black{background:#202124}
+@media(max-width:480px){
+ .rcard__body{padding:13px!important}
+ .rcard__map{height:116px!important}
+ .ract{padding:13px!important}
+ .ract__pickup-row{align-items:flex-start}
+ .ract__pickup-actions{flex-direction:column;align-items:stretch}
+}
+
+
+/* ===== RIDER POLISH V3 ===== */
+.ract__vendor-tag{display:inline-flex;align-items:center;align-self:flex-start;max-width:100%;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--md-sys-color-primary,#0A6C74) 12%,transparent);color:var(--md-sys-color-primary,#0A6C74);font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.ract__addr-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ract__addr-row .ract__address{flex:1;min-width:0}
+.ract__map-btn{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--md-sys-color-primary,#0A6C74) 12%,transparent);color:var(--md-sys-color-primary,#0A6C74);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.ract__map-btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* ===== END RIDER POLISH V3 ===== */

@@ -1,0 +1,18 @@
+{
+  "name": "RABTA Rider",
+  "short_name": "RABTA",
+  "start_url": "/rider/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0A6C74",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
