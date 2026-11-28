@@ -66,7 +66,7 @@ jobs:
           from pathlib import Path
           config = {
               "jdkPath": os.environ["JAVA_HOME"],
-              "androidSdkPath": os.environ["ANDROID_HOME"],
+              "androidSdkPath": str(Path(os.environ["RUNNER_TEMP"]) / "bubblewrap-android-sdk"),
           }
           target = Path.home() / ".bubblewrap" / "config.json"
           target.parent.mkdir(parents=True, exist_ok=True)
