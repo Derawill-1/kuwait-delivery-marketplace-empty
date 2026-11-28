@@ -46,10 +46,17 @@ jobs:
       - name: Accept Android licenses
         run: yes | sdkmanager --licenses
 
-      - name: Configure Android tools
+      - name: Prepare Bubblewrap Android SDK
         run: |
+          SDK_MIRROR="$RUNNER_TEMP/bubblewrap-android-sdk"
+          mkdir -p "$SDK_MIRROR/bin"
+          for item in build-tools platforms platform-tools licenses cmdline-tools; do
+            if [ -e "$ANDROID_HOME/$item" ]; then
+              ln -s "$ANDROID_HOME/$item" "$SDK_MIRROR/$item"
+            fi
+          done
           mkdir -p "$HOME/.bubblewrap"
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$SDK_MIRROR" > "$HOME/.bubblewrap/config.json"
           cat "$HOME/.bubblewrap/config.json"
 
       - name: Prepare existing signing key
