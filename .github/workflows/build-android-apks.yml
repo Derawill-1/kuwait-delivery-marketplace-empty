@@ -47,7 +47,7 @@ jobs:
         run: yes | sdkmanager --licenses
 
       - name: Configure Android tools
-        run: bubblewrap updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$ANDROID_HOME"
+        run: bubblewrap updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$ANDROID_HOME" --skipJdkDownload
 
       - name: Prepare existing signing key
         env:
