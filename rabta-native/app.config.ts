@@ -33,12 +33,6 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: app.icon,
-  splash: {
-    image: app.icon,
-    imageWidth: 160,
-    resizeMode: 'contain',
-    backgroundColor: '#102F29',
-  },
   android: {
     package: app.package,
     versionCode: 2,
@@ -48,7 +42,14 @@ const config: ExpoConfig = {
     },
     permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'],
   },
-  plugins: [],
+  plugins: [
+    ['expo-splash-screen', {
+      image: app.icon,
+      imageWidth: 160,
+      resizeMode: 'contain',
+      backgroundColor: '#102F29',
+    }],
+  ],
 };
 
 export default config;
