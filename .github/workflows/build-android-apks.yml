@@ -63,6 +63,10 @@ jobs:
         working-directory: rabta-native
         run: npm ci
 
+      - name: Install Expo splash-screen plugin
+        working-directory: rabta-native
+        run: npx expo install expo-splash-screen
+
       - name: Type-check native source
         working-directory: rabta-native
         run: npx tsc --noEmit
