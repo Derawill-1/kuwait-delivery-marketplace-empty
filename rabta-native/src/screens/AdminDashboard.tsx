@@ -10,11 +10,17 @@ type ResetPreview = {
   riders?: number;
   orders?: number;
   tasks?: number;
+  delivery_batches?: number;
+  rider_task_orders?: number;
+  rider_task_events?: number;
   delivered_orders?: number;
   earnings?: number;
   vendor_wallet_transactions?: number;
   vendor_payments?: number;
+  vendor_wallets?: number;
   notifications?: number;
+  rider_payouts?: number;
+  rider_payout_destinations?: number;
   admin_accounts_preserved?: number;
 };
 type ResetResult = {
@@ -22,6 +28,7 @@ type ResetResult = {
   riders_removed?: number;
   orders_removed_including_delivered?: number;
   tasks_removed?: number;
+  financial_and_related_records_removed?: Record<string, number>;
   auth_users_deleted?: number;
   admin_accounts_preserved?: boolean;
   audit_recorded?: boolean;
@@ -128,7 +135,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => <View key={m.metric_key} style={st.metric}><Text style={st.metricValue}>{Number(m.metric_value).toLocaleString()}</Text><Text style={st.metricLabel}>{labels[m.metric_key] ?? m.metric_key.replaceAll('_', ' ')}</Text></View>)}</View>}
         {!loading && !error && section === 'operations' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.order_id ?? r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number ?? r.full_name ?? r.business_name ?? r.name ?? 'RABTA record')}</Text><Text style={st.copy}>Status: {String(r.status ?? '—')} · Vendor: {String(r.vendor_name ?? '—')}</Text><Text style={st.copy}>Rider: {String(r.rider_name ?? 'Unassigned')}{r.rider_status ? ` · Task: ${String(r.rider_status)}` : ''}</Text><Text style={st.copy}>Customer: {String(r.customer_name ?? '—')} · Scheduled: {String(r.scheduled_date ?? '—')}</Text></View>))}
         {!loading && !error && section === 'people' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.full_name ?? r.business_name ?? r.name ?? 'RABTA account')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k, v]) => !['id', 'user_id', 'order_number', 'full_name', 'business_name', 'name'].includes(k) && v !== null && typeof v !== 'object').slice(0, 5).map(([k, v]) => k.replaceAll('_', ' ') + ': ' + String(v)).join(' · ')}</Text></View>))}
-        {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
+        {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Financial and linked records: {JSON.stringify(resetResult.financial_and_related_records_removed ?? {})}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
         {!loading && !error && section === 'reset' && resetPreview && !resetResult && <View style={st.card}>
           <Text style={st.rowTitle}>Records scheduled for removal</Text>
           <View style={st.previewRow}><Text style={st.previewLabel}>Vendor profiles</Text><Text style={st.previewValue}>{resetPreview.vendors ?? 0}</Text></View>
@@ -136,9 +143,15 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
           <View style={st.previewRow}><Text style={st.previewLabel}>Orders (all statuses)</Text><Text style={st.previewValue}>{resetPreview.orders ?? 0}</Text></View>
           <View style={st.previewRow}><Text style={st.previewLabel}>Delivered orders included</Text><Text style={st.previewValue}>{resetPreview.delivered_orders ?? 0}</Text></View>
           <View style={st.previewRow}><Text style={st.previewLabel}>Rider tasks</Text><Text style={st.previewValue}>{resetPreview.tasks ?? 0}</Text></View>
+          <View style={st.previewRow}><Text style={st.previewLabel}>Delivery batches</Text><Text style={st.previewValue}>{resetPreview.delivery_batches ?? 0}</Text></View>
+          <View style={st.previewRow}><Text style={st.previewLabel}>Rider task-order links</Text><Text style={st.previewValue}>{resetPreview.rider_task_orders ?? 0}</Text></View>
+          <View style={st.previewRow}><Text style={st.previewLabel}>Rider task events</Text><Text style={st.previewValue}>{resetPreview.rider_task_events ?? 0}</Text></View>
           <View style={st.previewRow}><Text style={st.previewLabel}>Rider earnings records</Text><Text style={st.previewValue}>{resetPreview.earnings ?? 0}</Text></View>
           <View style={st.previewRow}><Text style={st.previewLabel}>Vendor wallet transactions</Text><Text style={st.previewValue}>{resetPreview.vendor_wallet_transactions ?? 0}</Text></View>
           <View style={st.previewRow}><Text style={st.previewLabel}>Vendor payment records</Text><Text style={st.previewValue}>{resetPreview.vendor_payments ?? 0}</Text></View>
+          <View style={st.previewRow}><Text style={st.previewLabel}>Vendor wallets</Text><Text style={st.previewValue}>{resetPreview.vendor_wallets ?? 0}</Text></View>
+          <View style={st.previewRow}><Text style={st.previewLabel}>Rider payouts</Text><Text style={st.previewValue}>{resetPreview.rider_payouts ?? 0}</Text></View>
+          <View style={st.previewRow}><Text style={st.previewLabel}>Rider payout destinations</Text><Text style={st.previewValue}>{resetPreview.rider_payout_destinations ?? 0}</Text></View>
           <View style={st.previewRow}><Text style={st.previewLabel}>Related notifications</Text><Text style={st.previewValue}>{resetPreview.notifications ?? 0}</Text></View>
           <Text style={st.warning}>Admin accounts and roles are preserved. Auth identities are not deleted by this reset; use new email addresses for fresh vendor and rider registrations.</Text>
           <Pressable onPress={() => void load()} style={st.secondaryButton}><Text style={st.secondaryText}>Refresh preview</Text></Pressable>
