@@ -26,17 +26,6 @@ export async function authorizeAccount(
   const userId = auth.user.id;
   const accountType = auth.user.user_metadata?.account_type;
 
-  if (
-    role !== 'admin' &&
-    accountType &&
-    accountType !== role
-  ) {
-    return {
-      allowed: false,
-      message: 'This account is not registered for this RABTA app.',
-    };
-  }
-
   if (role === 'rider') {
     const { data, error } = await supabase
       .from('rider_profiles')
@@ -48,6 +37,8 @@ export async function authorizeAccount(
       return { allowed: false, message: error.message };
     }
 
+    // A real rider profile is authoritative for legacy website-created
+    // accounts whose auth metadata may be missing or outdated.
     if (!data) {
       if (accountType !== 'rider') {
         return {
@@ -106,6 +97,7 @@ export async function authorizeAccount(
       return { allowed: false, message: error.message };
     }
 
+    // A real vendor profile is authoritative for website-created accounts.
     if (!data) {
       if (accountType !== 'vendor') {
         return {
