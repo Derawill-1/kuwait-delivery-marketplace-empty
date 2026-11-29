@@ -78,7 +78,7 @@ export default function App() {
     );
   }
 
-  if (role === 'rider') return <RiderDashboard canAcceptTasks={!!access.canAcceptTasks} />;
+  if (role === 'rider') return <RiderDashboard canAcceptTasks={!!access.canAcceptTasks} onSignOut={() => void logout()} />;
   if (role === 'vendor') return <VendorDashboard onSignOut={() => void logout()} />;
   return <AdminDashboard permissions={access.permissions ?? []} onSignOut={() => void logout()} />;
 }
