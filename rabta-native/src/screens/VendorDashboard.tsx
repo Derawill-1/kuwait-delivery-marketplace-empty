@@ -1,22 +1,303 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView,
+  StyleSheet, Text, TextInput, View,
+} from 'react-native';
 import { supabase } from '../lib/supabase';
 
-type Order = { id:string; order_number:string; status:string; customer_name:string|null; delivery_address:string|null; created_at:string; rabta_service_fee:number|null; payment_status:string|null; schedule_type:string|null };
-const palette={green:'#173F35',bg:'#F4F6F3'};
-const money=(v:number|null)=>v==null?'Awaiting confirmation':Number(v).toFixed(3)+' KWD';
-export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
- const [orders,setOrders]=useState<Order[]>([]),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState('');
- const load=useCallback(async()=>{setError('');const {data,error:e}=await supabase.from('delivery_orders').select('id,order_number,status,customer_name,delivery_address,created_at,rabta_service_fee,payment_status,schedule_type').order('created_at',{ascending:false}).limit(100);if(e)setError(e.message);else setOrders((data??[]) as Order[]);setLoading(false);setRefreshing(false)},[]);
- useEffect(()=>{void load()},[load]);
- const count=(s:string[])=>orders.filter(o=>s.includes(o.status)).length;
- return <View style={s.root}><View style={s.header}><View><Text style={s.brand}>RABTA</Text><Text style={s.subtitle}>BUSINESS PORTAL</Text></View><Pressable onPress={onSignOut} style={s.out}><Text style={s.outText}>Sign out</Text></Pressable></View>
- <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load()}}/>}>
- <Text style={s.eyebrow}>YOUR BUSINESS</Text><Text style={s.title}>Orders overview</Text><Text style={s.copy}>Track delivery requests created by your business.</Text>
- <View style={s.stats}><View style={s.stat}><Text style={s.number}>{orders.length}</Text><Text style={s.label}>All orders</Text></View><View style={s.stat}><Text style={s.number}>{count(['pending','confirmed'])}</Text><Text style={s.label}>Waiting</Text></View><View style={s.stat}><Text style={s.number}>{count(['assigned','picked_up','in_transit'])}</Text><Text style={s.label}>On the way</Text></View><View style={s.stat}><Text style={s.number}>{count(['delivered'])}</Text><Text style={s.label}>Delivered</Text></View></View>
- <View style={s.sectionHead}><Text style={s.section}>Recent orders</Text><Pressable onPress={()=>void load()}><Text style={s.refresh}>Refresh</Text></Pressable></View>
- {loading?<ActivityIndicator color={palette.green}/>:error?<Text style={s.error}>{error}</Text>:orders.length===0?<View style={s.empty}><Text style={s.emptyTitle}>No orders yet</Text><Text style={s.copy}>Orders created through the RABTA website will appear here.</Text></View>:orders.map(o=><View key={o.id} style={s.card}><View style={s.row}><Text style={s.order}>#{o.order_number}</Text><Text style={s.status}>{(o.status||'pending').replaceAll('_',' ')}</Text></View><Text style={s.customer}>{o.customer_name||'Customer'}</Text><Text style={s.address}>{o.delivery_address||'Delivery address pending'}</Text><View style={s.row}><Text style={s.meta}>{new Date(o.created_at).toLocaleString()}</Text><Text style={s.fee}>{money(o.rabta_service_fee)}</Text></View></View>)}
- <Text style={s.foot}>Create and manage delivery requests on the RABTA website. This native dashboard is connected to your existing business orders.</Text>
- </ScrollView></View>;
+type Section = 'overview' | 'create' | 'orders' | 'alerts' | 'profile' | 'finance';
+type Order = {
+  id: string; order_number: string; vendor_serial: number | null; status: string;
+  customer_name: string | null; customer_mobile: string | null; delivery_address: string | null;
+  created_at: string; rabta_service_fee: number | null; payment_status: string | null;
+  credit_applied: number | null; paid_at: string | null; schedule_type: string | null;
+  scheduled_date: string | null; delivery_window_start: string | null; delivery_window_end: string | null;
+  batch_id: string | null; batch?: { batch_number: string }[] | null;
+};
+type Profile = {
+  vendor_number: string; business_name: string; mobile_number: string; business_category: string;
+  location_address: string; location_area: string; location_block: string; location_street: string;
+  location_building: string; pickup_instructions: string; account_status: string;
+  location_lat: number | null; location_lng: number | null;
+};
+type BulkRow = { customer_name: string; customer_mobile: string; area: string; block: string; street: string; building: string; instructions: string };
+type Notice = { id: string; title: string; body: string | null; created_at: string; read_at: string | null; link_section: string | null };
+type Row = Record<string, unknown>;
+
+const C = { green: '#173F35', bg: '#F4F6F3', ink: '#202824', muted: '#66716B', line: '#E1E7E1', white: '#FFFFFF', red: '#A83228' };
+const WINDOWS = [{start:'08:00',end:'11:00',label:'8:00 AM – 11:00 AM'},{start:'11:00',end:'14:00',label:'11:00 AM – 2:00 PM'},{start:'14:00',end:'17:00',label:'2:00 PM – 5:00 PM'},{start:'17:00',end:'20:00',label:'5:00 PM – 8:00 PM'},{start:'21:00',end:'00:00',label:'9:00 PM – 12:00 AM'}];
+const money = (v: unknown) => v == null ? 'Awaiting confirmation' : Number(v).toFixed(3) + ' KWD';
+const err = (e: unknown) => e instanceof Error ? e.message : String(e ?? 'The request could not be completed.');
+const blankProfile = (): Profile => ({vendor_number:'',business_name:'',mobile_number:'',business_category:'',location_address:'',location_area:'',location_block:'',location_street:'',location_building:'',pickup_instructions:'',account_status:'pending',location_lat:null,location_lng:null});
+const blankBulk = (): BulkRow => ({customer_name:'',customer_mobile:'',area:'',block:'',street:'',building:'',instructions:''});
+const kuwaitDate = (days = 0) => {
+  const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuwait',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const y=Number(parts.find(p=>p.type==='year')?.value),m=Number(parts.find(p=>p.type==='month')?.value),d=Number(parts.find(p=>p.type==='day')?.value);
+  return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);
+};
+const Field = ({label,value,onChange,placeholder,keyboardType,multiline=false}: {label:string;value:string;onChange:(v:string)=>void;placeholder?:string;keyboardType?:'default'|'phone-pad'|'numeric'|'email-address';multiline?:boolean}) => (
+  <View style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder ?? label} keyboardType={keyboardType ?? 'default'} multiline={multiline} style={[s.input,multiline&&s.multiline]} placeholderTextColor="#89938C"/></View>
+);
+function Action({label,onPress,secondary=false,danger=false,disabled=false}: {label:string;onPress:()=>void;secondary?:boolean;danger?:boolean;disabled?:boolean}) {
+  return <Pressable disabled={disabled} onPress={onPress} style={[s.action,secondary&&s.secondary,danger&&s.danger,disabled&&s.disabled]}><Text style={[s.actionText,secondary&&s.secondaryText]}>{label}</Text></Pressable>;
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:palette.bg},header:{backgroundColor:palette.green,paddingHorizontal:22,paddingTop:48,paddingBottom:20,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},brand:{fontSize:25,fontWeight:'900',letterSpacing:3,color:'#fff'},subtitle:{fontSize:10,fontWeight:'800',letterSpacing:2,color:'#D5E8DD',marginTop:3},out:{borderWidth:1,borderColor:'#78978C',borderRadius:10,paddingHorizontal:13,paddingVertical:9},outText:{color:'#fff',fontWeight:'700'},content:{padding:20,paddingBottom:40},eyebrow:{fontSize:11,fontWeight:'800',letterSpacing:1.8,color:palette.green},title:{fontSize:26,fontWeight:'800',color:'#202824',marginTop:7},copy:{fontSize:13,color:'#66716B',marginTop:5,lineHeight:19},stats:{flexDirection:'row',flexWrap:'wrap',gap:10,marginTop:20},stat:{width:'48%',flexGrow:1,backgroundColor:'#fff',borderRadius:14,padding:16,borderWidth:1,borderColor:'#E1E7E1'},number:{fontSize:25,fontWeight:'900',color:palette.green},label:{fontSize:12,color:'#66716B',marginTop:4},sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:27,marginBottom:12},section:{fontSize:18,fontWeight:'800',color:'#202824'},refresh:{color:palette.green,fontWeight:'700'},card:{backgroundColor:'#fff',padding:15,borderRadius:14,borderWidth:1,borderColor:'#E1E7E1',marginBottom:10},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},order:{fontWeight:'800',fontSize:15,color:'#202824'},status:{fontSize:11,fontWeight:'800',color:palette.green,backgroundColor:'#E8F1EC',paddingHorizontal:9,paddingVertical:5,borderRadius:20,textTransform:'capitalize'},customer:{fontSize:14,fontWeight:'700',color:'#303A34',marginTop:12},address:{fontSize:12,color:'#66716B',marginTop:4},meta:{fontSize:10,color:'#78817B',marginTop:14,flex:1},fee:{fontSize:12,fontWeight:'800',color:palette.green,marginTop:14},empty:{padding:22,backgroundColor:'#fff',borderRadius:14,alignItems:'center'},emptyTitle:{fontSize:16,fontWeight:'800',color:'#202824'},error:{color:'#B42318',padding:12},foot:{fontSize:11,color:'#78817B',lineHeight:17,marginTop:20}});
+function Tabs({value,onPick,unread}:{value:Section;onPick:(v:Section)=>void;unread:number}) {
+  const tabs: [Section,string][]=[['overview','Home'],['create','New order'],['orders','Orders'],['alerts,','Alerts'],['profile','Profile'],['finance','Finance']];
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs} contentContainerStyle={s.tabContent}>{tabs.map(([id,label])=>{const key=(id==='alerts,'?'alerts':id) as Section;return <Pressable key={key} onPress={()=>onPick(key)} style={[s.tab,value===key&&s.tabActive]}><Text style={[s.tabText,value===key&&s.tabTextActive]}>{label}{key==='alerts'&&unread>0?' ('+unread+')':''}</Text></Pressable>;})}</ScrollView>;
+}
+
+export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
+  const [section,setSection]=useState<Section>('overview');
+  const [profile,setProfile]=useState<Profile>(blankProfile());
+  const [orders,setOrders]=useState<Order[]>([]);
+  const [alerts,setAlerts]=useState<Notice[]>([]);
+  const [payments,setPayments]=useState<Row[]>([]);
+  const [walletHistory,setWalletHistory]=useState<Row[]>([]);
+  const [charges,setCharges]=useState<Row[]>([]);
+  const [account,setAccount]=useState<Row|null>(null);
+  const [walletBalance,setWalletBalance]=useState(0);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [refreshing,setRefreshing]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  const [mode,setMode]=useState<'single'|'bulk'>('single');
+  const [customer,setCustomer]=useState({name:'',mobile:'',area:'',block:'',street:'',building:'',instructions:''});
+  const [bulk,setBulk]=useState<BulkRow[]>([blankBulk(),blankBulk()]);
+  const [schedule,setSchedule]=useState<'instant'|'same_day'|'scheduled'>('instant');
+  const [date,setDate]=useState(kuwaitDate(1));
+  const [windowKey,setWindowKey]=useState('08:00|11:00');
+  const [paymentAmount,setPaymentAmount]=useState('');
+  const [paymentReference,setPaymentReference]=useState('');
+  const [payTarget,setPayTarget]=useState<{ids:string[];amount:number}|null>(null);
+  const [cancelTarget,setCancelTarget]=useState<Order|null>(null);
+  const [cancelReason,setCancelReason]=useState('');
+  const [filter,setFilter]=useState('all');
+
+  const loadProfile = useCallback(async () => {
+    const {data:user,error:userError}=await supabase.auth.getUser();
+    if(userError||!user) throw userError??new Error('Please sign in again.');
+    const {data,error:e}=await supabase.from('vendor_profiles').select('*').eq('user_id',user.id).maybeSingle();
+    if(e) throw e;
+    if(data) setProfile({...blankProfile(),...data} as Profile);
+    else setProfile(blankProfile());
+  },[]);
+  const loadOrders = useCallback(async () => {
+    const {data,error:e}=await supabase.from('delivery_orders')
+      .select('id,order_number,vendor_serial,status,customer_name,customer_mobile,delivery_address,created_at,rabta_service_fee,payment_status,credit_applied,paid_at,schedule_type,scheduled_date,delivery_window_start,delivery_window_end,batch_id,batch:delivery_batches(batch_number)')
+      .order('created_at',{ascending:false}).limit(150);
+    if(e) throw e;
+    setOrders((data??[]) as Order[]);
+  },[]);
+  const loadFinance = useCallback(async () => {
+    const [summary,history,activeAccount,outstanding,myPayments]=await Promise.all([
+      supabase.rpc('vendor_wallet_summary'),
+      supabase.rpc('vendor_wallet_history',{p_limit:50}),
+      supabase.rpc('vendor_active_payment_account'),
+      supabase.rpc('vendor_outstanding_cancellation_charges'),
+      supabase.rpc('vendor_my_payments',{p_limit:30}),
+    ]);
+    const first=(v:any)=>Array.isArray(v)?v[0]:v;
+    if(summary.error) throw summary.error;
+    if(history.error) throw history.error;
+    if(activeAccount.error) throw activeAccount.error;
+    if(outstanding.error) throw outstanding.error;
+    if(myPayments.error) throw myPayments.error;
+    setWalletBalance(Number(first(summary.data)?.available_balance??0));
+    setWalletHistory((history.data??[]) as Row[]);
+    setAccount((first(activeAccount.data)??null) as Row|null);
+    setCharges((outstanding.data??[]) as Row[]);
+    setPayments((myPayments.data??[]) as Row[]);
+  },[]);
+  const loadAlerts = useCallback(async () => {
+    const {data,error:e}=await supabase.rpc('my_notifications',{p_limit:50});
+    if(e) throw e;
+    setAlerts((data??[]) as Notice[]);
+  },[]);
+  const load = useCallback(async () => {
+    setError('');setNotice('');
+    try { await Promise.all([loadProfile(),loadOrders(),loadFinance(),loadAlerts()]); }
+    catch(e){setError(err(e));}
+    finally {setLoading(false);setRefreshing(false);}
+  },[loadProfile,loadOrders,loadFinance,loadAlerts]);
+  useEffect(()=>{void load();},[load]);
+  const unread=useMemo(()=>alerts.filter(a=>!a.read_at).length,[alerts]);
+  const count=(statuses:string[])=>orders.filter(o=>statuses.includes(o.status)).length;
+  const visibleOrders=orders.filter(o=>filter==='all'||o.status===filter);
+  const scheduleValues=()=>{
+    if(schedule==='instant') return {schedule_type:'instant',scheduled_date:null,delivery_window_start:null,delivery_window_end:null};
+    const win=WINDOWS.find(w=>w.start+'|'+w.end===windowKey);
+    if(!win) throw new Error('Select a valid delivery window.');
+    const chosen=schedule==='same_day'?kuwaitDate():date;
+    if(!chosen) throw new Error('Select a delivery date.');
+    if(schedule==='scheduled'&&chosen<=kuwaitDate()) throw new Error('Scheduled delivery must use a future Kuwait date.');
+    if(schedule==='same_day'){
+      const now=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuwait',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+      const minutes=Number(now.find(p=>p.type==='hour')?.value)*60+Number(now.find(p=>p.type==='minute')?.value);
+      const end=win.end==='00:00'?1440:Number(win.end.slice(0,2))*60+Number(win.end.slice(3));
+      if(minutes>=end) throw new Error('This same-day delivery window has expired.');
+    }
+    return {schedule_type:schedule,scheduled_date:chosen,delivery_window_start:win.start,delivery_window_end:win.end};
+  };
+  async function createSingle() {
+    if(!profile.location_address?.trim()) throw new Error('Save your business pickup address in Profile first.');
+    if(!customer.name.trim()||!customer.mobile.trim()||!customer.area.trim()||!customer.block.trim()||!customer.street.trim()||!customer.building.trim()) throw new Error('Complete all required customer and delivery address fields.');
+    const {data:userData,error:userError}=await supabase.auth.getUser();
+    if(userError||!userData.user) throw userError??new Error('Please sign in again.');
+    const address=[customer.area.trim(),'Block '+customer.block.trim(),'Street '+customer.street.trim(),'Building '+customer.building.trim()].join(', ');
+    const {data,error:e}=await supabase.from('delivery_orders').insert({
+      customer_name:customer.name.trim(),customer_mobile:customer.mobile.trim(),delivery_address:address,
+      delivery_area:customer.area.trim(),delivery_block:customer.block.trim(),delivery_street:customer.street.trim(),
+      delivery_building:customer.building.trim(),delivery_instructions:customer.instructions.trim(),
+      delivery_lat:null,delivery_lng:null,pickup_instructions:profile.pickup_instructions||'',...scheduleValues(),
+    }).select('id,order_number,vendor_serial').single();
+    if(e) throw e;
+    let extra='';
+    try {
+      if(data?.id){
+        const r=await supabase.rpc('vendor_pay_orders_with_credit',{p_order_ids:[data.id]});
+        if(r.error) throw r.error;
+        const amount=Number((r.data as any)?.amount_to_pay??0);
+        if(amount>0.0004) setPayTarget({ids:[data.id],amount});
+        else extra=' · paid from available credit';
+      }
+    } catch(e){setNotice('Order created. Credit application can be retried from the order list: '+err(e));}
+    setCustomer({name:'',mobile:'',area:'',block:'',street:'',building:'',instructions:''});
+    await loadOrders();await loadFinance();
+    setNotice('Delivery request created · '+(data.vendor_serial?'#'+String(data.vendor_serial).padStart(6,'0')+' · ':'')+data.order_number+extra);
+    setSection('orders');
+  }
+  async function createBulk() {
+    if(!profile.location_address?.trim()) throw new Error('Save your business pickup address in Profile first.');
+    if(bulk.length<2||bulk.length>7) throw new Error('A bulk batch must contain between 2 and 7 deliveries.');
+    const prepared=bulk.map((b,i)=>{
+      if(!b.customer_name.trim()||!b.customer_mobile.trim()||!b.area.trim()||!b.block.trim()||!b.street.trim()||!b.building.trim()) throw new Error('Complete all required details for delivery '+(i+1)+'.');
+      return {customer_name:b.customer_name.trim(),customer_mobile:b.customer_mobile.trim(),delivery_address:[b.area.trim(),'Block '+b.block.trim(),'Street '+b.street.trim(),'Building '+b.building.trim()].join(', '),delivery_area:b.area.trim(),delivery_block:b.block.trim(),delivery_street:b.street.trim(),delivery_building:b.building.trim(),delivery_instructions:b.instructions.trim(),delivery_lat:null,delivery_lng:null,...scheduleValues()};
+    });
+    const {data,error:e}=await supabase.rpc('create_delivery_batch',{p_orders:prepared});
+    if(e) throw e;
+    const result=data as {batch_number?:string;orders?:{order_number:string}[]};
+    if(!result?.batch_number||!result.orders?.length) throw new Error('Batch submission confirmation was incomplete. Check Orders before retrying.');
+    setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries.');
+    setBulk([blankBulk(),blankBulk()]);await loadOrders();await loadFinance();setSection('orders');
+  }
+  async function submitOrder() {
+    setBusy(true);setError('');setNotice('');
+    try {if(mode==='single') await createSingle(); else await createBulk();}
+    catch(e){setError(err(e));}
+    finally {setBusy(false);}
+  }
+  async function saveProfile() {
+    setBusy(true);setError('');setNotice('');
+    try {
+      const {data,error:e}=await supabase.auth.getUser();
+      if(e||!data.user) throw e??new Error('Please sign in again.');
+      const address=[profile.location_area,profile.location_block?'Block '+profile.location_block:'',profile.location_street?'Street '+profile.location_street:'',profile.location_building?'Building '+profile.location_building:''].filter(Boolean).join(', ');
+      if(!profile.business_name.trim()||!profile.mobile_number.trim()||!profile.location_area.trim()||!profile.location_block.trim()||!profile.location_street.trim()||!profile.location_building.trim()) throw new Error('Complete your business name, mobile number and pickup address.');
+      const values={user_id:data.user.id,business_name:profile.business_name.trim(),mobile_number:profile.mobile_number.trim(),business_category:profile.business_category,location_address:address,location_area:profile.location_area.trim(),location_block:profile.location_block.trim(),location_street:profile.location_street.trim(),location_building:profile.location_building.trim(),pickup_instructions:profile.pickup_instructions.trim(),location_lat:profile.location_lat,location_lng:profile.location_lng};
+      const result=profile.vendor_number
+        ? await supabase.from('vendor_profiles').update(values).eq('user_id',data.user.id)
+        : await supabase.from('vendor_profiles').insert(values);
+      if(result.error) throw result.error;
+      await loadProfile();setNotice('Business profile saved. Verification status: '+(profile.account_status||'pending')+'.');
+    } catch(e){setError(err(e));}
+    finally {setBusy(false);}
+  }
+  async function cancelOrder(order:Order) {
+    const reason=cancelReason.trim();
+    if(reason.length<5){setError('Enter a cancellation reason of at least 5 characters.');return;}
+    setBusy(true);setError('');
+    try {
+      const {data,error:e}=await supabase.rpc('rabta_vendor_cancel_order',{p_order_id:order.id,p_reason:reason});
+      if(e) throw e;
+      const info=(data??{}) as {charge_amount?:number;refunded_amount?:number};
+      setNotice('Order cancelled. Refund: '+Number(info.refunded_amount??0).toFixed(3)+' KWD · Charge: '+Number(info.charge_amount??0).toFixed(3)+' KWD.');
+      setCancelTarget(null);setCancelReason('');await loadOrders();await loadFinance();
+    } catch(e){setError(err(e));}
+    finally {setBusy(false);}
+  }
+  async function startPayment(ids:string[]) {
+    setBusy(true);setError('');
+    try {
+      const {data,error:e}=await supabase.rpc('vendor_pay_orders_with_credit',{p_order_ids:ids});
+      if(e) throw e;
+      const amount=Number((data as any)?.amount_to_pay??0);
+      await loadOrders();await loadFinance();
+      if(amount>0.0004) setPayTarget({ids,amount});
+      else setNotice('Order payment covered by available credit.');
+    } catch(e){setError(err(e));}
+    finally {setBusy(false);}
+  }
+  async function sendPayment() {
+    if(!payTarget||Number(paymentAmount||payTarget.amount)<=0||paymentReference.trim().length<3){setError('Enter the payment amount and transaction reference.');return;}
+    setBusy(true);setError('');
+    try {
+      const {error:e}=await supabase.rpc('vendor_submit_payment_for_orders',{p_order_ids:payTarget.ids,p_amount:Number(paymentAmount||payTarget.amount),p_payment_reference:paymentReference.trim()});
+      if(e) throw e;
+      setPayTarget(null);setPaymentAmount('');setPaymentReference('');
+      setNotice('Payment details submitted. RABTA must verify the transfer before it is confirmed.');
+      await loadOrders();await loadFinance();
+    } catch(e){setError(err(e));}
+    finally {setBusy(false);}
+  }
+  async function submitWalletPayment() {
+    if(Number(paymentAmount)<=0||paymentReference.trim().length<3){setError('Enter a valid amount and transaction reference.');return;}
+    setBusy(true);setError('');
+    try {
+      const {error:e}=await supabase.rpc('vendor_submit_payment',{p_amount:Number(paymentAmount),p_payment_reference:paymentReference.trim(),p_receipt_path:null});
+      if(e) throw e;
+      setPaymentAmount('');setPaymentReference('');setNotice('Payment details submitted for RABTA verification.');await loadFinance();
+    } catch(e){setError(err(e));}
+    finally {setBusy(false);}
+  }
+  async function markRead(ids:string[]|null) {
+    setBusy(true);
+    try {const {error:e}=await supabase.rpc('mark_notifications_read',{p_ids:ids});if(e)throw e;await loadAlerts();}
+    catch(e){setError(err(e));}
+    finally {setBusy(false);}
+  }
+  async function payFromOrder(order:Order) {
+    if(order.payment_status==='confirmed'){setNotice('This order is already paid.');return;}
+    await startPayment([order.id]);
+  }
+  const updateProfile=(key:keyof Profile,value:string)=>setProfile(p=>({...p,[key]:value}));
+  const header=<View style={s.header}><View><Text style={s.brand}>RABTA</Text><Text style={s.subtitle}>BUSINESS APP</Text></View><Pressable onPress={onSignOut} style={s.signOut}><Text style={s.signOutText}>Sign out</Text></Pressable></View>;
+  if(loading) return <View style={s.center}><ActivityIndicator size="large" color={C.green}/><Text style={s.copy}>Loading your business workspace…</Text></View>;
+  return <View style={s.root}>{header}<Tabs value={section} onPick={setSection} unread={unread}/>
+    {!!error&&<Text style={s.error}>{error}</Text>}{!!notice&&<Text style={s.notice}>{notice}</Text>}
+    <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load();}}/>}>
+      {section==='overview'&&<><Text style={s.eyebrow}>YOUR BUSINESS</Text><Text style={s.title}>Business overview</Text><Text style={s.copy}>Your delivery requests, account status and finance at a glance.</Text>
+        <View style={s.stats}><View style={s.stat}><Text style={s.number}>{orders.length}</Text><Text style={s.statLabel}>All orders</Text></View><View style={s.stat}><Text style={s.number}>{count(['pending','confirmed'])}</Text><Text style={s.statLabel}>Waiting</Text></View><View style={s.stat}><Text style={s.number}>{count(['assigned','picked_up','in_transit','in_progress'])}</Text><Text style={s.statLabel}>On the way</Text></View><View style={s.stat}><Text style={s.number}>{count(['delivered'])}</Text><Text style={s.statLabel}>Delivered</Text></View></View>
+        <View style={s.card}><Text style={s.cardTitle}>Business verification</Text><Text style={s.status}>{(profile.account_status||'pending').replace(/_/g,' ')}</Text><Text style={s.copy}>Your profile verification can continue while you create delivery requests.</Text><Action label="Manage business profile" onPress={()=>setSection('profile')} secondary/></View>
+        <View style={s.card}><Text style={s.cardTitle}>Available business credit</Text><Text style={s.balance}>{walletBalance.toFixed(3)} KWD</Text><Action label="Open wallet and payments" onPress={()=>setSection('finance')}/></View>
+        <Action label="Create a delivery request" onPress={()=>setSection('create')}/>
+      </>}
+      {section==='create'&&<><Text style={s.title}>Create delivery request</Text><Text style={s.copy}>Pickup is taken from your saved business address.</Text>
+        <View style={s.row}><Action label="Single delivery" secondary={mode!=='single'} onPress={()=>setMode('single')}/><Action label="Bulk delivery (2–7)" secondary={mode!=='bulk'} onPress={()=>setMode('bulk')}/></View>
+        {mode==='single'?<View style={s.card}><Field label="Customer name" value={customer.name} onChange={v=>setCustomer(p=>({...p,name:v}))}/><Field label="Customer mobile" value={customer.mobile} onChange={v=>setCustomer(p=>({...p,mobile:v}))} keyboardType="phone-pad"/><Field label="Delivery area" value={customer.area} onChange={v=>setCustomer(p=>({...p,area:v}))}/><Field label="Block" value={customer.block} onChange={v=>setCustomer(p=>({...p,block:v}))}/><Field label="Street" value={customer.street} onChange={v=>setCustomer(p=>({...p,street:v}))}/><Field label="Building" value={customer.building} onChange={v=>setCustomer(p=>({...p,building:v}))}/><Field label="Delivery instructions (optional)" value={customer.instructions} onChange={v=>setCustomer(p=>({...p,instructions:v}))} multiline/></View>
+          :<View>{bulk.map((b,i)=><View key={i} style={s.card}><View style={s.row}><Text style={s.cardTitle}>Delivery {i+1}</Text>{bulk.length>2&&<Action label="Remove" danger onPress={()=>setBulk(v=>v.filter((_,n)=>n!==i))}/>}</View><Field label="Customer name" value={b.customer_name} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,customer_name:v}:x))}/><Field label="Customer mobile" value={b.customer_mobile} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,customer_mobile:v}:x))} keyboardType="phone-pad"/><Field label="Area" value={b.area} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,area:v}:x))}/><Field label="Block" value={b.block} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,block:v}:x))}/><Field label="Street" value={b.street} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,street:v}:x))}/><Field label="Building" value={b.building} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,building:v}:x))}/><Field label="Instructions (optional)" value={b.instructions} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,instructions:v}:x))}/></View>)}{bulk.length<7&&<Action label="Add another delivery" secondary onPress={()=>setBulk(v=>[...v,blankBulk()])}/>}</View>}
+        <View style={s.card}><Text style={s.cardTitle}>Delivery schedule</Text><View style={s.row}>{(['instant','same_day','scheduled'] as const).map(v=><Action key={v} label={v==='same_day'?'Same day':v==='instant'?'Instant':'Scheduled'} secondary={schedule!==v} onPress={()=>setSchedule(v)}/>)}</View>
+          {schedule!=='instant'&&<><Field label="Delivery date (YYYY-MM-DD)" value={schedule==='same_day'?kuwaitDate():date} onChange={setDate}/><Text style={s.fieldLabel}>Delivery window</Text>{WINDOWS.map(w=><Pressable key={w.start} onPress={()=>setWindowKey(w.start+'|'+w.end)} style={[s.choice,windowKey===w.start+'|'+w.end&&s.choiceSelected]}><Text style={s.choiceText}>{w.label}</Text></Pressable>)}</>}
+        </View><Action label={busy?'Submitting…':mode==='single'?'Create delivery request':'Create bulk delivery batch'} onPress={()=>void submitOrder()} disabled={busy}/>
+      </>}
+      {section==='orders'&&<><Text style={s.title}>My orders</Text><Text style={s.copy}>Review delivery progress, payment and cancellation.</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>{['all','pending','confirmed','assigned','picked_up','in_transit','delivered','cancelled'].map(v=><Action key={v} label={v==='all'?'All':v.replace(/_/g,' ')} secondary={filter!==v} onPress={()=>setFilter(v)}/>)}</ScrollView>
+        {visibleOrders.length===0?<View style={s.card}><Text style={s.copy}>No orders found for this filter.</Text></View>:visibleOrders.map(o=><View key={o.id} style={s.card}><View style={s.row}><Text style={s.cardTitle}>#{o.vendor_serial?String(o.vendor_serial).padStart(6,'0'):o.order_number}</Text><Text style={s.status}>{o.status.replace(/_/g,' ')}</Text></View><Text style={s.copy}>{o.customer_name||'Customer'} · {o.customer_mobile||'No mobile'}</Text><Text style={s.copy}>{o.delivery_address}</Text><Text style={s.copy}>{o.schedule_type==='scheduled'?'Scheduled '+(o.scheduled_date??'')+' · ':o.schedule_type==='same_day'?'Same day · ':'Instant · '}{o.delivery_window_start??''} {o.delivery_window_end??''}</Text><View style={s.row}><Text style={s.fee}>{money(o.rabta_service_fee)}</Text><Text style={s.copy}>Payment: {o.payment_status||'pending'}</Text></View>{o.payment_status!=='confirmed'&&<Action label="Pay / apply available credit" secondary onPress={()=>void payFromOrder(o)} disabled={busy}/ >}{!['delivered','cancelled'].includes(o.status)&&<Action label="Cancel order" danger onPress={()=>{setCancelTarget(o);setCancelReason('');}} disabled={busy}/>}</View>)}
+      </>}
+      {section==='alerts'&&<><Text style={s.title}>Notifications</Text><Text style={s.copy}>Updates about your account and deliveries.</Text>{unread>0&&<Action label="Mark all as read" secondary onPress={()=>void markRead(null)} disabled={busy}/ >}{alerts.length===0?<View style={s.card}><Text style={s.copy}>No alerts yet.</Text></View>:alerts.map(a=><Pressable key={a.id} onPress={()=>{if(!a.read_at)void markRead([a.id]);if(a.link_section&&['overview','create','orders','profile','finance','alerts'].includes(a.link_section))setSection(a.link_section as Section);}} style={[s.card,!a.read_at&&s.unread]}><Text style={s.cardTitle}>{a.title}</Text>{!!a.body&&<Text style={s.copy}>{a.body}</Text>}<Text style={s.meta}>{new Date(a.created_at).toLocaleString()}</Text></Pressable>)}</>}
+      {section==='profile'&&<><Text style={s.title}>Business profile</Text><Text style={s.copy}>Complete your pickup details so delivery requests can be created.</Text><View style={s.card}><Text style={s.status}>Verification: {(profile.account_status||'pending').replace(/_/g,' ')}</Text><Field label="Business name" value={profile.business_name} onChange={v=>updateProfile('business_name',v)}/><Field label="Business mobile / WhatsApp" value={profile.mobile_number} onChange={v=>updateProfile('mobile_number',v)} keyboardType="phone-pad"/><Field label="Business category" value={profile.business_category} onChange={v=>updateProfile('business_category',v)} placeholder="Clothing, Food, Beauty, Books, Other"/><Field label="Pickup area" value={profile.location_area} onChange={v=>updateProfile('location_area',v)}/><Field label="Block" value={profile.location_block} onChange={v=>updateProfile('location_block',v)}/><Field label="Street" value={profile.location_street} onChange={v=>updateProfile('location_street',v)}/><Field label="Building" value={profile.location_building} onChange={v=>updateProfile('location_building',v)}/><Field label="Pickup instructions" value={profile.pickup_instructions} onChange={v=>updateProfile('pickup_instructions',v)} multiline/><Action label={busy?'Saving…':'Save business profile'} onPress={()=>void saveProfile()} disabled={busy}/></View></>}
+      {section==='finance'&&<><Text style={s.title}>Wallet and payments</Text><View style={s.card}><Text style={s.copy}>Available credit</Text><Text style={s.balance}>{walletBalance.toFixed(3)} KWD</Text><Text style={s.copy}>Credit is used for eligible delivery charges, refunds and cancellation adjustments.</Text></View>
+        <View style={s.card}><Text style={s.cardTitle}>RABTA receiving account</Text>{account?(['account_label','account_holder_name','bank_name','iban','wamd_number','payment_instructions'] as const).map(k=>account[k]?<Text key={k} style={s.copy}>{k.replace(/_/g,' ')}: {String(account[k])}</Text>:null):<Text style={s.copy}>Payment details are not available. Contact RABTA support before transferring.</Text>}</View>
+        <View style={s.card}><Text style={s.cardTitle}>Submit payment reference</Text><Field label="Amount (KWD)" value={paymentAmount} onChange={setPaymentAmount} keyboardType="numeric"/><Field label="Bank transaction reference" value={paymentReference} onChange={setPaymentReference}/><Action label="Submit for verification" onPress={()=>void submitWalletPayment()} disabled={busy}/><Text style={s.copy}>A submitted reference is not a confirmed payment. RABTA Finance must verify it.</Text></View>
+        <View style={s.card}><Text style={s.cardTitle}>Cancellation charges outstanding</Text>{charges.length?charges.map((x,i)=><Text key={String(x.id??i)} style={s.copy}>{String(x.description??'Cancellation charge')} · {money(x.outstanding_amount??x.amount)}</Text>):<Text style={s.copy}>No outstanding cancellation charges.</Text>}</View>
+        <View style={s.card}><Text style={s.cardTitle}>Wallet activity</Text>{walletHistory.length?walletHistory.map((x,i)=><View key={String(x.id??i)} style={s.historyRow}><Text style={s.copy}>{String(x.description??String(x.transaction_type??'Transaction').replace(/_/g,' '))}</Text><Text style={s.fee}>{money(x.amount)}</Text></View>):<Text style={s.copy}>No wallet activity yet.</Text>}</View>
+        <View style={s.card}><Text style={s.cardTitle}>Payment history</Text>{payments.length?payments.map((x,i)=><View key={String(x.id??i)} style={s.historyRow}><View style={{flex:1}}><Text style={s.copy}>{money(x.amount)} · {String(x.status??'pending').replace(/_/g,' ')}</Text><Text style={s.meta}>{x.created_at?new Date(String(x.created_at)).toLocaleString():''}</Text></View></View>):<Text style={s.copy}>No submitted payments yet.</Text>}</View>
+      </>}
+    </ScrollView>
+    {payTarget&&<View style={s.scrim}><View style={s.modal}><Text style={s.cardTitle}>Complete order payment</Text><Text style={s.balance}>{payTarget.amount.toFixed(3)} KWD</Text>{account&&<Text style={s.copy}>Transfer to: {String(account.account_holder_name??account.account_label??'RABTA')} · {String(account.iban??account.wamd_number??'')}</Text>}<Field label="Amount" value={paymentAmount||payTarget.amount.toFixed(3)} onChange={setPaymentAmount} keyboardType="numeric"/><Field label="Transaction reference" value={paymentReference} onChange={setPaymentReference}/><Text style={s.copy}>Payment remains pending until RABTA verifies the transfer.</Text><Action label="Send payment details" onPress={()=>void sendPayment()} disabled={busy}/><Action label="Pay later" secondary onPress={()=>setPayTarget(null)} disabled={busy}/></View></View>}
+    {cancelTarget&&<View style={s.scrim}><View style={s.modal}><Text style={s.cardTitle}>Cancel order #{cancelTarget.order_number}?</Text><Text style={s.copy}>{cancelTarget.status==='assigned'?'A rider has accepted this order; a cancellation charge may apply.':'No rider has accepted it yet, so there may be no charge.'}</Text>{Number(cancelTarget.credit_applied??0)>0&&<Text style={s.copy}>Credit applied: {Number(cancelTarget.credit_applied).toFixed(3)} KWD. Refund is subject to applicable cancellation charges.</Text>}<Field label="Reason (at least 5 characters)" value={cancelReason} onChange={setCancelReason} multiline/><Action label="Confirm cancellation" danger onPress={()=>void cancelOrder(cancelTarget)} disabled={busy}/><Action label="Keep order" secondary onPress={()=>setCancelTarget(null)} disabled={busy}/></View></View>}
+  </View>;
+}
+
+const s=StyleSheet.create({
+ root:{flex:1,backgroundColor:C.bg},header:{backgroundColor:C.green,paddingHorizontal:20,paddingTop:48,paddingBottom:17,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},brand:{fontSize:25,fontWeight:'900',letterSpacing:3,color:C.white},subtitle:{fontSize:10,fontWeight:'800',letterSpacing:2,color:'#D5E8DD',marginTop:3},signOut:{borderWidth:1,borderColor:'#78978C',borderRadius:10,paddingHorizontal:13,paddingVertical:9},signOutText:{color:C.white,fontWeight:'700'},tabs:{maxHeight:58,backgroundColor:C.white,borderBottomWidth:1,borderBottomColor:C.line},tabContent:{paddingHorizontal:10,alignItems:'center',gap:5},tab:{paddingHorizontal:13,paddingVertical:17,borderBottomWidth:3,borderBottomColor:'transparent'},tabActive:{borderBottomColor:C.green},tabText:{fontSize:12,color:C.muted,fontWeight:'700'},tabTextActive:{color:C.green},content:{padding:16,paddingBottom:50,gap:12},center:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:C.bg},eyebrow:{fontSize:11,fontWeight:'800',letterSpacing:1.8,color:C.green},title:{fontSize:25,fontWeight:'800',color:C.ink,marginTop:5},copy:{fontSize:13,color:C.muted,marginTop:6,lineHeight:19},stats:{flexDirection:'row',flexWrap:'wrap',gap:10,marginTop:15},stat:{flexGrow:1,width:'46%',backgroundColor:C.white,borderRadius:14,padding:15,borderWidth:1,borderColor:C.line},number:{fontSize:25,fontWeight:'900',color:C.green},statLabel:{fontSize:12,color:C.muted,marginTop:4},card:{backgroundColor:C.white,padding:15,borderRadius:14,borderWidth:1,borderColor:C.line,marginTop:8},cardTitle:{fontSize:16,fontWeight:'800',color:C.ink},balance:{fontSize:27,fontWeight:'900',color:C.green,marginTop:8},row:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,marginTop:9},field:{marginTop:12},fieldLabel:{fontSize:12,fontWeight:'700',color:'#4E5B53',marginBottom:6},input:{borderWidth:1,borderColor:'#D8E0D9',borderRadius:10,paddingHorizontal:12,paddingVertical:11,color:C.ink,backgroundColor:'#FCFDFC',fontSize:14},multiline:{minHeight:76,textAlignVertical:'top'},action:{backgroundColor:C.green,borderRadius:10,paddingHorizontal:14,paddingVertical:12,alignItems:'center',justifyContent:'center',marginTop:10,flexGrow:1},actionText:{color:C.white,fontSize:12,fontWeight:'800'},secondary:{backgroundColor:'#E9F0EB',borderWidth:1,borderColor:'#C9D9CE'},secondaryText:{color:C.green},danger:{backgroundColor:'#A83228'},disabled:{opacity:0.45},status:{color:C.green,fontSize:12,fontWeight:'800',textTransform:'capitalize',marginTop:8},fee:{color:C.green,fontWeight:'800',fontSize:12},meta:{fontSize:11,color:'#87918A',marginTop:4},fieldError:{color:C.red},error:{color:C.red,backgroundColor:'#FCECEB',padding:10,marginHorizontal:12,marginTop:8,borderRadius:9,fontSize:12},notice:{color:C.green,backgroundColor:'#E7F1EA',padding:10,marginHorizontal:12,marginTop:8,borderRadius:9,fontSize:12},choice:{padding:12,borderWidth:1,borderColor:C.line,borderRadius:9,marginTop:7},choiceSelected:{borderColor:C.green,backgroundColor:'#EAF2EC'},choiceText:{color:C.ink,fontSize:13,fontWeight:'600'},unread:{borderColor:'#8CB39B',borderLeftWidth:4},historyRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#EEF1ED'},scrim:{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:'rgba(0,0,0,0.52)',justifyContent:'center',padding:18},modal:{backgroundColor:C.white,borderRadius:18,padding:18,maxHeight:'90%'}
+});
