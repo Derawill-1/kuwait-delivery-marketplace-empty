@@ -43,7 +43,7 @@ function Action({label,onPress,secondary=false,danger=false,disabled=false}: {la
 }
 function Tabs({value,onPick,unread}:{value:Section;onPick:(v:Section)=>void;unread:number}) {
   const tabs: [Section,string][]=[['overview','Home'],['create','New order'],['orders','Orders'],['alerts','Alerts'],['profile','Profile'],['finance','Finance']];
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs} contentContainerStyle={s.tabContent}>{tabs.map(([id,label])=>{const key=(id==='alerts,'?'alerts':id) as Section;return <Pressable key={key} onPress={()=>onPick(key)} style={[s.tab,value===key&&s.tabActive]}><Text style={[s.tabText,value===key&&s.tabTextActive]}>{label}{key==='alerts'&&unread>0?' ('+unread+')':''}</Text></Pressable>;})}</ScrollView>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs} contentContainerStyle={s.tabContent}>{tabs.map(([id,label])=>{const key=id;return <Pressable key={key} onPress={()=>onPick(key)} style={[s.tab,value===key&&s.tabActive]}><Text style={[s.tabText,value===key&&s.tabTextActive]}>{label}{key==='alerts'&&unread>0?' ('+unread+')':''}</Text></Pressable>;})}</ScrollView>;
 }
 
 export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
