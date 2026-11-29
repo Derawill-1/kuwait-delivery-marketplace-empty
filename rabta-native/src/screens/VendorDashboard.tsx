@@ -102,12 +102,11 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     if(history.error) throw history.error;
     if(activeAccount.error) throw activeAccount.error;
     if(outstanding.error) throw outstanding.error;
-    if(myPayments.error) setPayments([]);
+    if(myPayments.error) setPayments([]); else setPayments((myPayments.data??[]) as Row[]);
     setWalletBalance(Number(first(summary.data)?.available_balance??0));
     setWalletHistory((history.data??[]) as Row[]);
     setAccount((first(activeAccount.data)??null) as Row|null);
     setCharges((outstanding.data??[]) as Row[]);
-    else setPayments((myPayments.data??[]) as Row[]);
   },[]);
   const loadAlerts = useCallback(async () => {
     const {data,error:e}=await supabase.rpc('my_notifications',{p_limit:50});
