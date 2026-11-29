@@ -28,8 +28,8 @@ export default function NativeRoleDashboard({ role, permissions = [], onSignOut 
         if (authError || !auth.user) throw authError ?? new Error('Please sign in again.');
         const [profileResult, orderResult] = await Promise.all([
           supabase.from('vendor_profiles').select('*').eq('user_id', auth.user.id).maybeSingle(),
-          supabase.from('delivery_orders').select('id,order_number,status,created_at,customer_name,delivery_address')
-            .eq('vendor_user_id', auth.user.id).order('created_at', { ascending: false }).limit(30),
+          supabase.from('delivery_orders').select('id,order_number,status,created_at,customer_name,delivery_address,vendor_serial')
+            .order('created_at', { ascending: false }).limit(30),
         ]);
         if (profileResult.error) throw profileResult.error;
         if (orderResult.error) throw orderResult.error;
