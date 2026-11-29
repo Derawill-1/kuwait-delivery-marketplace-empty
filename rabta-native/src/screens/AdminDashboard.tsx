@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 
 type Metric = { metric_key: string; metric_value: number | string };
 type Row = Record<string, unknown>;
-type Section = 'overview' | 'operations' | 'people' | 'reset';
+type Section = 'overview' | 'operations' | 'support' | 'finance' | 'people' | 'compliance' | 'automation' | 'settings' | 'staff' | 'audit' | 'reset';
 type ResetPreview = {
   vendors?: number;
   riders?: number;
@@ -53,6 +53,12 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [resetResult, setResetResult] = useState<ResetResult | null>(null);
   const [confirmation, setConfirmation] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
+  const [reviewNote, setReviewNote] = useState('');
+  const [settingValues, setSettingValues] = useState({ pickup_handling_minutes: '5', customer_handover_minutes: '5' });
+  const [newCase, setNewCase] = useState({ category: 'delivery', priority: 'normal', subject: '', description: '' });
+  const [newIncident, setNewIncident] = useState({ category: 'safety', severity: 'medium', description: '' });
+  const [newStaff, setNewStaff] = useState({ user_id: '', full_name: '', role_key: 'customer_care' });
+  const [paymentAccount, setPaymentAccount] = useState({ label: '', holder: '', bank: '', iban: '', wamd: '', instructions: '' });
   const isOwner = permissions.includes('*');
   const can = (permission: string) => isOwner || permissions.includes(permission);
 
@@ -73,14 +79,42 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       } else if (section === 'people') {
         if (!can('riders.view') && !can('vendors.view')) throw new Error('Your role does not have directory access.');
         const { data, error: e } = await supabase.rpc('rabta_admin_list_people', { p_search: null, p_kind: null });
-        if (e) throw e;
-        setRows((data ?? []) as Row[]);
+        if (e) throw e; setRows((data ?? []) as Row[]);
+      } else if (section === 'support') {
+        if (!can('support.view') && !can('disputes.view')) throw new Error('Your role does not have customer-care access.');
+        const {data,error:e}=await supabase.rpc('rabta_admin_list_support_cases',{p_status:null,p_limit:150}); if(e) throw e; setRows((data??[]) as Row[]);
+      } else if (section === 'compliance') {
+        if (!can('incidents.view') && !can('disputes.view') && !can('riders.view') && !can('vendors.view')) throw new Error('Your role does not have compliance access.');
+        const [a,b,d]=await Promise.all([
+          can('incidents.view')?supabase.rpc('rabta_admin_list_incidents',{p_status:null,p_limit:150}):Promise.resolve({data:[],error:null}),
+          can('riders.view')?supabase.rpc('rabta_admin_list_rider_verification_queue'):Promise.resolve({data:[],error:null}),
+          can('vendors.view')?supabase.rpc('rabta_admin_list_vendor_contact_checks'):Promise.resolve({data:[],error:null})
+        ]);
+        const failure=a.error??b.error??d.error;if(failure)throw failure;
+        setRows([...(a.data??[]).map((x:Row)=>({...x,_record_type:'incident'})),...(b.data??[]).map((x:Row)=>({...x,_record_type:'rider_verification'})),...(d.data??[]).map((x:Row)=>({...x,_record_type:'vendor_verification'}))] as Row[]);
+      } else if (section === 'finance') {
+        const calls:Promise<any>[]=[];
+        if(can('vendor_payments.view'))calls.push(supabase.rpc('rabta_admin_list_vendor_payments',{p_status:null}));
+        if(can('wallets.view'))calls.push(supabase.rpc('rabta_admin_list_vendor_wallets',{p_search:null}));
+        if(can('payouts.view'))calls.push(supabase.rpc('rabta_admin_list_rider_payout_destinations',{p_status:null}));
+        if(can('payment_accounts.view')||can('payment_accounts.manage'))calls.push(supabase.rpc('rabta_admin_list_payment_accounts'));
+        const results=await Promise.all(calls);const failure=results.find(x=>x.error);if(failure)throw failure.error;setRows(results.flatMap(x=>(x.data??[]) as Row[]));
+      } else if (section === 'automation') {
+        if(!can('dashboard.view'))throw new Error('Your role does not have automation access.');
+        const {data,error:e}=await supabase.rpc('rabta_admin_recent_automation_events',{p_limit:100});if(e)throw e;setRows((data??[]) as Row[]);
+      } else if (section === 'audit') {
+        if(!can('audit.view'))throw new Error('Your role does not have audit access.');
+        const {data,error:e}=await supabase.rpc('rabta_admin_recent_audit_log',{p_limit:100});if(e)throw e;setRows((data??[]) as Row[]);
+      } else if (section === 'staff') {
+        if(!can('staff.view'))throw new Error('Your role does not have staff access.');
+        const {data,error:e}=await supabase.rpc('rabta_admin_list_staff',{});if(e)throw e;setRows((data??[]) as Row[]);
+      } else if (section === 'settings') {
+        if(!can('settings.view')&&!can('settings.manage')&&!can('pricing.view')&&!can('pricing.manage'))throw new Error('Your role does not have settings access.');
+        const {data,error:e}=await supabase.from('platform_settings').select('setting_key,setting_value,description,updated_at').order('setting_key');if(e)throw e;setRows((data??[]) as Row[]);
       } else {
         if (!isOwner) throw new Error('Only the RABTA owner can access the test-data reset.');
         const { data, error: e } = await supabase.rpc('rabta_admin_test_reset_preview');
-        if (e) throw e;
-        setResetPreview((data ?? {}) as ResetPreview);
-        setResetResult(null);
+        if (e) throw e; setResetPreview((data ?? {}) as ResetPreview); setResetResult(null);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -91,7 +125,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
 
   useEffect(() => { void load(); }, [load]);
 
-  const tabs: [Section, string][] = [['overview', 'Overview'], ['operations', 'Operations'], ['people', 'People']];
+  const tabs: [Section, string][] = [['overview','Overview'],['operations','Operations'],['support','Customer care'],['finance','Finance'],['people','Riders & vendors'],['compliance','Compliance'],['automation','Automation'],['settings','Settings'],['staff','Staff & permissions'],['audit','Audit history']].filter(([id])=>id==='overview'?can('dashboard.view'):id==='operations'?can('orders.view')||can('tasks.manage'):id==='support'?can('support.view')||can('disputes.view'):id==='finance'?can('finance.view')||can('vendor_payments.view')||can('wallets.view')||can('payouts.view')||can('payment_accounts.view'):id==='people'?can('riders.view')||can('vendors.view'):id==='compliance'?can('incidents.view')||can('disputes.view')||can('riders.view')||can('vendors.view'):id==='automation'?can('dashboard.view'):id==='settings'?can('settings.view')||can('settings.manage')||can('pricing.view')||can('pricing.manage'):id==='staff'?can('staff.view'):can('audit.view')) as [Section,string][];
   if (isOwner) tabs.push(['reset', 'Test reset']);
 
   async function executeReset() {
@@ -129,12 +163,32 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         {tabs.map(([id, label]) => <Pressable key={id} onPress={() => setSection(id)} style={[st.tab, section === id && st.activeTab]}><Text style={[st.tabText, section === id && st.activeText]}>{label}</Text></Pressable>)}
       </View>
       <ScrollView contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
-        <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : 'Reset test environment'}</Text>
+        <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions' : section === 'audit' ? 'Audit history' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
         {loading ? <ActivityIndicator color="#173F35" style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : null}
         {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => <View key={m.metric_key} style={st.metric}><Text style={st.metricValue}>{Number(m.metric_value).toLocaleString()}</Text><Text style={st.metricLabel}>{labels[m.metric_key] ?? m.metric_key.replaceAll('_', ' ')}</Text></View>)}</View>}
         {!loading && !error && section === 'operations' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.order_id ?? r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number ?? r.full_name ?? r.business_name ?? r.name ?? 'RABTA record')}</Text><Text style={st.copy}>Status: {String(r.status ?? '—')} · Vendor: {String(r.vendor_name ?? '—')}</Text><Text style={st.copy}>Rider: {String(r.rider_name ?? 'Unassigned')}{r.rider_status ? ` · Task: ${String(r.rider_status)}` : ''}</Text><Text style={st.copy}>Customer: {String(r.customer_name ?? '—')} · Scheduled: {String(r.scheduled_date ?? '—')}</Text></View>))}
         {!loading && !error && section === 'people' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.full_name ?? r.business_name ?? r.name ?? 'RABTA account')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k, v]) => !['id', 'user_id', 'order_number', 'full_name', 'business_name', 'name'].includes(k) && v !== null && typeof v !== 'object').slice(0, 5).map(([k, v]) => k.replaceAll('_', ' ') + ': ' + String(v)).join(' · ')}</Text></View>))}
+        {!loading && !error && ['support','finance','compliance','automation','staff','audit','settings'].includes(section) && <View>
+          {section==='support' && can('support.manage') && <View style={st.card}><Text style={st.rowTitle}>Create customer-care case</Text>
+            <TextInput value={newCase.subject} onChangeText={v=>setNewCase(p=>({...p,subject:v}))} placeholder="Case subject" style={st.input}/>
+            <TextInput value={newCase.description} onChangeText={v=>setNewCase(p=>({...p,description:v}))} placeholder="Case description" style={st.input}/>
+            <Pressable style={st.secondaryButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_upsert_support_case',{p_case_id:null,p_category:newCase.category,p_priority:newCase.priority,p_subject:newCase.subject,p_description:newCase.description,p_order_id:null,p_vendor_user_id:null,p_rider_user_id:null,p_assigned_to:null});if(e)setError(e.message);else{setNotice('Support case created.');void load()}})()}><Text style={st.secondaryText}>Create case</Text></Pressable></View>}
+          {section==='compliance' && can('incidents.manage') && <View style={st.card}><Text style={st.rowTitle}>Record safety incident</Text><TextInput value={newIncident.description} onChangeText={v=>setNewIncident(p=>({...p,description:v}))} placeholder="Incident description" style={st.input}/><Pressable style={st.secondaryButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_create_incident',{p_category:newIncident.category,p_severity:newIncident.severity,p_description:newIncident.description});if(e)setError(e.message);else{setNotice('Incident recorded.');void load()}})()}><Text style={st.secondaryText}>Record incident</Text></Pressable></View>}
+          {section==='staff' && can('staff.manage') && <View style={st.card}><Text style={st.rowTitle}>Assign existing Auth user</Text>
+            <TextInput value={newStaff.user_id} onChangeText={v=>setNewStaff(p=>({...p,user_id:v}))} placeholder="Auth user UUID" style={st.input}/>
+            <TextInput value={newStaff.full_name} onChangeText={v=>setNewStaff(p=>({...p,full_name:v}))} placeholder="Staff full name" style={st.input}/>
+            <TextInput value={newStaff.role_key} onChangeText={v=>setNewStaff(p=>({...p,role_key:v}))} placeholder="Department role" style={st.input}/>
+            <Pressable style={st.secondaryButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_assign_existing_staff',{p_user_id:newStaff.user_id,p_full_name:newStaff.full_name,p_role_key:newStaff.role_key,p_is_active:true});if(e)setError(e.message);else{setNotice('Staff role assigned.');void load()}})()}><Text style={st.secondaryText}>Assign staff role</Text></Pressable></View>}
+          {section==='settings' && <View style={st.card}><Text style={st.rowTitle}>Delivery handling allowances</Text>{(['pickup_handling_minutes','customer_handover_minutes'] as const).map(k=><View key={k}><Text style={st.previewLabel}>{k.replaceAll('_',' ')}</Text><TextInput value={settingValues[k]} onChangeText={v=>setSettingValues(p=>({...p,[k]:v}))} keyboardType="numeric" style={st.input}/><Pressable disabled={!can('settings.manage')} style={st.secondaryButton} onPress={()=>void (async()=>{const n=Number(settingValues[k]);if(!Number.isInteger(n)||n<0||n>60){setError('Enter a whole number from 0 to 60.');return;}const {error:e}=await supabase.rpc('rabta_admin_update_setting',{p_key:k,p_value:n});if(e)setError(e.message);else setNotice(k+' updated and audited.')})()}><Text style={st.secondaryText}>Save setting</Text></Pressable></View>)}</View>}
+          {section==='finance' && can('payment_accounts.manage') && <View style={st.card}><Text style={st.rowTitle}>RABTA receiving account</Text>{(['label','holder','bank','iban','wamd','instructions'] as const).map(k=><TextInput key={k} value={paymentAccount[k]} onChangeText={v=>setPaymentAccount(p=>({...p,[k]:v}))} placeholder={k.replaceAll('_',' ')} style={st.input}/>)}<Pressable style={st.secondaryButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_save_payment_account',{p_account_label:paymentAccount.label,p_account_holder_name:paymentAccount.holder,p_bank_name:paymentAccount.bank,p_iban:paymentAccount.iban,p_wamd_number:paymentAccount.wamd,p_payment_instructions:paymentAccount.instructions,p_is_active:true});if(e)setError(e.message);else setNotice('Receiving account saved.')})()}><Text style={st.secondaryText}>Save receiving account</Text></Pressable></View>}
+          {rows.length===0?<Text style={st.empty}>No records returned.</Text>:rows.map((r,i)=><View key={String(r.id??r.order_id??r.user_id??i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number??r.case_number??r.full_name??r.business_name??r.title??r.event_type??r.setting_key??r.account_label??r.id??'RABTA record')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k,v])=>!['id','user_id','order_id'].includes(k)&&!k.toLowerCase().includes('path')&&v!==null&&typeof v!=='object').slice(0,8).map(([k,v])=>k.replaceAll('_',' ')+': '+String(v)).join(' · ')}</Text>
+            {section==='support'&&can('support.manage')&&r.id?<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_support_case',{p_case_id:String(r.id),p_status:'in_progress',p_resolution_note:null});if(e)setError(e.message);else{setNotice('Case started.');void load()}})()}><Text style={st.secondaryText}>Start</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_support_case',{p_case_id:String(r.id),p_status:'resolved',p_resolution_note:reviewNote||null});if(e)setError(e.message);else{setNotice('Case resolved.');void load()}})()}><Text style={st.secondaryText}>Resolve</Text></Pressable></View>:null}
+            {section==='compliance'&&r._record_type==='rider_verification'&&can('riders.manage')?<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_review_rider_verification',{p_user_id:String(r.user_id),p_decision:'approved',p_note:null});if(e)setError(e.message);else{setNotice('Rider approved.');void load()}})()}><Text style={st.secondaryText}>Approve rider</Text></Pressable><Pressable style={st.smallButton} onPress={()=>{if(!reviewNote.trim()){setError('Enter a review note first.');return;}void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_review_rider_verification',{p_user_id:String(r.user_id),p_decision:'request_resubmission',p_note:reviewNote});if(e)setError(e.message);else{setNotice('Resubmission requested.');void load()}})()}}><Text style={st.secondaryText}>Request resubmission</Text></Pressable></View>:null}
+            {section==='compliance'&&r._record_type==='incident'&&can('incidents.manage')&&r.id?<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_incident',{p_incident_id:String(r.id),p_status:'investigating',p_outcome_note:null,p_assigned_to:null});if(e)setError(e.message);else{setNotice('Incident investigation started.');void load()}})()}><Text style={st.secondaryText}>Investigate</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_incident',{p_incident_id:String(r.id),p_status:'resolved',p_outcome_note:reviewNote||null,p_assigned_to:null});if(e)setError(e.message);else{setNotice('Incident resolved.');void load()}})()}><Text style={st.secondaryText}>Resolve</Text></Pressable></View>:null}
+          </View>)}
+        </View>}
+
         {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Financial and linked records: {JSON.stringify(resetResult.financial_and_related_records_removed ?? {})}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
         {!loading && !error && section === 'reset' && resetPreview && !resetResult && <View style={st.card}>
           <Text style={st.rowTitle}>Records scheduled for removal</Text>
@@ -187,6 +241,9 @@ const st = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 13, padding: 15, marginTop: 12, borderWidth: 1, borderColor: '#E1E7E1' },
   successCard: { backgroundColor: '#EAF4EC', borderRadius: 13, padding: 16, marginTop: 16, borderWidth: 1, borderColor: '#B7D7C0' },
   rowTitle: { fontSize: 15, fontWeight: '800', color: '#202824' },
+  input: { backgroundColor: '#F8FAF8', borderWidth: 1, borderColor: '#CBD5CE', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: '#202824', marginTop: 9 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  smallButton: { borderWidth: 1, borderColor: '#173F35', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
   empty: { marginTop: 20, color: '#66716B' },
   error: { marginTop: 20, color: '#B42318' },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#EEF1ED' },
