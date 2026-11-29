@@ -49,6 +49,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [section, setSection] = useState<Section>('overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [resetPreview, setResetPreview] = useState<ResetPreview | null>(null);
   const [resetResult, setResetResult] = useState<ResetResult | null>(null);
   const [confirmation, setConfirmation] = useState('');
@@ -93,7 +94,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         const failure=a.error??b.error??d.error;if(failure)throw failure;
         setRows([...(a.data??[]).map((x:Row)=>({...x,_record_type:'incident'})),...(b.data??[]).map((x:Row)=>({...x,_record_type:'rider_verification'})),...(d.data??[]).map((x:Row)=>({...x,_record_type:'vendor_verification'}))] as Row[]);
       } else if (section === 'finance') {
-        const calls:Promise<any>[]=[];
+        const calls: any[]=[];
         if(can('vendor_payments.view'))calls.push(supabase.rpc('rabta_admin_list_vendor_payments',{p_status:null}));
         if(can('wallets.view'))calls.push(supabase.rpc('rabta_admin_list_vendor_wallets',{p_search:null}));
         if(can('payouts.view'))calls.push(supabase.rpc('rabta_admin_list_rider_payout_destinations',{p_status:null}));
@@ -165,7 +166,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       <ScrollView contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions' : section === 'audit' ? 'Audit history' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
-        {loading ? <ActivityIndicator color="#173F35" style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : null}
+        {loading ? <ActivityIndicator color="#173F35" style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : notice ? <Text style={st.notice}>{notice}</Text> : null}
         {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => <View key={m.metric_key} style={st.metric}><Text style={st.metricValue}>{Number(m.metric_value).toLocaleString()}</Text><Text style={st.metricLabel}>{labels[m.metric_key] ?? m.metric_key.replaceAll('_', ' ')}</Text></View>)}</View>}
         {!loading && !error && section === 'operations' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.order_id ?? r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number ?? r.full_name ?? r.business_name ?? r.name ?? 'RABTA record')}</Text><Text style={st.copy}>Status: {String(r.status ?? '—')} · Vendor: {String(r.vendor_name ?? '—')}</Text><Text style={st.copy}>Rider: {String(r.rider_name ?? 'Unassigned')}{r.rider_status ? ` · Task: ${String(r.rider_status)}` : ''}</Text><Text style={st.copy}>Customer: {String(r.customer_name ?? '—')} · Scheduled: {String(r.scheduled_date ?? '—')}</Text></View>))}
         {!loading && !error && section === 'people' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.full_name ?? r.business_name ?? r.name ?? 'RABTA account')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k, v]) => !['id', 'user_id', 'order_number', 'full_name', 'business_name', 'name'].includes(k) && v !== null && typeof v !== 'object').slice(0, 5).map(([k, v]) => k.replaceAll('_', ' ') + ': ' + String(v)).join(' · ')}</Text></View>))}
@@ -246,6 +247,7 @@ const st = StyleSheet.create({
   smallButton: { borderWidth: 1, borderColor: '#173F35', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
   empty: { marginTop: 20, color: '#66716B' },
   error: { marginTop: 20, color: '#B42318' },
+  notice: { marginTop: 12, color: '#173F35', fontWeight: '700' },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#EEF1ED' },
   previewLabel: { fontSize: 13, color: '#56615A', flex: 1 },
   previewValue: { fontSize: 15, color: '#173F35', fontWeight: '900' },
@@ -254,7 +256,6 @@ const st = StyleSheet.create({
   secondaryText: { color: '#173F35', fontWeight: '800' },
   confirmLabel: { fontSize: 12, color: '#56615A', fontWeight: '700', marginTop: 18 },
   phrase: { fontSize: 12, color: '#202824', fontWeight: '900', marginTop: 5 },
-  input: { backgroundColor: '#F8FAF8', borderWidth: 1, borderColor: '#CBD5CE', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: '#202824', marginTop: 9 },
   dangerButton: { backgroundColor: '#A62929', borderRadius: 10, alignItems: 'center', padding: 14, marginTop: 12 },
   dangerText: { color: '#fff', fontWeight: '900' },
   disabled: { opacity: 0.45 },
