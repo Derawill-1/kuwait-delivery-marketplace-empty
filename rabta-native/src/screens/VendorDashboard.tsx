@@ -42,7 +42,7 @@ function Action({label,onPress,secondary=false,danger=false,disabled=false}: {la
   return <Pressable disabled={disabled} onPress={onPress} style={[s.action,secondary&&s.secondary,danger&&s.danger,disabled&&s.disabled]}><Text style={[s.actionText,secondary&&s.secondaryText]}>{label}</Text></Pressable>;
 }
 function Tabs({value,onPick,unread}:{value:Section;onPick:(v:Section)=>void;unread:number}) {
-  const tabs: [Section,string][]=[['overview','Home'],['create','New order'],['orders','Orders'],['alerts,','Alerts'],['profile','Profile'],['finance','Finance']];
+  const tabs: [Section,string][]=[['overview','Home'],['create','New order'],['orders','Orders'],['alerts','Alerts'],['profile','Profile'],['finance','Finance']];
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabs} contentContainerStyle={s.tabContent}>{tabs.map(([id,label])=>{const key=(id==='alerts,'?'alerts':id) as Section;return <Pressable key={key} onPress={()=>onPick(key)} style={[s.tab,value===key&&s.tabActive]}><Text style={[s.tabText,value===key&&s.tabTextActive]}>{label}{key==='alerts'&&unread>0?' ('+unread+')':''}</Text></Pressable>;})}</ScrollView>;
 }
 
@@ -75,7 +75,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
   const [filter,setFilter]=useState('all');
 
   const loadProfile = useCallback(async () => {
-    const {data:user,error:userError}=await supabase.auth.getUser();
+    const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError||!user) throw userError??new Error('Please sign in again.');
     const {data,error:e}=await supabase.from('vendor_profiles').select('*').eq('user_id',user.id).maybeSingle();
     if(e) throw e;
