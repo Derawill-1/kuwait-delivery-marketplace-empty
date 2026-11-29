@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import AuthScreen from './src/screens/AuthScreen';
 import RiderDashboard from './src/screens/RiderDashboard';
+import LaunchAnimation from './src/components/LaunchAnimation';
 import {
   authorizeAccount,
   type AppRole,
@@ -30,6 +31,7 @@ const titles = {
 };
 
 export default function App() {
+  const [introDone, setIntroDone] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
   const [access, setAccess] = useState<AuthorizationResult | null>(null);
@@ -85,6 +87,10 @@ export default function App() {
     await signOut();
     setAccess(null);
     setUserId(null);
+  }
+
+  if (!introDone) {
+    return <LaunchAnimation role={role} onFinish={() => setIntroDone(true)} />;
   }
 
   if (checking) {
