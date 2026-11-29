@@ -1,4 +1,4 @@
-name: Build RABTA Android Apps
+name: Build RABTA Native Android Apps
 
 on:
   workflow_dispatch:
@@ -12,126 +12,62 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - app: rider
-            package: com.rabta.rider
-            name: RABTA Rider
-            start: /rider/app
-          - app: vendor
-            package: com.rabta.vendor
-            name: RABTA Vendor
-            start: /vendor
-          - app: admin
-            package: com.rabta.admin
-            name: RABTA Admin
-            start: /admin
+        app: [rider, vendor, admin]
+
+    env:
+      EXPO_PUBLIC_APP_ROLE: ${{ matrix.app }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rabta-native/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install Bubblewrap
-        run: npm install -g @bubblewrap/cli
-
-      - name: Accept Android licenses
-        run: yes | sdkmanager --licenses
-
-      - name: Prepare Bubblewrap Android SDK
+      - name: Validate configuration
         run: |
-          REAL_ANDROID_HOME="$ANDROID_HOME"
-          SDK_MIRROR="$RUNNER_TEMP/bubblewrap-android-sdk"
-          mkdir -p "$SDK_MIRROR/bin"
-          for item in build-tools platforms platform-tools licenses cmdline-tools; do
-            if [ -e "$REAL_ANDROID_HOME/$item" ]; then
-              ln -s "$REAL_ANDROID_HOME/$item" "$SDK_MIRROR/$item"
-            fi
-          done
-
-          echo "ANDROID_HOME=$SDK_MIRROR" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_MIRROR" >> "$GITHUB_ENV"
-
-          mkdir -p "$HOME/.bubblewrap"
-          python - <<'PYCODE'
-          import json, os
-          from pathlib import Path
-          config = {
-              "jdkPath": os.environ["JAVA_HOME"],
-              "androidSdkPath": str(Path(os.environ["RUNNER_TEMP"]) / "bubblewrap-android-sdk"),
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || {
+            echo "Missing EXPO_PUBLIC_SUPABASE_URL GitHub secret"
+            exit 1
           }
-          target = Path.home() / ".bubblewrap" / "config.json"
-          target.parent.mkdir(parents=True, exist_ok=True)
-          target.write_text(json.dumps(config) + "\n", encoding="utf-8")
-          json.loads(target.read_text(encoding='utf-8'))
-          print("Valid Bubblewrap configuration:", target.read_text())
-          PYCODE
-          cat "$HOME/.bubblewrap/config.json"
-          echo "Both Android SDK variables now use the same path."
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || {
+            echo "Missing EXPO_PUBLIC_SUPABASE_ANON_KEY GitHub secret"
+            exit 1
+          }
 
-      - name: Prepare existing signing key
-        env:
-          KEYSTORE: ${{ secrets.RABTA_KEYSTORE_BASE64 }}
+      - name: Install native dependencies
+        working-directory: rabta-native
+        run: npm ci
+
+      - name: Generate native Android project
+        working-directory: rabta-native
+        run: npx expo prebuild --platform android --clean
+
+      - name: Build APK
+        working-directory: rabta-native/android
         run: |
-          python - <<'PYCODE'
-          import os, base64, re
-          from pathlib import Path
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-          value = os.environ["KEYSTORE"]
-          clean = re.sub(r"\\s+", "", value)
-          decoded = base64.b64decode(clean, validate=True)
-
-          target = Path("android-twa/${{ matrix.app }}/android-keystore")
-          target.parent.mkdir(parents=True, exist_ok=True)
-          target.write_bytes(decoded)
-
-          print("Signing key decoded and saved successfully.")
-          print("Key size:", len(decoded), "bytes")
-          PYCODE
-          test -s android-twa/${{ matrix.app }}/android-keystore
-
-      - name: Configure app
-        working-directory: android-twa/${{ matrix.app }}
-        env:
-          PACKAGE_ID: ${{ matrix.package }}
-          APP_NAME: ${{ matrix.name }}
-          START_URL: ${{ matrix.start }}
-        run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const file = 'twa-manifest.json';
-          const m = JSON.parse(fs.readFileSync(file, 'utf8'));
-          m.packageId = process.env.PACKAGE_ID;
-          m.name = process.env.APP_NAME;
-          m.launcherName = process.env.APP_NAME;
-          m.startUrl = process.env.START_URL;
-          m.signingKey.path = 'android-keystore';
-          m.signingKey.alias = 'rabta';
-          fs.writeFileSync(file, JSON.stringify(m, null, 2));
-          NODE
-
-      - name: Generate Android project
-        working-directory: android-twa/${{ matrix.app }}
-        run: bubblewrap update --skipVersionUpgrade
-
-      - name: Build signed APK
-        working-directory: android-twa/${{ matrix.app }}
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.RABTA_KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.RABTA_KEY_PASSWORD }}
-        run: bubblewrap build --skipPwaValidation --signingKeyPath=android-keystore --signingKeyAlias=rabta
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: rabta-${{ matrix.app }}-apk
-          path: android-twa/${{ matrix.app }}/app-release-signed.apk
+          name: rabta-${{ matrix.app }}-android-test
+          path: rabta-native/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
