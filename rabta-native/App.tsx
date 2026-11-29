@@ -9,6 +9,7 @@ import {
 import AuthScreen from './src/screens/AuthScreen';
 import RiderDashboard from './src/screens/RiderDashboard';
 import LaunchAnimation from './src/components/LaunchAnimation';
+import NativeRoleDashboard from './src/screens/NativeRoleDashboard';
 import {
   authorizeAccount,
   type AppRole,
@@ -131,25 +132,11 @@ export default function App() {
   }
 
   return (
-    <View style={styles.center}>
-      <Text style={styles.title}>RABTA</Text>
-      <Text style={styles.heading}>{titles[role]}</Text>
-      <Text style={styles.message}>{access.message}</Text>
-
-      {role === 'admin' && (
-        <Text style={styles.message}>
-          Permissions loaded: {access.permissions?.length ?? 0}
-        </Text>
-      )}
-
-      <Text style={styles.placeholder}>
-        Native dashboard development is next.
-      </Text>
-
-      <Pressable style={styles.button} onPress={() => void logout()}>
-        <Text style={styles.buttonText}>Sign out</Text>
-      </Pressable>
-    </View>
+    <NativeRoleDashboard
+      role={role}
+      permissions={access.permissions}
+      onSignOut={() => void logout()}
+    />
   );
 }
 
