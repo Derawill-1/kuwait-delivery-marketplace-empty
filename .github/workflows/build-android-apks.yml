@@ -2,6 +2,10 @@ name: Build RABTA Native Android Apps
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'rabta-native/**'
+      - '.github/workflows/build-android-apks.yml'
 
 permissions:
   contents: read
