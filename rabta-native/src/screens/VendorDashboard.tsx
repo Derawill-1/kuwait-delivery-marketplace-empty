@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { supabase } from '../lib/supabase';
 
 type Order = { id:string; order_number:string; status:string; customer_name:string|null; delivery_address:string|null; created_at:string; rabta_service_fee:number|null; payment_status:string|null; schedule_type:string|null };
-const palette={green:'#173F35',ink:'#202824, muted:'#66716B',bg:'#F4F6F3',white:'#FFFFFF',line:'#E1E7E1'};
+const palette={green:'#173F35',bg:'#F4F6F3'};
 const money=(v:number|null)=>v==null?'Awaiting confirmation':Number(v).toFixed(3)+' KWD';
 export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
  const [orders,setOrders]=useState<Order[]>([]),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState('');
