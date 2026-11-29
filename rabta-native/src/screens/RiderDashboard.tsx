@@ -7,12 +7,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 type Props = {
   canAcceptTasks: boolean;
+  onSignOut?: () => void;
 };
 
 type Stop = {
@@ -80,7 +82,7 @@ type HistoryTask = {
   delivered_at: string | null;
 };
 
-type Tab = 'available' | 'active' | 'history';
+type Tab = 'available' | 'active' | 'history' | 'earnings' | 'profile' | 'alerts';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -106,7 +108,7 @@ function Button({
   );
 }
 
-export default function RiderDashboard({ canAcceptTasks }: Props) {
+export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [tab, setTab] = useState<Tab>('available');
   const [available, setAvailable] = useState<AvailableTask[]>([]);
   const [active, setActive] = useState<ActiveTask | null>(null);
@@ -116,6 +118,13 @@ export default function RiderDashboard({ canAcceptTasks }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [profile, setProfile] = useState<Record<string, any>>({});
+  const [payout, setPayout] = useState<Record<string, any>>({});
+  const [payoutOverview, setPayoutOverview] = useState<Record<string, any>>({});
+  const [payoutHistory, setPayoutHistory] = useState<Record<string, any>[]>([]);
+  const [notifications, setNotifications] = useState<Record<string, any>[]>([]);
+  const [withdrawalAmount, setWithdrawalAmount] = useState('');
+  const [accountBusy, setAccountBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setError('');
@@ -182,6 +191,92 @@ export default function RiderDashboard({ canAcceptTasks }: Props) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const loadAccount = useCallback(async () => {
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) throw authError ?? new Error('Please sign in again.');
+    const [p, destination, overview, history, alerts] = await Promise.all([
+      supabase.from('rider_profiles').select('*').eq('user_id', auth.user.id).maybeSingle(),
+      supabase.rpc('rider_get_payout_destination'),
+      supabase.rpc('rider_payout_overview'),
+      supabase.rpc('rider_payout_history'),
+      supabase.rpc('my_notifications', { p_limit: 50 }),
+    ]);
+    if (p.error) throw p.error;
+    if (destination.error) throw destination.error;
+    if (overview.error) throw overview.error;
+    if (history.error) throw history.error;
+    if (alerts.error) throw alerts.error;
+    setProfile((p.data ?? {}) as Record<string, any>);
+    const dest = Array.isArray(destination.data) ? destination.data[0] : destination.data;
+    setPayout((dest ?? {}) as Record<string, any>);
+    const ov = Array.isArray(overview.data) ? overview.data[0] : overview.data;
+    setPayoutOverview((ov ?? {}) as Record<string, any>);
+    setPayoutHistory((history.data ?? []) as Record<string, any>[]);
+    setNotifications((alerts.data ?? []) as Record<string, any>[]);
+  }, []);
+
+  useEffect(() => {
+    void loadAccount().catch(e => setError(errorMessage(e)));
+  }, [loadAccount]);
+
+  async function saveAccount() {
+    setAccountBusy(true); setError(''); setNotice('');
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || !auth.user) throw authError ?? new Error('Please sign in again.');
+      const { error: saveError } = await supabase.from('rider_profiles').update({
+        full_name: String(profile.full_name ?? '').trim(),
+        nationality: String(profile.nationality ?? '').trim(),
+        civil_id_number: String(profile.civil_id_number ?? '').trim(),
+        whatsapp_mobile: String(profile.whatsapp_mobile ?? '').trim(),
+        vehicle_type: profile.vehicle_type,
+        vehicle_registration: String(profile.vehicle_registration ?? '').trim(),
+      }).eq('user_id', auth.user.id);
+      if (saveError) throw saveError;
+      if (String(payout.payout_holder ?? payout.account_holder_name ?? '').trim() || String(payout.payout_account ?? payout.wamd_number ?? '').trim() || String(payout.payout_iban ?? payout.iban ?? '').trim()) {
+        const method = payout.payout_method ?? payout.method ?? 'WAMD';
+        const { error: payoutError } = await supabase.rpc('rider_save_payout_destination', {
+          p_method: method,
+          p_account_holder_name: String(payout.payout_holder ?? payout.account_holder_name ?? '').trim(),
+          p_wamd_number: method === 'WAMD' ? String(payout.payout_account ?? payout.wamd_number ?? '').trim() : null,
+          p_bank_name: method === 'IBAN' ? String(payout.payout_bank ?? payout.bank_name ?? '').trim() : null,
+          p_iban: method === 'IBAN' ? String(payout.payout_iban ?? payout.iban ?? '').trim() : null,
+        });
+        if (payoutError) throw payoutError;
+      }
+      setNotice('Profile saved. Any changed payout destination is pending verification.');
+      await loadAccount();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setAccountBusy(false); }
+  }
+
+  async function requestPayout() {
+    const amount = Number(withdrawalAmount);
+    if (!Number.isFinite(amount) || amount <= 0) { setError('Enter a valid withdrawal amount.'); return; }
+    setAccountBusy(true); setError(''); setNotice('');
+    try {
+      const { error: payoutError } = await supabase.rpc('rider_request_payout', { p_amount: amount });
+      if (payoutError) throw payoutError;
+      setWithdrawalAmount('');
+      setNotice('Withdrawal request submitted.');
+      await loadAccount();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setAccountBusy(false); }
+  }
+
+  async function markNotificationsRead(ids: string[] | null) {
+    setAccountBusy(true);
+    try {
+      const { error: readError } = await supabase.rpc('mark_notifications_read', { p_ids: ids });
+      if (readError) throw readError;
+      const { data, error: listError } = await supabase.rpc('my_notifications', { p_limit: 50 });
+      if (listError) throw listError;
+      setNotifications((data ?? []) as Record<string, any>[]);
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setAccountBusy(false); }
+  }
+
 
   async function acceptTask(task: AvailableTask) {
     if (!canAcceptTasks) {
@@ -599,8 +694,8 @@ export default function RiderDashboard({ canAcceptTasks }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.brand}>RABTA</Text>
-        <Text style={styles.headerSubtitle}>RIDER APP</Text>
+        <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
+        {onSignOut ? <Pressable onPress={onSignOut} style={styles.signOut}><Text style={styles.signOutText}>Sign out</Text></Pressable> : null}
       </View>
 
       <View style={styles.tabs}>
@@ -608,6 +703,9 @@ export default function RiderDashboard({ canAcceptTasks }: Props) {
           ['available', 'Available'],
           ['active', 'Active'],
           ['history', 'History'],
+          ['earnings', 'Earnings'],
+          ['profile', 'Profile'],
+          ['alerts', 'Alerts'],
         ] as const).map(([value, label]) => (
           <Pressable
             key={value}
@@ -658,6 +756,42 @@ export default function RiderDashboard({ canAcceptTasks }: Props) {
 
           {tab === 'active' && renderActive()}
           {tab === 'history' && renderHistory()}
+          {tab === 'earnings' && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>My earnings & payouts</Text>
+              <Text style={styles.muted}>Available balance: {Number(payoutOverview.available_balance ?? payoutOverview.available_amount ?? payoutOverview.available ?? 0).toFixed(3)} KWD</Text>
+              <Text style={styles.muted}>Reserved / processing: {Number(payoutOverview.reserved_balance ?? payoutOverview.processing_amount ?? payoutOverview.processing ?? 0).toFixed(3)} KWD</Text>
+              <Text style={styles.muted}>Total paid: {Number(payoutOverview.paid_balance ?? payoutOverview.paid_amount ?? payoutOverview.paid ?? 0).toFixed(3)} KWD</Text>
+              <Text style={styles.fieldLabel}>REQUEST A WITHDRAWAL</Text>
+              <TextInput value={withdrawalAmount} onChangeText={setWithdrawalAmount} keyboardType="decimal-pad" placeholder="Amount in KWD" style={styles.accountInput}/>
+              <Button label={accountBusy ? 'Please wait…' : 'Submit withdrawal request'} disabled={accountBusy} onPress={() => void requestPayout()}/>
+              <Text style={styles.fieldLabel}>PAYOUT HISTORY</Text>
+              {payoutHistory.length ? payoutHistory.map((item, i) => <View key={String(item.id ?? i)} style={styles.stopCard}><Text style={styles.stopTitle}>{Number(item.amount ?? 0).toFixed(3)} KWD · {String(item.status ?? 'pending').replace(/_/g,' ')}</Text><Text style={styles.muted}>{item.created_at ? new Date(String(item.created_at)).toLocaleString() : ''}</Text></View>) : <Text style={styles.muted}>No payout records yet.</Text>}
+            </View>
+          )}
+          {tab === 'profile' && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>Rider profile & compliance</Text>
+              <Text style={styles.muted}>Verification: {String(profile.verification_status ?? profile.account_status ?? 'not submitted').replace(/_/g,' ')}</Text>
+              {(['full_name','nationality','civil_id_number','whatsapp_mobile','vehicle_registration'] as const).map(key => <View key={key} style={{marginTop:10}}><Text style={styles.fieldLabel}>{key.replace(/_/g,' ').toUpperCase()}</Text><TextInput value={String(profile[key] ?? '')} onChangeText={v=>setProfile(p=>({...p,[key]:v}))} style={styles.accountInput} /></View>)}
+              <Text style={styles.fieldLabel}>VEHICLE TYPE</Text>
+              <View style={styles.stopActions}>{(['Car','Bike'] as const).map(v=><Pressable key={v} onPress={()=>setProfile(p=>({...p,vehicle_type:v}))} style={[styles.smallButton,profile.vehicle_type===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
+              <Text style={styles.fieldLabel}>PAYOUT DESTINATION</Text>
+              <View style={styles.stopActions}>{(['WAMD','IBAN'] as const).map(v=><Pressable key={v} onPress={()=>setPayout(p=>({...p,payout_method:v}))} style={[styles.smallButton,(payout.payout_method??payout.method??'WAMD')===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
+              <Text style={styles.fieldLabel}>ACCOUNT HOLDER</Text><TextInput value={String(payout.payout_holder??payout.account_holder_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_holder:v}))} style={styles.accountInput}/>
+              {(payout.payout_method??payout.method??'WAMD')==='WAMD' ? <><Text style={styles.fieldLabel}>WAMD NUMBER</Text><TextInput value={String(payout.payout_account??payout.wamd_number??'')} onChangeText={v=>setPayout(p=>({...p,payout_account:v}))} style={styles.accountInput}/></> : <><Text style={styles.fieldLabel}>BANK NAME</Text><TextInput value={String(payout.payout_bank??payout.bank_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_bank:v}))} style={styles.accountInput}/><Text style={styles.fieldLabel}>IBAN</Text><TextInput value={String(payout.payout_iban??payout.iban??'')} onChangeText={v=>setPayout(p=>({...p,payout_iban:v}))} style={styles.accountInput}/></>}
+              <Text style={styles.muted}>Civil ID front: {profile.civil_id_front_path ? 'Uploaded' : 'Not uploaded'} · Back: {profile.civil_id_back_path ? 'Uploaded' : 'Not uploaded'} · Photo: {profile.profile_photo_path ? 'Uploaded' : 'Not uploaded'}</Text>
+              <Text style={styles.muted}>Document upload and verification approval remain part of the secure compliance workflow.</Text>
+              <Button label={accountBusy?'Saving…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
+            </View>
+          )}
+          {tab === 'alerts' && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>Notifications</Text>
+              {notifications.some(n=>!n.read_at) && <Button label="Mark all as read" disabled={accountBusy} onPress={()=>void markNotificationsRead(null)}/>}
+              {notifications.length ? notifications.map((n,i)=><Pressable key={String(n.id??i)} style={styles.stopCard} onPress={()=>{if(!n.read_at)void markNotificationsRead([String(n.id)]);}}><Text style={styles.stopTitle}>{String(n.title??'RABTA update')}</Text><Text style={styles.muted}>{String(n.body??'')}</Text><Text style={styles.muted}>{n.created_at?new Date(String(n.created_at)).toLocaleString():''}</Text></Pressable>) : <Text style={styles.muted}>No notifications yet.</Text>}
+            </View>
+          )}
 
           <Button
             label="Refresh"
@@ -687,6 +821,9 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 3,
   },
+  signOut: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
+  signOutText: { color: '#FFFFFF', fontWeight: '700' },
+  accountInput: { borderWidth: 1, borderColor: '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: '#26342C', backgroundColor: '#FFFFFF' },
   headerSubtitle: {
     color: '#D7E8DF',
     fontSize: 11,
