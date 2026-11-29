@@ -59,6 +59,14 @@ jobs:
         working-directory: rabta-native
         run: npm ci
 
+      - name: Type-check native source
+        working-directory: rabta-native
+        run: npx tsc --noEmit
+
+      - name: Validate Expo configuration
+        working-directory: rabta-native
+        run: npx expo config --type public
+
       - name: Generate native Android project
         working-directory: rabta-native
         run: npx expo prebuild --platform android --clean
