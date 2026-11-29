@@ -19,7 +19,7 @@ import AdminVendorAccountStatus from './AdminVendorAccountStatus'\nimport AdminT
 type Staff = { user_id: string; full_name: string; role_key: string; is_active: boolean }
 type Role = { role_name: string; permissions: string[] }
 type Row = Record<string, unknown>
-type Section = 'Overview'|'Operations'|'Customer care'|'Finance'|'Riders and vendors'|'Compliance and safety'|'Automation Centre'|'System settings'|'Staff and permissions'|'Audit history'
+type Section = 'Overview'|'Operations'|'Customer care'|'Finance'|'Riders and vendors'|'Compliance and safety'|'Automation Centre'|'System settings'|'Staff and permissions'|'Audit history'|'Test data reset'
 const sections: Section[]=['Overview','Operations','Customer care','Finance','Riders and vendors','Compliance and safety','Automation Centre','System settings','Staff and permissions','Audit history','Test data reset']
 const money=(v:unknown)=>`${Number(v??0).toFixed(3)} KWD`
 const err=(e:unknown)=>e instanceof Error?e.message:String(e??'The request could not be completed.')
