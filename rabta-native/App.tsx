@@ -8,6 +8,8 @@ import {
 } from 'react-native';
 import AuthScreen from './src/screens/AuthScreen';
 import RiderDashboard from './src/screens/RiderDashboard';
+import VendorDashboard from './src/screens/VendorDashboard';
+import AdminDashboard from './src/screens/AdminDashboard';
 import {
   authorizeAccount,
   type AppRole,
