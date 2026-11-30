@@ -76,7 +76,7 @@ function LazyMap({ task, stops, renderMap, className }: { task: any; stops: any[
   useEffect(() => {
     const el = ref.current;
     if (!el || seen) return;
-    if (!('IntersectionObserver' in window)) {
+    if (typeof IntersectionObserver === 'undefined') {
       const frame = window.requestAnimationFrame(() => setSeen(true));
       return () => window.cancelAnimationFrame(frame);
     }
