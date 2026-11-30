@@ -24,6 +24,9 @@ has('src/RiderScreens.tsx', /rider-account-preferences/, 'Rider account preferen
 
 has('src/VendorApp.tsx', /createOrder/, 'Vendor single-order creation must be wired');
 has('src/VendorApp.tsx', /createBulkOrders/, 'Vendor bulk-order creation must be wired');
+has('src/VendorApp.tsx', /"Clothing\/Fashion"[\s\S]*"Footwear"[\s\S]*"Beauty"[\s\S]*"Books"[\s\S]*"Food"[\s\S]*"Other"/, 'Vendor categories must match the approved RABTA category list');
+assert.ok(existsSync('playwright.config.ts'), 'Missing Playwright browser-test configuration');
+assert.ok(existsSync('tests/e2e/portal-smoke.spec.ts'), 'Missing portal browser smoke tests');
 has('src/VendorApp.tsx', /vendor-account-controls/, 'Vendor language and sign-out controls must be in Account');
 lacks('src/VendorApp.tsx', /vendor-nav-item vendor-signout/, 'Vendor sign-out must not remain in primary navigation');
 
