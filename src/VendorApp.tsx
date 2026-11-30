@@ -1033,7 +1033,7 @@ export default function VendorApp() {
       <header className="vendor-header">
         {portalInfo && <M3Button className="vendor-back-icon" type="button" aria-label="Back to Vendor Portal" onClick={() => goBackInfo()}>←</M3Button>}
         <a className="vendor-brand" href="/" aria-label="RABTA home">
-          <span className="vendor-brand-mark">R</span>
+          <img className="vendor-brand-icon" src="/icons/rabta-vendor-192.png" alt="" />
           <span>RABTA</span>
         </a>
 
