@@ -116,7 +116,10 @@ export default function App() {
       void resolveSession(data.session);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (active) void resolveSession(next);
+      // Defer Supabase calls until the auth event callback releases its internal lock.
+      void Promise.resolve().then(() => {
+        if (active) void resolveSession(next);
+      });
     });
     return () => {
       active = false;
