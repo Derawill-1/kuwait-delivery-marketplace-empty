@@ -192,7 +192,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   useEffect(() => {
     void refresh();
-    let mounted = true;
     const configureNotifications = async () => {
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('rider-deliveries', {
@@ -205,14 +204,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       }
       const permission = await Notifications.getPermissionsAsync();
       if (permission.status !== 'granted') await Notifications.requestPermissionsAsync();
-      if (mounted) Notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: true,
-          shouldSetBadge: false,
-        }),
-      });
     };
     void configureNotifications().catch(() => undefined);
     const channel = supabase.channel('rider-available-orders-native')
@@ -231,7 +222,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         }
       }).subscribe();
     return () => {
-      mounted = false;
       void supabase.removeChannel(channel);
     };
   }, [refresh]);
