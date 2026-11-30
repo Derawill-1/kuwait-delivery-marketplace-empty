@@ -7,23 +7,23 @@ const apps = {
     name: 'RABTA Rider',
     slug: 'rabta-rider',
     package: 'com.rabta.rider',
+    icon: '../public/icons/rabta-rider-512.png',
   },
   vendor: {
     name: 'RABTA Vendor',
     slug: 'rabta-vendor',
     package: 'com.rabta.vendor',
+    icon: '../public/icons/rabta-vendor-512.png',
   },
   admin: {
     name: 'RABTA Admin',
     slug: 'rabta-admin',
     package: 'com.rabta.admin',
+    icon: '../public/icons/rabta-admin-512.png',
   },
 } as const;
 
-if (!(role in apps)) {
-  throw new Error(`Invalid EXPO_PUBLIC_APP_ROLE: ${role}`);
-}
-
+if (!(role in apps)) throw new Error(`Invalid EXPO_PUBLIC_APP_ROLE: ${role}`);
 const app = apps[role as keyof typeof apps];
 
 const config: ExpoConfig = {
@@ -32,12 +32,25 @@ const config: ExpoConfig = {
   version: '1.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
+  icon: app.icon,
+  splash: {
+    image: app.icon,
+    resizeMode: 'contain',
+    backgroundColor: '#F7F8F6',
+  },
   android: {
     package: app.package,
-    versionCode: 1,
-    permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'],
+    versionCode: 2,
+    adaptiveIcon: {
+      foregroundImage: app.icon,
+      backgroundColor: '#173F35',
+    },
+    permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'VIBRATE', 'POST_NOTIFICATIONS'],
   },
-  plugins: [],
+  plugins: ['expo-notifications'],
+  extra: {
+    portalOrigin: process.env.EXPO_PUBLIC_RABTA_PORTAL_URL || 'https://rabta-test-v2.derawill27.workers.dev',
+  },
 };
 
 export default config;
