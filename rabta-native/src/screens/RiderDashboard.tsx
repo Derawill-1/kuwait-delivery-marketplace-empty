@@ -112,6 +112,7 @@ function Button({
 
 export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [tab, setTab] = useState<Tab>('available');
+  const [expandedTaskKey, setExpandedTaskKey] = useState<string | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
   const [active, setActive] = useState<ActiveTask | null>(null);
   const [stops, setStops] = useState<TaskStop[]>([]);
@@ -426,69 +427,76 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   function renderAvailable(task: AvailableTask) {
     const batch = task.task_type === 'batch';
     const taskStops = task.routeOrder ?? task.orders ?? [];
+    const expanded = expandedTaskKey === task.task_key;
+    const pay = Number(task.service_fee ?? taskStops.reduce((sum, stop) => sum + Number(stop.service_fee ?? 0), 0));
+    const distance = Number(task.roadKm ?? task.distance_km ?? taskStops.reduce((sum, stop) => sum + Number(stop.distance_km ?? 0), 0));
+    const eta = Number(task.roadMinutes ?? task.eta_minutes ?? taskStops.reduce((sum, stop) => sum + Number(stop.eta_minutes ?? 0), 0));
 
     return (
       <View key={task.task_key} style={styles.card}>
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>
-            {batch
-              ? `Bulk delivery ${task.batch_number ?? ''}`
-              : `Order ${task.order_number ?? ''}`}
-          </Text>
-          <Text style={styles.tag}>
-            {batch ? `${taskStops.length} stops` : 'Single'}
-          </Text>
-        </View>
-
-        <Text style={styles.fieldLabel}>PICKUP</Text>
-        <Text style={styles.address}>{task.pickup_address}</Text>
-
-        {!batch && (
-          <>
-            <Text style={styles.fieldLabel}>DELIVERY</Text>
-            <Text style={styles.address}>
-              {task.delivery_address ?? 'Address unavailable'}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${batch ? 'Bulk delivery' : 'Delivery'} ${batch ? task.batch_number ?? '' : task.order_number ?? ''}. ${expanded ? 'Hide' : 'View'} details`}
+          accessibilityState={{ expanded }}
+          onPress={() => setExpandedTaskKey(current => current === task.task_key ? null : task.task_key)}
+          style={styles.cardHeader}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardTitle}>
+              {batch ? `Bulk delivery ${task.batch_number ?? ''}` : `Order ${task.order_number ?? ''}`}
             </Text>
-          </>
-        )}
-
-        {batch && taskStops.map((stop, index) => (
-          <View key={stop.order_id} style={styles.stopRow}>
-            <Text style={styles.stopNumber}>{index + 1}.</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.stopTitle}>
-                {stop.order_number}
-              </Text>
-              <Text style={styles.muted}>
-                {stop.delivery_address}
-              </Text>
-            </View>
+            <Text style={styles.muted}>
+              {batch ? `${taskStops.length} delivery stops` : 'Single delivery'}
+              {pay > 0 ? ` · ${pay.toFixed(3)} KWD` : ''}
+            </Text>
+            <Text style={styles.muted}>
+              {distance > 0 ? `${distance.toFixed(1)} km` : 'Distance pending'}
+              {eta > 0 ? ` · ${Math.round(eta)} min` : ''}
+            </Text>
           </View>
-        ))}
+          <Text style={styles.tag}>{expanded ? 'Hide −' : 'Details +'}</Text>
+        </Pressable>
 
-        <Text style={styles.muted}>
-          {task.schedule_type === 'scheduled'
-            ? `Scheduled: ${task.scheduled_date ?? 'Date pending'}`
-            : 'Instant / same-day delivery'}
-        </Text>
+        {expanded ? (
+          <View>
+            <Text style={styles.fieldLabel}>PICKUP</Text>
+            <Text style={styles.address}>{task.pickup_address}</Text>
 
-        {task.window_start && (
-          <Text style={styles.muted}>
-            Delivery window: {task.window_start} – {task.window_end}
-          </Text>
-        )}
+            {!batch ? (
+              <>
+                <Text style={styles.fieldLabel}>DELIVERY</Text>
+                <Text style={styles.address}>{task.delivery_address ?? 'Address unavailable'}</Text>
+              </>
+            ) : taskStops.map((stop, index) => (
+              <View key={stop.order_id} style={styles.stopRow}>
+                <Text style={styles.stopNumber}>{index + 1}.</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.stopTitle}>{stop.order_number}</Text>
+                  <Text style={styles.muted}>{stop.delivery_address}</Text>
+                </View>
+              </View>
+            ))}
 
-        {task.roadKm != null && (
-          <Text style={styles.muted}>
-            Route distance: {Number(task.roadKm).toFixed(1)} km
-          </Text>
-        )}
-
-        <Button
-          label={busy ? 'Please wait...' : 'Accept delivery'}
-          disabled={busy || !canAcceptTasks || !!active}
-          onPress={() => void acceptTask(task)}
-        />
+            <Text style={styles.muted}>
+              {task.schedule_type === 'scheduled'
+                ? `Scheduled: ${task.scheduled_date ?? 'Date pending'}`
+                : 'Instant / same-day delivery'}
+            </Text>
+            {task.window_start ? (
+              <Text style={styles.muted}>Delivery window: {task.window_start} – {task.window_end}</Text>
+            ) : null}
+            {task.roadKm != null ? (
+              <Text style={styles.muted}>
+                To pickup: {Number(task.roadKm).toFixed(1)} km · {Math.round(Number(task.roadMinutes ?? 0))} min
+              </Text>
+            ) : null}
+            <Button
+              label={busy ? 'Please wait...' : 'Accept delivery'}
+              disabled={busy || !canAcceptTasks || !!active}
+              onPress={() => void acceptTask(task)}
+            />
+          </View>
+        ) : null}
       </View>
     );
   }
