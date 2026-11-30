@@ -389,7 +389,7 @@ export default function RiderApp() {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
   const posRef = useRef(position);
-  posRef.current = position;
+  useEffect(() => { posRef.current = position; }, [position]);
   useEffect(() => {
     if (!activeTask) return;
     const send = () => {
