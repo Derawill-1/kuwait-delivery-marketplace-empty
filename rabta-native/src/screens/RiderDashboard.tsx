@@ -121,6 +121,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [stops, setStops] = useState<TaskStop[]>([]);
   const [history, setHistory] = useState<HistoryTask[]>([]);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -140,6 +141,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   const refresh = useCallback(async () => {
     setError('');
+    setRefreshing(true);
 
     try {
       const { data: auth, error: authError } =
@@ -197,6 +199,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setError(errorMessage(e));
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -785,7 +788,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         <ScrollView
           contentContainerStyle={styles.content}
           refreshControl={
-            <RefreshControl refreshing={busy} onRefresh={() => void refresh()} />
+            <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
           }
         >
           {tab === 'available' && (
