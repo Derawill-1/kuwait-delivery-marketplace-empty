@@ -231,7 +231,6 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
           <View style={st.previewRow}><Text style={st.previewLabel}>Rider payout destinations</Text><Text style={st.previewValue}>{resetPreview.rider_payout_destinations ?? 0}</Text></View>
           <View style={st.previewRow}><Text style={st.previewLabel}>Related notifications</Text><Text style={st.previewValue}>{resetPreview.notifications ?? 0}</Text></View>
           <Text style={st.warning}>Admin accounts and roles are preserved. Auth identities are not deleted by this reset; use new email addresses for fresh vendor and rider registrations.</Text>
-          <Pressable onPress={() => void load()} style={st.secondaryButton}><Text style={st.secondaryText}>Refresh preview</Text></Pressable>
           <Text style={st.confirmLabel}>Type this exact phrase to enable reset:</Text>
           <Text style={st.phrase}>{RESET_PHRASE}</Text>
           <TextInput value={confirmation} onChangeText={setConfirmation} autoCapitalize="characters" autoCorrect={false} placeholder="Enter confirmation phrase" placeholderTextColor="#8B948E" style={st.input} />
