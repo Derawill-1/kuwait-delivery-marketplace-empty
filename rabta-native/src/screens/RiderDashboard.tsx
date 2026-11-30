@@ -744,8 +744,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         <Text style={styles.cardTitle}>
           {task.task_type === 'batch' ? 'Bulk delivery' : 'Delivery task'}
         </Text>
-        <Text style={styles.status}>
-          {task.status.replace(/_/g, ' ')}
+        <Text style={[styles.status, { color: '#23834D' }]}>
+          ●  {task.status.replace(/_/g, ' ')}
         </Text>
         <Text style={styles.muted}>
           Accepted: {new Date(task.accepted_at).toLocaleString()}
