@@ -387,7 +387,7 @@ export function RiderHistoryScreen({ history }: { history: any[] }) {
     (async () => {
       const r = await supabase.rpc('rider_task_history', { p_limit: 100 });
       if (!alive) return;
-      if (r.error) { setHistoryError(r.error.message); setRows([]); }
+      if (r.error) { setHistoryError(r.error.message); setRows(null); }
       else { setHistoryError(''); setRows((r.data ?? []) as any[]); }
     })();
     return () => { alive = false; };
@@ -443,7 +443,7 @@ const APPROVAL: Record<string, [string, Tone]> = {
   rejected: ['Rejected', 'danger'], unsubmitted: ['Not submitted', 'neutral'],
 };
 
-export function RiderAccountScreen({ profile, onEdit, onEarnings, onLogout, language, onLanguageChange, darkMode, onToggleTheme }: { profile: any; onEdit: () => void; onEarnings: () => void; onLogout: () => void; language: 'en' | 'ar'; onLanguageChange: (language: 'en' | 'ar') => void; darkMode: boolean; onToggleTheme: () => void }) {
+export function RiderAccountScreen({ profile, onEdit, onEarnings, onLogout, language, onLanguageChange }: { profile: any; onEdit: () => void; onEarnings: () => void; onLogout: () => void; language: 'en' | 'ar'; onLanguageChange: (language: 'en' | 'ar') => void }) {
   const vs = String(profile?.verification_status ?? 'unsubmitted');
   const [vt, vtone] = APPROVAL[vs] ?? [vs.replace(/_/g, ' '), 'neutral' as Tone];
   const row = (label: string, value: ReactNode, onClick?: () => void) => onClick ? (
