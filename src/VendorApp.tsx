@@ -1040,7 +1040,7 @@ export default function VendorApp() {
         <div className="vendor-header-actions">
           <span className="vendor-header-label">VENDOR PORTAL</span>
           <M3Button
-            className="vendor-header-control"
+            className="vendor-header-control vendor-theme-left"
             type="button"
             aria-label={darkMode ? vendorText.light : vendorText.dark}
             title={darkMode ? vendorText.light : vendorText.dark}
@@ -1048,7 +1048,7 @@ export default function VendorApp() {
           >
             {darkMode ? "☀" : "☾"}
           </M3Button>
-          <LanguageToggle language={language} onChange={setLanguage} />
+          
           <M3Button
             className="vendor-header-control"
             type="button"
@@ -1154,9 +1154,6 @@ export default function VendorApp() {
                   {item.label}{item.id === "notifications" && unreadAlerts > 0 ? <span className="vendor-badge">{unreadAlerts}</span> : null}
                 </M3Button>
               ))}
-              <M3Button className="vendor-nav-item vendor-signout" onClick={logout}>
-                Sign out
-              </M3Button>
             </aside>
 
             <section className="vendor-dashboard-content">
@@ -1493,6 +1490,12 @@ export default function VendorApp() {
                         {loading ? "Saving..." : "Save changes"}
                       </M3Button>
                     </form>
+                    <section className="vendor-account-controls">
+                      <h3>Account preferences</h3>
+                      <div className="vendor-account-control"><span>Language</span><LanguageToggle language={language} onChange={setLanguage} /></div>
+                      <div className="vendor-account-control"><span>Appearance</span><M3Button type="button" className="vendor-header-control" onClick={() => setDarkMode(value => !value)}>{darkMode ? vendorText.light : vendorText.dark}</M3Button></div>
+                      <M3Button type="button" className="vendor-signout" onClick={logout}>Sign out</M3Button>
+                    </section>
                   </div>
                 </div>
               )}
