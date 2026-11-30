@@ -1090,3 +1090,5 @@
 .vendor-account-controls h3{margin:0 0 12px;}
 .vendor-account-control{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--md3-legacy-color-e6eee8,#e3eff0);}
 .vendor-signout{min-height:44px;margin-top:16px;padding:10px 16px;border:1px solid #b42318;border-radius:9px;background:transparent;color:#b42318;font-weight:700;}
+
+.vendor-brand{margin-left:52px;}.vendor-brand-icon{width:40px;height:40px;object-fit:contain;border-radius:10px;}
