@@ -21,7 +21,7 @@ jobs:
           cache-dependency-path: rabta-native/package-lock.json
       - name: Install dependencies
         working-directory: rabta-native
-        run: npm ci
+        run: npm install
       - name: TypeScript validation
         working-directory: rabta-native
         run: npx tsc --noEmit
