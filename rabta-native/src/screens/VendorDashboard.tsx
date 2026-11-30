@@ -21,7 +21,7 @@ type Profile = {
   location_building: string; pickup_instructions: string; account_status: string;
   location_lat: number | null; location_lng: number | null;
 };
-type BulkRow = { customer_name: string; customer_mobile: string; area: string; block: string; street: string; building: string; instructions: string };
+type BulkRow = { customer_name: string; customer_mobile: string; area: string; block: string; street: string; building: string; instructions: string; delivery_lat: number | null; delivery_lng: number | null };
 type Notice = { id: string; title: string; body: string | null; created_at: string; read_at: string | null; link_section: string | null };
 type Row = Record<string, unknown>;
 
@@ -37,7 +37,7 @@ const orderMatches = (filter: string, status: string) => {
 };
 const err = (e: unknown) => e instanceof Error ? e.message : String(e ?? 'The request could not be completed.');
 const blankProfile = (): Profile => ({vendor_number:'',business_name:'',mobile_number:'',business_category:'',location_address:'',location_area:'',location_block:'',location_street:'',location_building:'',pickup_instructions:'',account_status:'pending',location_lat:null,location_lng:null});
-const blankBulk = (): BulkRow => ({customer_name:'',customer_mobile:'',area:'',block:'',street:'',building:'',instructions:''});
+const blankBulk = (): BulkRow => ({customer_name:'',customer_mobile:'',area:'',block:'',street:'',building:'',instructions:'',delivery_lat:null,delivery_lng:null});
 const kuwaitDate = (days = 0) => {
   const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuwait',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const y=Number(parts.find(p=>p.type==='year')?.value),m=Number(parts.find(p=>p.type==='month')?.value),d=Number(parts.find(p=>p.type==='day')?.value);
@@ -70,7 +70,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const [mode,setMode]=useState<'single'|'bulk'>('single');
-  const [customer,setCustomer]=useState({name:'',mobile:'',area:'',block:'',street:'',building:'',instructions:''});
+  const [customer,setCustomer]=useState({name:'',mobile:'',area:'',block:'',street:'',building:'',instructions:'',delivery_lat:null as number|null,delivery_lng:null as number|null});
   const [bulk,setBulk]=useState<BulkRow[]>([blankBulk(),blankBulk()]);
   const [schedule,setSchedule]=useState<'instant'|'same_day'|'scheduled'>('instant');
   const [date,setDate]=useState(kuwaitDate(1));
@@ -156,7 +156,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       customer_name:customer.name.trim(),customer_mobile:customer.mobile.trim(),delivery_address:address,
       delivery_area:customer.area.trim(),delivery_block:customer.block.trim(),delivery_street:customer.street.trim(),
       delivery_building:customer.building.trim(),delivery_instructions:customer.instructions.trim(),
-      delivery_lat:null,delivery_lng:null,pickup_instructions:profile.pickup_instructions||'',...scheduleValues(),
+      delivery_lat:customer.delivery_lat,delivery_lng:customer.delivery_lng,pickup_instructions:profile.pickup_instructions||'',...scheduleValues(),
     }).select('id,order_number,vendor_serial').single();
     if(e) throw e;
     let extra='';
@@ -169,7 +169,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
         else extra=' · paid from available credit';
       }
     } catch(e){setNotice('Order created. Credit application can be retried from the order list: '+err(e));}
-    setCustomer({name:'',mobile:'',area:'',block:'',street:'',building:'',instructions:''});
+    setCustomer({name:'',mobile:'',area:'',block:'',street:'',building:'',instructions:'',delivery_lat:null,delivery_lng:null});
     await loadOrders();await loadFinance();
     setNotice('Delivery request created · '+(data.vendor_serial?'#'+String(data.vendor_serial).padStart(6,'0')+' · ':'')+data.order_number+extra);
     setSection('orders');
@@ -179,7 +179,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     if(bulk.length<2||bulk.length>7) throw new Error('A bulk batch must contain between 2 and 7 deliveries.');
     const prepared=bulk.map((b,i)=>{
       if(!b.customer_name.trim()||!b.customer_mobile.trim()||!b.area.trim()||!b.block.trim()||!b.street.trim()||!b.building.trim()) throw new Error('Complete all required details for delivery '+(i+1)+'.');
-      return {customer_name:b.customer_name.trim(),customer_mobile:b.customer_mobile.trim(),delivery_address:[b.area.trim(),'Block '+b.block.trim(),'Street '+b.street.trim(),'Building '+b.building.trim()].join(', '),delivery_area:b.area.trim(),delivery_block:b.block.trim(),delivery_street:b.street.trim(),delivery_building:b.building.trim(),delivery_instructions:b.instructions.trim(),delivery_lat:null,delivery_lng:null,...scheduleValues()};
+      return {customer_name:b.customer_name.trim(),customer_mobile:b.customer_mobile.trim(),delivery_address:[b.area.trim(),'Block '+b.block.trim(),'Street '+b.street.trim(),'Building '+b.building.trim()].join(', '),delivery_area:b.area.trim(),delivery_block:b.block.trim(),delivery_street:b.street.trim(),delivery_building:b.building.trim(),delivery_instructions:b.instructions.trim(),delivery_lat:b.delivery_lat,delivery_lng:b.delivery_lng,...scheduleValues()};
     });
     const {data,error:e}=await supabase.rpc('create_delivery_batch',{p_orders:prepared});
     if(e) throw e;
@@ -293,8 +293,8 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       </>}
       {section==='create'&&<><Text style={s.title}>Create delivery request</Text><Text style={s.copy}>Pickup is taken from your saved business address.</Text>
         <View style={s.row}><Action label="Single delivery" secondary={mode!=='single'} onPress={()=>setMode('single')}/><Action label="Bulk delivery (2–7)" secondary={mode!=='bulk'} onPress={()=>setMode('bulk')}/></View>
-        {mode==='single'?<View style={s.card}><Field label="Customer name" value={customer.name} onChange={v=>setCustomer(p=>({...p,name:v}))}/><Field label="Customer mobile" value={customer.mobile} onChange={v=>setCustomer(p=>({...p,mobile:v}))} keyboardType="phone-pad"/><Field label="Delivery area" value={customer.area} onChange={v=>setCustomer(p=>({...p,area:v}))}/><Field label="Block" value={customer.block} onChange={v=>setCustomer(p=>({...p,block:v}))}/><Field label="Street" value={customer.street} onChange={v=>setCustomer(p=>({...p,street:v}))}/><Field label="Building" value={customer.building} onChange={v=>setCustomer(p=>({...p,building:v}))}/><Field label="Delivery instructions (optional)" value={customer.instructions} onChange={v=>setCustomer(p=>({...p,instructions:v}))} multiline/></View>
-          :<View>{bulk.map((b,i)=><View key={i} style={s.card}><View style={s.row}><Text style={s.cardTitle}>Delivery {i+1}</Text>{bulk.length>2&&<Action label="Remove" danger onPress={()=>setBulk(v=>v.filter((_,n)=>n!==i))}/>}</View><Field label="Customer name" value={b.customer_name} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,customer_name:v}:x))}/><Field label="Customer mobile" value={b.customer_mobile} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,customer_mobile:v}:x))} keyboardType="phone-pad"/><Field label="Area" value={b.area} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,area:v}:x))}/><Field label="Block" value={b.block} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,block:v}:x))}/><Field label="Street" value={b.street} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,street:v}:x))}/><Field label="Building" value={b.building} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,building:v}:x))}/><Field label="Instructions (optional)" value={b.instructions} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,instructions:v}:x))}/></View>)}{bulk.length<7&&<Action label="Add another delivery" secondary onPress={()=>setBulk(v=>[...v,blankBulk()])}/>}</View>}
+        {mode==='single'?<View style={s.card}><Field label="Customer name" value={customer.name} onChange={v=>setCustomer(p=>({...p,name:v}))}/><Field label="Customer mobile" value={customer.mobile} onChange={v=>setCustomer(p=>({...p,mobile:v}))} keyboardType="phone-pad"/><Field label="Delivery area" value={customer.area} onChange={v=>setCustomer(p=>({...p,area:v}))}/><Field label="Block" value={customer.block} onChange={v=>setCustomer(p=>({...p,block:v}))}/><Field label="Street" value={customer.street} onChange={v=>setCustomer(p=>({...p,street:v}))}/><Field label="Building" value={customer.building} onChange={v=>setCustomer(p=>({...p,building:v}))}/><Text style={s.fieldLabel}>CUSTOMER DELIVERY PIN</Text><RabtaMap selectable height={210} points={customer.delivery_lat!=null&&customer.delivery_lng!=null?[{lat:customer.delivery_lat,lng:customer.delivery_lng,label:'Customer delivery'}]:[]} onSelect={(lat,lng)=>setCustomer(p=>({...p,delivery_lat:lat,delivery_lng:lng}))}/><Text style={s.meta}>{customer.delivery_lat!=null&&customer.delivery_lng!=null?'Pinned: '+customer.delivery_lat.toFixed(6)+', '+customer.delivery_lng.toFixed(6):'Optional: tap the map to pin the customer location'}</Text><Field label="Delivery instructions (optional)" value={customer.instructions} onChange={v=>setCustomer(p=>({...p,instructions:v}))} multiline/></View>
+          :<View>{bulk.map((b,i)=><View key={i} style={s.card}><View style={s.row}><Text style={s.cardTitle}>Delivery {i+1}</Text>{bulk.length>2&&<Action label="Remove" danger onPress={()=>setBulk(v=>v.filter((_,n)=>n!==i))}/>}</View><Field label="Customer name" value={b.customer_name} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,customer_name:v}:x))}/><Field label="Customer mobile" value={b.customer_mobile} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,customer_mobile:v}:x))} keyboardType="phone-pad"/><Field label="Area" value={b.area} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,area:v}:x))}/><Field label="Block" value={b.block} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,block:v}:x))}/><Field label="Street" value={b.street} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,street:v}:x))}/><Field label="Building" value={b.building} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,building:v}:x))}/><Text style={s.fieldLabel}>DELIVERY {i+1} MAP PIN</Text><RabtaMap selectable height={190} points={b.delivery_lat!=null&&b.delivery_lng!=null?[{lat:b.delivery_lat,lng:b.delivery_lng,label:'Delivery '+(i+1)}]:[]} onSelect={(lat,lng)=>setBulk(a=>a.map((x,n)=>n===i?{...x,delivery_lat:lat,delivery_lng:lng}:x))}/><Text style={s.meta}>{b.delivery_lat!=null&&b.delivery_lng!=null?'Pinned: '+b.delivery_lat.toFixed(5)+', '+b.delivery_lng.toFixed(5):'Optional: tap to pin this delivery'}</Text><Field label="Instructions (optional)" value={b.instructions} onChange={v=>setBulk(a=>a.map((x,n)=>n===i?{...x,instructions:v}:x))}/></View>)}{bulk.length<7&&<Action label="Add another delivery" secondary onPress={()=>setBulk(v=>[...v,blankBulk()])}/>}</View>}
         <View style={s.card}><Text style={s.cardTitle}>Delivery schedule</Text><View style={s.row}>{(['instant','same_day','scheduled'] as const).map(v=><Action key={v} label={v==='same_day'?'Same day':v==='instant'?'Instant':'Scheduled'} secondary={schedule!==v} onPress={()=>setSchedule(v)}/>)}</View>
           {schedule!=='instant'&&<><Field label="Delivery date (YYYY-MM-DD)" value={schedule==='same_day'?kuwaitDate():date} onChange={setDate}/><Text style={s.fieldLabel}>Delivery window</Text>{WINDOWS.map(w=><Pressable key={w.start} onPress={()=>setWindowKey(w.start+'|'+w.end)} style={[s.choice,windowKey===w.start+'|'+w.end&&s.choiceSelected]}><Text style={s.choiceText}>{w.label}</Text></Pressable>)}</>}
         </View><Action label={busy?'Submitting…':mode==='single'?'Create delivery request':'Create bulk delivery batch'} onPress={()=>void submitOrder()} disabled={busy}/>
