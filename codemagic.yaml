@@ -7,7 +7,7 @@ workflows:
   rabta-rider-android:
     name: RABTA Rider Android
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       groups:
         - RABTA_SUPABASE
@@ -34,7 +34,7 @@ workflows:
   rabta-vendor-android:
     name: RABTA Vendor Android
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       groups:
         - RABTA_SUPABASE
@@ -61,7 +61,7 @@ workflows:
   rabta-admin-android:
     name: RABTA Admin Android
     max_build_duration: 60
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       groups:
         - RABTA_SUPABASE
