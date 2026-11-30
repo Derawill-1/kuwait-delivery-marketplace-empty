@@ -9,6 +9,8 @@ workflows:
     max_build_duration: 60
     instance_type: linux_x2
     environment:
+      groups:
+        - RABTA_SUPABASE
       node: 22
       java: 17
       vars:
@@ -34,6 +36,8 @@ workflows:
     max_build_duration: 60
     instance_type: linux_x2
     environment:
+      groups:
+        - RABTA_SUPABASE
       node: 22
       java: 17
       vars:
@@ -59,6 +63,8 @@ workflows:
     max_build_duration: 60
     instance_type: linux_x2
     environment:
+      groups:
+        - RABTA_SUPABASE
       node: 22
       java: 17
       vars:
