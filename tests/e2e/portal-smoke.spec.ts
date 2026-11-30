@@ -251,19 +251,16 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     const errors = await collectPageErrors(page);
     const calls: string[] = [];
     await installAuthenticatedMock(page, "admin");
+    await page.addInitScript(() => localStorage.removeItem("rabta-admin-section"));
     page.on("request", request => {
       if (request.url().includes("/rest/v1/rpc/")) calls.push(request.url().split("/").pop() || "");
     });
     await page.goto("/admin");
     await page.getByLabel("Email address").fill("admin@rabta-playwright.test");
     await page.locator("#admin-login-password").fill("TestPassword123!");
-    const authStatuses: number[] = [];
-    page.on("response", response => {
-      if (response.url().includes("/auth/v1/token")) authStatuses.push(response.status());
-    });
     await page.getByRole("button", { name: "Sign in securely" }).click();
-    await page.waitForTimeout(300);
-    console.log("ADMIN_AUTH_DIAGNOSTIC", { authStatuses, body: await page.locator("body").innerText(), errors });
+    await expect(page.getByRole("button", { name: "Overview", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Overview", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
     for (const section of [
