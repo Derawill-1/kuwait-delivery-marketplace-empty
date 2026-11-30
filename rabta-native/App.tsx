@@ -1,93 +1,109 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import AuthScreen from './src/screens/AuthScreen';
-import RiderDashboard from './src/screens/RiderDashboard';
-import VendorDashboard from './src/screens/VendorDashboard';
-import AdminDashboard from './src/screens/AdminDashboard';
-import { authorizeAccount, type AppRole, type AuthorizationResult } from './src/lib/authorization';
-import { signOut } from './src/lib/auth';
-import { supabase } from './src/lib/supabase';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Linking, Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { WebView, type WebViewNavigation } from 'react-native-webview';
 
 const configuredRole = process.env.EXPO_PUBLIC_APP_ROLE;
-const role: AppRole = configuredRole === 'vendor' || configuredRole === 'admin' ? configuredRole : 'rider';
+const role = configuredRole === 'vendor' || configuredRole === 'admin' ? configuredRole : 'rider';
+const portalOrigin = (process.env.EXPO_PUBLIC_RABTA_PORTAL_URL || 'https://rabta-test-v2.derawill27.workers.dev').replace(/\/$/, '');
+const portalPath = role === 'admin' ? '/admin' : role === 'vendor' ? '/vendor' : '/rider/app';
+const portalUrl = portalOrigin + portalPath;
 
 export default function App() {
-  const [userId, setUserId] = useState<string | null>(null);
-  const [checking, setChecking] = useState(true);
-  const [access, setAccess] = useState<AuthorizationResult | null>(null);
+  const web = useRef<WebView>(null);
+  const canGoBack = useRef(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) {
-        setUserId(data.session?.user.id ?? null);
-        setChecking(false);
-      }
-    });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserId(session?.user.id ?? null);
-      if (!session) setAccess(null);
-    });
-    return () => {
-      mounted = false;
-      data.subscription.unsubscribe();
-    };
+  const onNavigationStateChange = useCallback((state: WebViewNavigation) => {
+    canGoBack.current = state.canGoBack;
+    setFailed(false);
   }, []);
 
   useEffect(() => {
-    let active = true;
-    async function checkAccess() {
-      if (!userId) {
-        setAccess(null);
-        setChecking(false);
-        return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (canGoBack.current) {
+        web.current?.goBack();
+        return true;
       }
-      setChecking(true);
-      try {
-        const result = await authorizeAccount(role);
-        if (active) setAccess(result);
-      } catch {
-        if (active) setAccess({ allowed: false, message: 'Unable to verify your account. Please try again.' });
-      } finally {
-        if (active) setChecking(false);
-      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const allowNavigation = useCallback((request: { url: string }) => {
+    const url = request.url;
+    if (url.startsWith(portalOrigin) || url.startsWith('about:blank') || url.startsWith('blob:') || url.startsWith('data:')) return true;
+    if (url.startsWith('mailto:') || url.startsWith('tel:') || url.startsWith('sms:') || url.startsWith('geo:')) {
+      void Linking.openURL(url).catch(() => undefined);
+      return false;
     }
-    void checkAccess();
-    return () => { active = false; };
-  }, [userId]);
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      void Linking.openURL(url).catch(() => undefined);
+      return false;
+    }
+    return false;
+  }, []);
 
-  async function logout() {
-    await signOut();
-    setAccess(null);
-    setUserId(null);
-  }
-
-  if (checking) {
-    return <View style={styles.center}><ActivityIndicator size="large" color="#173F35" /><Text style={styles.message}>Securing RABTA access...</Text></View>;
-  }
-  if (!userId) return <AuthScreen role={role} onAuthenticated={() => setChecking(true)} />;
-
-  if (!access?.allowed) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.title}>RABTA</Text>
-        <Text style={styles.heading}>Access restricted</Text>
-        <Text style={styles.message}>{access?.message ?? 'Unable to verify your account.'}</Text>
-        <Pressable style={styles.button} onPress={() => void logout()}><Text style={styles.buttonText}>Sign out</Text></Pressable>
-      </View>
-    );
-  }
-
-  if (role === 'rider') return <RiderDashboard canAcceptTasks={!!access.canAcceptTasks} onSignOut={() => void logout()} />;
-  if (role === 'vendor') return <VendorDashboard onSignOut={() => void logout()} />;
-  return <AdminDashboard permissions={access.permissions ?? []} onSignOut={() => void logout()} />;
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <StatusBar backgroundColor="#173F35" barStyle="light-content" />
+      <WebView
+        ref={web}
+        source={{ uri: portalUrl }}
+        style={styles.web}
+        originWhitelist={['*']}
+        javaScriptEnabled
+        domStorageEnabled
+        sharedCookiesEnabled
+        thirdPartyCookiesEnabled
+        geolocationEnabled
+        allowsBackForwardNavigationGestures
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        javaScriptCanOpenWindowsAutomatically
+        setSupportMultipleWindows={false}
+        mixedContentMode="never"
+        startInLoadingState
+        onLoadStart={() => setLoading(true)}
+        onLoadEnd={() => setLoading(false)}
+        onError={() => { setLoading(false); setFailed(true); }}
+        onHttpError={(event) => {
+          if (event.nativeEvent.statusCode >= 500) setFailed(true);
+        }}
+        onNavigationStateChange={onNavigationStateChange}
+        onShouldStartLoadWithRequest={allowNavigation}
+        renderLoading={() => (
+          <View style={styles.state}>
+            <Text style={styles.logo}>RABTA</Text>
+            <ActivityIndicator size="large" color="#173F35" />
+            <Text style={styles.message}>Opening your {role} portal…</Text>
+          </View>
+        )}
+        renderError={() => (
+          <View style={styles.state}>
+            <Text style={styles.logo}>RABTA</Text>
+            <Text style={styles.errorTitle}>Unable to load the portal</Text>
+            <Text style={styles.message}>Check your internet connection and reopen the app.</Text>
+          </View>
+        )}
+      />
+      {failed && !loading ? (
+        <View pointerEvents="none" style={styles.failureOverlay}>
+          <Text style={styles.failureText}>Connection interrupted. Pull down or reopen the app to retry.</Text>
+        </View>
+      ) : null}
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, backgroundColor: '#F7F7F5', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  title: { color: '#173F35', fontSize: 30, fontWeight: '800', letterSpacing: 3 },
-  heading: { color: '#242824', fontSize: 19, fontWeight: '700', marginTop: 24, textAlign: 'center' },
-  message: { color: '#626B65', fontSize: 14, textAlign: 'center', marginTop: 14 },
-  button: { backgroundColor: '#173F35', paddingVertical: 15, paddingHorizontal: 35, borderRadius: 12, marginTop: 30 },
-  buttonText: { color: '#FFFFFF', fontWeight: '700' },
+  safe: { flex: 1, backgroundColor: '#173F35' },
+  web: { flex: 1, backgroundColor: '#F7F8F6' },
+  state: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#F7F8F6' },
+  logo: { color: '#173F35', fontSize: 30, fontWeight: '900', letterSpacing: 4, marginBottom: 28 },
+  message: { color: '#66716A', fontSize: 14, textAlign: 'center', marginTop: 14 },
+  errorTitle: { color: '#26342C', fontSize: 19, fontWeight: '800', marginTop: 12 },
+  failureOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: '#FFF1D6', borderRadius: 12, padding: 12 },
+  failureText: { color: '#805600', textAlign: 'center', fontSize: 12, fontWeight: '600' },
 });
