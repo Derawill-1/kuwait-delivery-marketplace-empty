@@ -812,11 +812,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       )}
       <View style={styles.bottomTabs}>
         {([
-          ['available', 'Jobs'], ['active', 'Active'], ['history', 'History'],
-          ['earnings', 'Earnings'], ['profile', 'Account'], ['alerts', 'Alerts'],
-        ] as const).map(([value, label]) => (
-          <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
-            <Text style={[styles.bottomTabText, tab === value && styles.bottomTabTextActive]}>{label}</Text>
+          ['available', 'Jobs', '⌕'], ['active', 'Active', '◉'], ['history', 'History', '↺'],
+          ['earnings', 'Earnings', '↗'], ['profile', 'Account', '♙'], ['alerts', 'Alerts', '♢'],
+        ] as const).map(([value, label, glyph]) => (
+          <Pressable key={value} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
+            <Text accessible={false} style={[styles.bottomTabIcon, tab === value && styles.bottomTabTextActive]}>{glyph}</Text>
+            <Text numberOfLines={1} style={[styles.bottomTabText, tab === value && styles.bottomTabTextActive]}>{label}</Text>
             {tab === value ? <View style={styles.bottomTabIndicator} /> : null}
           </Pressable>
         ))}
@@ -853,7 +854,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   bottomTabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E4E7E3', paddingTop: 5, paddingBottom: 8, elevation: 12 },
-  bottomTab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 7 },
+  bottomTab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
+  bottomTabIcon: { color: '#68716B', fontSize: 18, lineHeight: 21, fontWeight: '700', marginBottom: 1 },
   bottomTabText: { color: '#68716B', fontWeight: '700', fontSize: 10 },
   bottomTabTextActive: { color: '#173F35', fontWeight: '900' },
   bottomTabIndicator: { width: 18, height: 3, borderRadius: 2, backgroundColor: '#173F35', marginTop: 5 },
