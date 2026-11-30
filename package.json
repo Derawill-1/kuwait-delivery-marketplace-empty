@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "postbuild": "mkdir -p dist/.well-known && cp public/.well-known/assetlinks.json dist/.well-known/assetlinks.json"
+    "postbuild": "mkdir -p dist/.well-known && cp public/.well-known/assetlinks.json dist/.well-known/assetlinks.json",
+    "test:source-audit": "node scripts/rabta-source-audit.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
