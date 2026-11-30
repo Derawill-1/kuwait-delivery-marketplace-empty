@@ -11,6 +11,7 @@ import AuthScreen from './src/screens/AuthScreen';
 import RiderDashboard from './src/screens/RiderDashboard';
 import VendorDashboard from './src/screens/VendorDashboard';
 import AdminDashboard from './src/screens/AdminDashboard';
+import { PreferencesProvider } from './src/lib/preferences';
 
 const configuredRole = process.env.EXPO_PUBLIC_APP_ROLE;
 const role: AppRole = configuredRole === 'vendor' || configuredRole === 'admin' ? configuredRole : 'rider';
@@ -102,7 +103,7 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
   );
 }
 
-export default function App() {
+function AppContent() {
   const [splashDone, setSplashDone] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
@@ -214,6 +215,10 @@ export default function App() {
       )}
     </View>
   );
+}
+
+export default function App() {
+  return <PreferencesProvider><AppContent /></PreferencesProvider>;
 }
 
 const styles = StyleSheet.create({
