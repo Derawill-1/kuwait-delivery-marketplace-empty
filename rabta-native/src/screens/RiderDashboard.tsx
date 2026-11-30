@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
+import { AccountPreferences } from '../lib/preferences';
 
 type Props = {
   canAcceptTasks: boolean;
@@ -862,6 +863,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 {!supportSettings.support_whatsapp && !supportSettings.support_email && <Text style={styles.muted}>RABTA support contact details will appear here when configured by an authorized administrator.</Text>}
               </View>
               <Button label="Notifications" onPress={() => setTab('alerts')} />
+              <AccountPreferences />
+
               {onSignOut ? <Button label="Sign out" onPress={onSignOut} /> : null}
             </View>
           )}
