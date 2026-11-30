@@ -5,6 +5,7 @@ import { supabase } from './lib/supabase';
 import { M3Button } from './components/ui/M3Components';
 import { M3Pill } from './components/ui/M3RecordCard';
 import { RiderContact } from './RiderDialogs';
+import LanguageToggle from './LanguageToggle';
 import { riderPayOf, vendorLine, stopLabel } from './riderJobHelpers';
 
 const vendorTagCache = new Map<string, string>();
@@ -380,20 +381,24 @@ export function RiderHistoryScreen({ history }: { history: any[] }) {
   const [rows, setRows] = useState<any[] | null>(null);
   const [open, setOpen] = useState<any>(null);
   const [n, setN] = useState(20);
+  const [historyError, setHistoryError] = useState('');
   useEffect(() => {
     let alive = true;
     (async () => {
       const r = await supabase.rpc('rider_task_history', { p_limit: 100 });
-      if (alive) setRows(r.error ? null : ((r.data ?? []) as any[]));
+      if (!alive) return;
+      if (r.error) { setHistoryError(r.error.message); setRows([]); }
+      else { setHistoryError(''); setRows((r.data ?? []) as any[]); }
     })();
     return () => { alive = false; };
   }, [history.length]);
   const list: any[] = rows ?? history
     .filter(h => !['accepted', 'picked_up', 'in_progress'].includes(String(h.status)))
-    .map(h => ({ task_id: h.id, task_type: h.task_type, status: h.status, accepted_at: h.accepted_at, finished_at: h.delivered_at, stops: 0, label: h.task_type === 'batch' ? 'Bulk job' : 'Job', amount: 0, payout_status: 'none' }));
+    .map(h => ({ task_id: h.id, task_type: h.task_type, status: h.status, accepted_at: h.accepted_at, finished_at: h.delivered_at, stops: 0, label: h.task_type === 'batch' ? 'Bulk job' : 'Job', amount: null, payout_status: 'none' }));
   return (
     <section className="rscreen">
       <h1 className="rtitle">History</h1>
+      {historyError && <div className="rider-alert error" role="status">History details could not be refreshed. Showing the available task history instead. {historyError}</div>}
       {list.length === 0 ? <div className="rider-empty"><p>No finished jobs yet.</p></div> : (
         <div className="rlist rhist">
           {list.slice(0, n).map((h: any) => {
@@ -401,7 +406,7 @@ export function RiderHistoryScreen({ history }: { history: any[] }) {
             return (
               <button type="button" className="rhist__row" key={h.task_id} onClick={() => setOpen(h)}>
                 <span className="rhist__main"><strong>{h.label || 'Job'}</strong><small>{dt(h.accepted_at)}</small></span>
-                <span className="rhist__end"><em>{kd(Number(h.amount ?? 0))}</em><M3Pill tone={tone}>{txt}</M3Pill></span>
+                <span className="rhist__end"><em>{h.amount === null || h.amount === undefined ? '—' : kd(Number(h.amount))}</em><M3Pill tone={tone}>{txt}</M3Pill></span>
                 <Ic d={CHEV} size={22} />
               </button>
             );
@@ -417,7 +422,7 @@ export function RiderHistoryScreen({ history }: { history: any[] }) {
               <div className="rlist">
                 <div className="rrow"><span>Start</span><strong>{dt(open.accepted_at)}</strong></div>
                 <div className="rrow"><span>Finished</span><strong>{dt(open.finished_at)}</strong></div>
-                <div className="rrow"><span>Amount</span><strong>{kd(Number(open.amount ?? 0))}</strong></div>
+                <div className="rrow"><span>Amount</span><strong>{open.amount === null || open.amount === undefined ? '—' : kd(Number(open.amount))}</strong></div>
                 <div className="rrow"><span>Payment status</span>
                   <strong className={open.payout_status === 'paid' ? 'rok' : ''}>{open.payout_status === 'paid' ? 'Paid' : open.payout_status === 'pending' ? 'Pending payout' : '—'}</strong></div>
                 <div className="rrow"><span>Result</span><strong>{stat(String(open.status))[0]}</strong></div>
@@ -438,7 +443,7 @@ const APPROVAL: Record<string, [string, Tone]> = {
   rejected: ['Rejected', 'danger'], unsubmitted: ['Not submitted', 'neutral'],
 };
 
-export function RiderAccountScreen({ profile, onEdit, onEarnings, onLogout }: { profile: any; onEdit: () => void; onEarnings: () => void; onLogout: () => void }) {
+export function RiderAccountScreen({ profile, onEdit, onEarnings, onLogout, language, onLanguageChange, darkMode, onToggleTheme }: { profile: any; onEdit: () => void; onEarnings: () => void; onLogout: () => void; language: 'en' | 'ar'; onLanguageChange: (language: 'en' | 'ar') => void; darkMode: boolean; onToggleTheme: () => void }) {
   const vs = String(profile?.verification_status ?? 'unsubmitted');
   const [vt, vtone] = APPROVAL[vs] ?? [vs.replace(/_/g, ' '), 'neutral' as Tone];
   const row = (label: string, value: ReactNode, onClick?: () => void) => onClick ? (
@@ -457,7 +462,12 @@ export function RiderAccountScreen({ profile, onEdit, onEarnings, onLogout }: { 
         {row('Civil ID and documents', vs === 'unsubmitted' ? 'Not submitted' : 'Submitted', onEdit)}
         {row('Earnings', '', onEarnings)}
       </div>
-      <M3Button type="button" className="rider-outline full" onClick={onLogout}>Log out</M3Button>
+      <section className="rider-panel rider-account-preferences">
+        <h2>Preferences</h2>
+        <div className="rider-account-preference"><span>Language</span><LanguageToggle language={language} onChange={onLanguageChange} /></div>
+        <div className="rider-account-preference"><span>Appearance</span><M3Button type="button" className="rider-outline" onClick={onToggleTheme}>{darkMode ? "Switch to light mode" : "Switch to dark mode"}</M3Button></div>
+        <M3Button type="button" className="rider-danger full" onClick={onLogout}>Log out</M3Button>
+      </section>
     </section>
   );
 }
