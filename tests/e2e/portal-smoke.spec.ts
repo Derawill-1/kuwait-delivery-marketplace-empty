@@ -234,7 +234,7 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     await installAuthenticatedMock(page, "rider");
     await page.goto("/rider/app");
     await page.getByLabel("Email address").fill("rider@rabta-playwright.test");
-    await page.getByLabel("Password").fill("TestPassword123!");
+    await page.locator('input[type="password"]').fill("TestPassword123!");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.locator(".rider-sidebar")).toBeVisible();
     for (const section of ["History", "Earnings", "Profile", "Help & support", "Home"]) {
