@@ -237,10 +237,13 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     await page.locator('input[type="password"]').fill("TestPassword123!");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.locator(".rider-sidebar")).toBeVisible();
-    for (const section of ["History", "Earnings", "Profile", "Help & support", "Home"]) {
-      await page.locator(".rtabs").getByRole("button", { name: section === "Home" ? "Jobs" : section === "Help & support" ? "Help" : section === "Profile" ? "Account" : section, exact: true }).click();
-      await expect(page.locator(".rider-content")).toBeVisible();
+    for (const tab of ["History", "Account", "Help", "Jobs"]) {
+      await page.locator(".rtabs").getByRole("button", { name: tab, exact: true }).click();
+      await expect(page.locator(".rider-app")).toBeVisible();
     }
+    await page.locator(".rtabs").getByRole("button", { name: "Account", exact: true }).click();
+    await page.locator(".rlist").getByRole("button", { name: /Earnings/ }).click();
+    await expect(page.getByRole("heading", { name: "My earnings & payouts" })).toBeVisible();
     expect(errors, "Authenticated rider screens must not throw browser runtime errors").toEqual([]);
   });
 
