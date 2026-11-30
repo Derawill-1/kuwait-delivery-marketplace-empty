@@ -246,7 +246,7 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     await page.goto("/rider/app");
     await expect(page.locator(".rider-app")).toBeVisible();
     for (const section of ["History", "Earnings", "Profile", "Help & support", "Home"]) {
-      await page.getByRole("button", { name: section, exact: true }).click();
+      await page.locator(".rider-sidebar").getByRole("button", { name: section, exact: true }).click();
       await expect(page.locator(".rider-content")).toBeVisible();
     }
     expect(errors, "Authenticated rider screens must not throw browser runtime errors").toEqual([]);
