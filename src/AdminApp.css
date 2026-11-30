@@ -999,3 +999,5 @@
 .admin-app.dark-mode th{background:#203128;color:#e8f0eb;}
 .admin-app.dark-mode td{border-color:#34463a;color:#e8f0eb;}
 .admin-app.dark-mode .admin-secondary{background:#26392e;color:#e8f0eb;border-color:#405448;}
+
+.admin-brand{margin-left:52px;}.admin-brand-icon{width:43px;height:43px;object-fit:contain;border-radius:12px;}.admin-summary-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;font:inherit;cursor:pointer;}.admin-summary-card:hover,.admin-summary-card:focus-visible{outline:2px solid var(--md3-legacy-color-23865a,#23865a);outline-offset:2px;transform:translateY(-1px);}
