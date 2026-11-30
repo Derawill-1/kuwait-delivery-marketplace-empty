@@ -76,7 +76,10 @@ function LazyMap({ task, stops, renderMap, className }: { task: any; stops: any[
   useEffect(() => {
     const el = ref.current;
     if (!el || seen) return;
-    if (!('IntersectionObserver' in window)) { setSeen(true); return; }
+    if (!('IntersectionObserver' in window)) {
+      const frame = window.requestAnimationFrame(() => setSeen(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
     const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: '200px' });
     io.observe(el);
     return () => io.disconnect();
