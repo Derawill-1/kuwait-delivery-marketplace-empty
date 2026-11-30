@@ -983,7 +983,7 @@ void currentTaskCard;
         <header className="rider-header">
           {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => goBackInfo()}>←</M3Button>}
           <a className="rider-brand" href="/">RABTA <span>RIDER</span></a>
-          <div className="rider-header-tools"><M3Button className="rider-theme-btn" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "\u2600" : "\u263E"}</M3Button><LanguageToggle language={language} onChange={setLanguage} /></div>
+          <div className="rider-header-tools"><M3Button className="rider-theme-btn rider-theme-btn--left" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</M3Button></div>
 
                 </header>
         
@@ -1059,7 +1059,7 @@ void currentTaskCard;
       <header className="rider-header">
         {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => setPortalInfo(null)}>←</M3Button>}
         <a className="rider-brand" href="/">RABTA <span>RIDER</span></a>
-          <div className="rider-header-tools"><M3Button className="rider-theme-btn" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "\u2600" : "\u263E"}</M3Button><LanguageToggle language={language} onChange={setLanguage} /></div>
+          <div className="rider-header-tools"><M3Button className="rider-theme-btn rider-theme-btn--left" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</M3Button></div>
               </header>
       
         {portalInfo && (
