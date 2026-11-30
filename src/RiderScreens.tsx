@@ -465,7 +465,6 @@ export function RiderAccountScreen({ profile, onEdit, onEarnings, onLogout, lang
       <section className="rider-panel rider-account-preferences">
         <h2>Preferences</h2>
         <div className="rider-account-preference"><span>Language</span><LanguageToggle language={language} onChange={onLanguageChange} /></div>
-        <div className="rider-account-preference"><span>Appearance</span><M3Button type="button" className="rider-outline" onClick={onToggleTheme}>{darkMode ? "Switch to light mode" : "Switch to dark mode"}</M3Button></div>
         <M3Button type="button" className="rider-danger full" onClick={onLogout}>Log out</M3Button>
       </section>
     </section>
