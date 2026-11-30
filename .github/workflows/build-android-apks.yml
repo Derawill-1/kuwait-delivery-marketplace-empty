@@ -36,8 +36,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
-      - name: Install website dependencies
-        run: npm ci
+      - name: Install website dependencies and reconcile the web lockfile
+        run: npm install --no-audit --no-fund
       - name: Run RABTA source regression checks
         run: npm run test:source-audit
       - name: Build website and all portal bundles
