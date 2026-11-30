@@ -20,7 +20,7 @@ import { supabase } from "./lib/supabase";
 import "leaflet/dist/leaflet.css";
 import "./RiderApp.css";
 import { getPortalInfoContent } from "./App";
-import LanguageToggle from "./LanguageToggle";
+import { useAutoTranslate } from "./lib/autoTranslate";
 import RiderPayouts from "./RiderPayouts";
 
 type Page = "home" | "history" | "profile" | "payouts" | "support";
@@ -361,6 +361,7 @@ export default function RiderApp() {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   }, [language]);
+  useAutoTranslate(language);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -1172,7 +1173,7 @@ void currentTaskCard;
                 <M3Button className="rider-danger" onClick={() => void logout()}>Log out</M3Button>
               </section>
             </>
-          </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} />))}
+          </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} language={language} onLanguageChange={setLanguage} darkMode={darkMode} onToggleTheme={() => setDarkMode(v => !v)} />))}
 
           {page === "support" && <RiderHelpScreen onInfo={(k: any) => setPortalInfo(k)} />}
         </section>
