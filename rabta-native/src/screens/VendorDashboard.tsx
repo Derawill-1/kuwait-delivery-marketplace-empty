@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView,
+  ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
@@ -64,6 +64,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
   const [walletHistory,setWalletHistory]=useState<Row[]>([]);
   const [charges,setCharges]=useState<Row[]>([]);
   const [account,setAccount]=useState<Row|null>(null);
+  const [supportSettings,setSupportSettings]=useState<Record<string,string>>({});
   const [walletBalance,setWalletBalance]=useState(0);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -92,8 +93,14 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
   const loadProfile = useCallback(async () => {
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError||!user) throw userError??new Error('Please sign in again.');
-    const {data,error:e}=await supabase.from('vendor_profiles').select('*').eq('user_id',user.id).maybeSingle();
-    if(e) throw e;
+    const [profileResult,supportResult]=await Promise.all([
+      supabase.from('vendor_profiles').select('*').eq('user_id',user.id).maybeSingle(),
+      supabase.from('platform_settings').select('setting_key,setting_value').in('setting_key',['support_whatsapp','support_email','support_message_en','support_message_ar','support_hours_en','support_hours_ar']),
+    ]);
+    if(profileResult.error) throw profileResult.error;
+    if(supportResult.error) throw supportResult.error;
+    const data=profileResult.data;
+    setSupportSettings(Object.fromEntries((supportResult.data??[]).map((item:any)=>[item.setting_key,String(item.setting_value??'')])));
     if(data) setProfile({...blankProfile(),...data} as Profile);
     else setProfile(blankProfile());
   },[]);
@@ -310,7 +317,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       </>}
       {section==='alerts'&&<><Action label="Back to Account" secondary onPress={()=>setSection('profile')}/><Text style={s.title}>Notifications</Text><Text style={s.copy}>Updates about your account and deliveries.</Text>{alerts.some(a=>!a.read_at)&&<Action label="Mark all as read" secondary onPress={()=>void markRead(null)} disabled={busy}/ >}{alerts.length===0?<View style={s.card}><Text style={s.copy}>No alerts yet.</Text></View>:alerts.map(a=><Pressable key={a.id} onPress={()=>{if(!a.read_at)void markRead([a.id]);if(a.link_section&&['overview','create','orders','profile','finance','alerts'].includes(a.link_section))setSection(a.link_section as Section);}} style={[s.card,!a.read_at&&s.unread]}><Text style={s.cardTitle}>{a.title}</Text>{!!a.body&&<Text style={s.copy}>{a.body}</Text>}<Text style={s.meta}>{new Date(a.created_at).toLocaleString()}</Text></Pressable>)}</>}
       {section==='profile'&&<><Text style={s.title}>Business profile</Text><Text style={s.copy}>Manage your business details and payment account.</Text><Action label="Open wallet & payments" secondary onPress={()=>setSection('finance')}/><View style={s.card}><Text style={s.status}>Verification: {(profile.account_status||'pending').replace(/_/g,' ')}</Text><Field label="Business name" value={profile.business_name} onChange={v=>updateProfile('business_name',v)}/><Field label="Business mobile / WhatsApp" value={profile.mobile_number} onChange={v=>updateProfile('mobile_number',v)} keyboardType="phone-pad"/><Field label="Business category" value={profile.business_category} onChange={v=>updateProfile('business_category',v)} placeholder="Clothing, Food, Beauty, Books, Other"/><Field label="Pickup area" value={profile.location_area} onChange={v=>updateProfile('location_area',v)}/><Field label="Block" value={profile.location_block} onChange={v=>updateProfile('location_block',v)}/><Field label="Street" value={profile.location_street} onChange={v=>updateProfile('location_street',v)}/><Field label="Building" value={profile.location_building} onChange={v=>updateProfile('location_building',v)}/><Text style={s.fieldLabel}>PIN YOUR EXACT PICKUP LOCATION</Text><Text style={s.copy}>Tap the map to place or adjust your business pickup pin. Save your profile to keep the coordinates.</Text><RabtaMap selectable height={230} points={profile.location_lat!=null&&profile.location_lng!=null?[{lat:profile.location_lat,lng:profile.location_lng,label:'Business pickup'}]:[]} onSelect={(lat,lng)=>setProfile(p=>({...p,location_lat:lat,location_lng:lng}))}/><Text style={s.meta}>{profile.location_lat!=null&&profile.location_lng!=null?'Pinned: '+profile.location_lat.toFixed(6)+', '+profile.location_lng.toFixed(6):'No exact map pin selected yet'}</Text><Field label="Pickup instructions" value={profile.pickup_instructions} onChange={v=>updateProfile('pickup_instructions',v)} multiline/><Action label={busy?'Saving…':'Save business profile'} onPress={()=>void saveProfile()} disabled={busy}/><Action label="Notifications" secondary onPress={()=>setSection('alerts')}/>
-<AccountPreferences/><Action label="Sign out" danger onPress={onSignOut}/></View></>
+<View style={s.card}><Text style={s.cardTitle}>RABTA Support</Text><Text style={s.copy}>{supportSettings.support_message_en||'Contact RABTA if you need assistance with your business account, orders or payments.'}</Text>{!!supportSettings.support_hours_en&&<Text style={s.copy}>Support hours: {supportSettings.support_hours_en}</Text>}<View style={s.row}>{!!supportSettings.support_whatsapp&&<Action label="WhatsApp support" secondary onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my vendor account.')).catch(()=>Alert.alert('Unable to open WhatsApp','Please check that WhatsApp is installed.'))}/ >}{!!supportSettings.support_email&&<Action label="Email support" secondary onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Vendor Support')).catch(()=>Alert.alert('Unable to open email','Please check your email app.'))}/>}</View>{!supportSettings.support_whatsapp&&!supportSettings.support_email&&<Text style={s.copy}>Support contact details will appear here when configured by an authorized administrator.</Text>}</View><AccountPreferences/><Action label="Sign out" danger onPress={onSignOut}/></View></>
       {section==='finance'&&<><Text style={s.title}>Wallet and payments</Text><Action label="Back to business profile" secondary onPress={()=>setSection('profile')}/><View style={s.card}><Text style={s.copy}>Available credit</Text><Text style={s.balance}>{walletBalance.toFixed(3)} KWD</Text><Text style={s.copy}>Credit is used for eligible delivery charges, refunds and cancellation adjustments.</Text></View>
         <View style={s.card}><Text style={s.cardTitle}>RABTA receiving account</Text>{account?(['account_label','account_holder_name','bank_name','iban','wamd_number','payment_instructions'] as const).map(k=>account[k]?<Text key={k} style={s.copy}>{k.replace(/_/g,' ')}: {String(account[k])}</Text>:null):<Text style={s.copy}>Payment details are not available. Contact RABTA support before transferring.</Text>}</View>
         <View style={s.card}><Text style={s.cardTitle}>Submit payment reference</Text><Field label="Amount (KWD)" value={paymentAmount} onChange={setPaymentAmount} keyboardType="numeric"/><Field label="Bank transaction reference" value={paymentReference} onChange={setPaymentReference}/><Action label="Submit for verification" onPress={()=>void submitWalletPayment()} disabled={busy}/><Text style={s.copy}>A submitted reference is not a confirmed payment. RABTA Finance must verify it.</Text></View>
