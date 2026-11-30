@@ -40,13 +40,10 @@ export async function authorizeAccount(
     // A real rider profile is authoritative for legacy website-created
     // accounts whose auth metadata may be missing or outdated.
     if (!data) {
-      if (accountType !== 'rider') {
-        return {
-          allowed: false,
-          message: 'A registered Rider account is required.',
-        };
-      }
-
+      // Match the existing Rider web portal: restore a missing profile for
+      // an authenticated account after an operational data reset. RLS limits
+      // insertion to this user's own profile, and the new profile remains
+      // unsubmitted, so this never grants task-acceptance privileges.
       const metadata = auth.user.user_metadata ?? {};
 
       const { data: created, error: createError } = await supabase
@@ -54,7 +51,7 @@ export async function authorizeAccount(
         .insert({
           user_id: userId,
           full_name: String(metadata.full_name ?? ''),
-          whatsapp_mobile: String(metadata.whatsapp_mobile ?? ''),
+          whatsapp_mobile: String(metadata.whatsapp_mobile ?? auth.user.phone ?? ''),
           verification_status: 'unsubmitted',
         })
         .select('verification_status')
