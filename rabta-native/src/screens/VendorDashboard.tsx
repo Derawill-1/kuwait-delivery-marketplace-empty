@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView,
   StyleSheet, Text, TextInput, View,
@@ -134,7 +134,6 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     finally {setLoading(false);setRefreshing(false);}
   },[loadProfile,loadOrders,loadFinance,loadAlerts]);
   useEffect(()=>{void load();},[load]);
-  const unread=useMemo(()=>alerts.filter(a=>!a.read_at).length,[alerts]);
   const count=(statuses:string[])=>orders.filter(o=>statuses.includes(o.status)).length;
   const visibleOrders=orders.filter(o=>orderMatches(filter,o.status));
   const scheduleValues=()=>{
