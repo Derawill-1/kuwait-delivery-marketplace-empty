@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { AccountPreferences } from '../lib/preferences';
 
 type Metric = { metric_key: string; metric_value: number | string };
 type Row = Record<string, unknown>;
@@ -227,7 +228,8 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
           </View>)}
         </View>}
 
-        {!loading && !error && section === 'account' && <View style={st.card}><Text style={st.rowTitle}>Administrator account</Text><Text style={st.copy}>Your administrator access is protected by your assigned role and permissions.</Text><Pressable onPress={onSignOut} style={st.dangerButton}><Text style={st.dangerText}>Sign out</Text></Pressable></View>}
+        {!loading && !error && section === 'account' && <View style={st.card}><Text style={st.rowTitle}>Administrator account</Text><Text style={st.copy}>Your administrator access is protected by your assigned role and permissions.</Text>
+<AccountPreferences/><Pressable onPress={onSignOut} style={st.dangerButton}><Text style={st.dangerText}>Sign out</Text></Pressable></View>}
         {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Financial and linked records: {JSON.stringify(resetResult.financial_and_related_records_removed ?? {})}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
         {!loading && !error && section === 'reset' && resetPreview && !resetResult && <View style={st.card}>
           <Text style={st.rowTitle}>Records scheduled for removal</Text>
