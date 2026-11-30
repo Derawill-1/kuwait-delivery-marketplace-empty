@@ -38,6 +38,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install website dependencies
         run: npm ci
+      - name: Run RABTA source regression checks
+        run: npm run test:source-audit
       - name: Build website and all portal bundles
         run: npm run build
       - name: Lint website source
