@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 
@@ -10,7 +11,7 @@ const portalPath = role === 'admin' ? '/admin' : role === 'vendor' ? '/vendor' :
 const portalUrl = portalOrigin + portalPath;
 
 export default function App() {
-  const web = useRef<WebView>(null);
+  const web = useRef<WebView<{}>>(null);
   const canGoBack = useRef(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -47,8 +48,8 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar backgroundColor="#173F35" barStyle="light-content" />
-      <WebView
+      <StatusBar style="light" />
+      <WebView<{}>
         ref={web}
         source={{ uri: portalUrl }}
         style={styles.web}
