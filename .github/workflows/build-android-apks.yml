@@ -11,6 +11,7 @@ on:
       - 'tests/**'
       - 'scripts/**'
       - 'playwright.config.ts'
+      - 'supabase/migrations/**'
       - 'public/**'
       - 'package.json'
       - 'package-lock.json'
