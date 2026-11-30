@@ -228,10 +228,12 @@ function createEmptyBulkDelivery(): BulkDelivery {
 }
 
 const categories = [
-  "Clothing and Fashion", "Footwear", "Bags and Accessories",
-  "Cosmetics and Beauty", "Perfumes", "Jewellery", "Electronics",
-  "Books and Stationery", "Food and Restaurants", "Cakes and Bakeries",
-  "Flowers and Gifts", "Groceries", "Home and Living", "Other",
+  "Clothing/Fashion",
+  "Footwear",
+  "Beauty",
+  "Books",
+  "Food",
+  "Other",
 ];
 
 function vendorErrorText(e: unknown, fallback: string): string {
