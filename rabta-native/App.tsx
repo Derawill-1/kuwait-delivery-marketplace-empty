@@ -40,34 +40,64 @@ const TEST_RIDER_DOCUMENTS = [
 ];
 
 function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.78)).current;
-  const glow = useRef(new Animated.Value(0.35)).current;
+  const introOpacity = useRef(new Animated.Value(0)).current;
+  const introY = useRef(new Animated.Value(22)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.72)).current;
+  const ringScale = useRef(new Animated.Value(0.45)).current;
+  const ringOpacity = useRef(new Animated.Value(0)).current;
+  const sweep = useRef(new Animated.Value(-1)).current;
+  const glow = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const entrance = Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, speed: 8, bounciness: 8, useNativeDriver: true }),
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 650, useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0.55, duration: 650, useNativeDriver: true }),
+    const animation = Animated.sequence([
+      Animated.parallel([
+        Animated.timing(ringOpacity, { toValue: 0.72, duration: 500, useNativeDriver: true }),
+        Animated.spring(ringScale, { toValue: 1.18, speed: 5, bounciness: 4, useNativeDriver: true }),
+        Animated.timing(sweep, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        Animated.sequence([
+          Animated.timing(introOpacity, { toValue: 1, duration: 450, useNativeDriver: true }),
+          Animated.delay(350),
+          Animated.timing(introOpacity, { toValue: 0, duration: 300, useNativeDriver: true }),
+        ]),
+        Animated.sequence([
+          Animated.delay(650),
+          Animated.timing(introY, { toValue: -12, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        ]),
       ]),
+      Animated.parallel([
+        Animated.spring(logoScale, { toValue: 1, speed: 7, bounciness: 5, useNativeDriver: true }),
+        Animated.timing(logoOpacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+      Animated.delay(1050),
+      Animated.timing(logoOpacity, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
     ]);
-    Animated.sequence([
-      entrance,
-      Animated.delay(620),
-      Animated.timing(opacity, { toValue: 0, duration: 300, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-    ]).start(({ finished }) => { if (finished) onFinished(); });
-  }, [glow, onFinished, opacity, scale]);
+    animation.start(({ finished }) => { if (finished) onFinished(); });
+    return () => animation.stop();
+  }, [glow, introOpacity, introY, logoOpacity, logoScale, onFinished, ringOpacity, ringScale, sweep]);
 
   return (
     <View style={styles.splash}>
-      <Animated.View style={[styles.logoHalo, { opacity: glow, transform: [{ scale }] }]} />
-      <Animated.Image source={roleLogo} resizeMode="contain" style={[styles.splashLogo, { opacity, transform: [{ scale }] }]} />
-      <Animated.Text style={[styles.splashBrand, { opacity }]}>RABTA</Animated.Text>
-      <Animated.Text style={[styles.splashRole, { opacity }]}>{roleTitle}</Animated.Text>
-      <Animated.Text style={[styles.splashTagline, { opacity }]}>{roleTagline}</Animated.Text>
-      <View style={styles.splashProgress}><View style={styles.splashProgressFill} /></View>
+      <StatusBar hidden />
+      <View pointerEvents="none" style={styles.splashOrbitOuter} />
+      <Animated.View pointerEvents="none" style={[styles.splashOrbit, { opacity: ringOpacity, transform: [{ scale: ringScale }] }]} />
+      <Animated.View pointerEvents="none" style={[styles.splashSweep, { transform: [{ translateX: sweep.interpolate({ inputRange: [-1, 1], outputRange: [-260, 260] }) }, { rotate: '-24deg' }] }]} />
+      <Animated.View style={[styles.splashIntro, { opacity: introOpacity, transform: [{ translateY: introY }] }]}>
+        <Text style={styles.splashEyebrow}>A BETTER WAY TO MOVE</Text>
+        <Text style={styles.splashWordmark}>RABTA</Text>
+        <View style={styles.splashAccentLine} />
+        <Text style={styles.splashPromise}>CONNECTED BY PURPOSE.</Text>
+      </Animated.View>
+      <Animated.View style={[styles.splashFinal, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
+        <Animated.View style={[styles.splashLogoGlow, { opacity: glow }]} />
+        <Image source={roleLogo} resizeMode="contain" style={styles.splashLogo} />
+      </Animated.View>
+      <View style={styles.splashFooter}>
+        <View style={styles.splashFooterDot} />
+        <Text style={styles.splashFooterText}>YOUR BUSINESS. YOUR RIDER. CONNECTED.</Text>
+        <View style={styles.splashFooterDot} />
+      </View>
     </View>
   );
 }
@@ -188,14 +218,21 @@ export default function App() {
 
 const styles = StyleSheet.create({
   app: { flex: 1, backgroundColor: '#F4F6F3' },
-  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7F8F6', padding: 28 },
-  logoHalo: { position: 'absolute', width: 190, height: 190, borderRadius: 48, backgroundColor: '#DDEBE1' },
-  splashLogo: { width: 142, height: 142, marginBottom: 20 },
-  splashBrand: { color: '#173F35', fontSize: 31, fontWeight: '900', letterSpacing: 5 },
-  splashRole: { color: '#315B4D', fontSize: 11, fontWeight: '900', letterSpacing: 2.5, marginTop: 8 },
-  splashTagline: { color: '#68756D', fontSize: 13, marginTop: 18 },
-  splashProgress: { width: 90, height: 3, borderRadius: 3, backgroundColor: '#DFE7E0', marginTop: 34, overflow: 'hidden' },
-  splashProgressFill: { width: '100%', height: '100%', backgroundColor: '#173F35' },
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#071F1A', overflow: 'hidden' },
+  splashOrbitOuter: { position: 'absolute', width: 310, height: 310, borderRadius: 155, borderWidth: 1, borderColor: 'rgba(104,190,151,0.12)' },
+  splashOrbit: { position: 'absolute', width: 245, height: 245, borderRadius: 123, borderWidth: 1, borderColor: 'rgba(125,220,177,0.42)' },
+  splashSweep: { position: 'absolute', width: 110, height: 520, backgroundColor: 'rgba(87,205,158,0.12)' },
+  splashIntro: { alignItems: 'center', justifyContent: 'center' },
+  splashEyebrow: { color: '#9CCDB5', fontSize: 10, fontWeight: '800', letterSpacing: 4, marginBottom: 17 },
+  splashWordmark: { color: '#F4F8F4', fontSize: 54, fontWeight: '900', letterSpacing: 9, marginLeft: 9 },
+  splashAccentLine: { width: 54, height: 3, borderRadius: 3, backgroundColor: '#D9A441', marginTop: 19, marginBottom: 17 },
+  splashPromise: { color: '#C4D8CC', fontSize: 10, fontWeight: '700', letterSpacing: 3 },
+  splashFinal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  splashLogoGlow: { position: 'absolute', width: 255, height: 255, borderRadius: 70, backgroundColor: '#0E4A3A' },
+  splashLogo: { width: 242, height: 242 },
+  splashFooter: { position: 'absolute', bottom: 62, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  splashFooterDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#D9A441' },
+  splashFooterText: { color: '#9AB9A8', fontSize: 8, fontWeight: '700', letterSpacing: 1.8 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7F8F6', gap: 18 },
   loadingLogo: { width: 78, height: 78 },
   loadingText: { color: '#66716B', fontSize: 13 },
