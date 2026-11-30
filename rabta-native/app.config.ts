@@ -33,11 +33,6 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: app.icon,
-  splash: {
-    image: app.icon,
-    resizeMode: 'contain',
-    backgroundColor: '#F7F8F6',
-  },
   android: {
     package: app.package,
     versionCode: 2,
@@ -47,7 +42,15 @@ const config: ExpoConfig = {
     },
     permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'VIBRATE', 'POST_NOTIFICATIONS'],
   },
-  plugins: ['expo-notifications'],
+  plugins: [
+    'expo-notifications',
+    ['expo-splash-screen', {
+      image: app.icon,
+      imageWidth: 180,
+      resizeMode: 'contain',
+      backgroundColor: '#F7F8F6',
+    }],
+  ],
   extra: {
     portalOrigin: process.env.EXPO_PUBLIC_RABTA_PORTAL_URL || 'https://rabta-test-v2.derawill27.workers.dev',
   },
