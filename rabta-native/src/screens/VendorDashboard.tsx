@@ -156,7 +156,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       customer_name:customer.name.trim(),customer_mobile:customer.mobile.trim(),delivery_address:address,
       delivery_area:customer.area.trim(),delivery_block:customer.block.trim(),delivery_street:customer.street.trim(),
       delivery_building:customer.building.trim(),delivery_instructions:customer.instructions.trim(),
-      delivery_lat:customer.delivery_lat,delivery_lng:customer.delivery_lng,pickup_instructions:profile.pickup_instructions||'',...scheduleValues(),
+      delivery_lat:customer.delivery_lat,delivery_lng:customer.delivery_lng,pickup_lat:profile.location_lat,pickup_lng:profile.location_lng,pickup_instructions:profile.pickup_instructions||'',...scheduleValues(),
     }).select('id,order_number,vendor_serial').single();
     if(e) throw e;
     let extra='';
@@ -179,7 +179,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     if(bulk.length<2||bulk.length>7) throw new Error('A bulk batch must contain between 2 and 7 deliveries.');
     const prepared=bulk.map((b,i)=>{
       if(!b.customer_name.trim()||!b.customer_mobile.trim()||!b.area.trim()||!b.block.trim()||!b.street.trim()||!b.building.trim()) throw new Error('Complete all required details for delivery '+(i+1)+'.');
-      return {customer_name:b.customer_name.trim(),customer_mobile:b.customer_mobile.trim(),delivery_address:[b.area.trim(),'Block '+b.block.trim(),'Street '+b.street.trim(),'Building '+b.building.trim()].join(', '),delivery_area:b.area.trim(),delivery_block:b.block.trim(),delivery_street:b.street.trim(),delivery_building:b.building.trim(),delivery_instructions:b.instructions.trim(),delivery_lat:b.delivery_lat,delivery_lng:b.delivery_lng,...scheduleValues()};
+      return {customer_name:b.customer_name.trim(),customer_mobile:b.customer_mobile.trim(),delivery_address:[b.area.trim(),'Block '+b.block.trim(),'Street '+b.street.trim(),'Building '+b.building.trim()].join(', '),delivery_area:b.area.trim(),delivery_block:b.block.trim(),delivery_street:b.street.trim(),delivery_building:b.building.trim(),delivery_instructions:b.instructions.trim(),delivery_lat:b.delivery_lat,delivery_lng:b.delivery_lng,pickup_lat:profile.location_lat,pickup_lng:profile.location_lng,...scheduleValues()};
     });
     const {data,error:e}=await supabase.rpc('create_delivery_batch',{p_orders:prepared});
     if(e) throw e;
