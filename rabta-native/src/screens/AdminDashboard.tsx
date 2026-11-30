@@ -160,9 +160,6 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         <View><Text style={st.brand}>RABTA</Text><Text style={st.sub}>ADMINISTRATION</Text></View>
         <Pressable onPress={onSignOut} style={st.out}><Text style={st.outText}>Sign out</Text></Pressable>
       </View>
-      <View style={st.tabs}>
-        {tabs.map(([id, label]) => <Pressable key={id} onPress={() => setSection(id)} style={[st.tab, section === id && st.activeTab]}><Text style={[st.tabText, section === id && st.activeText]}>{label}</Text></Pressable>)}
-      </View>
       <ScrollView contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions' : section === 'audit' ? 'Audit history' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
@@ -216,6 +213,9 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
           <Pressable disabled={resetBusy || confirmation.trim() !== RESET_PHRASE} onPress={confirmReset} style={[st.dangerButton, (resetBusy || confirmation.trim() !== RESET_PHRASE) && st.disabled]}><Text style={st.dangerText}>{resetBusy ? 'Resetting…' : 'Permanently reset test data'}</Text></Pressable>
         </View>}
       </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.bottomTabs} contentContainerStyle={st.bottomTabsContent}>
+        {tabs.map(([id, label]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onPress={() => setSection(id)} style={st.bottomTab}><Text style={[st.tabText, section === id && st.activeText]}>{label}</Text>{section===id?<View style={st.bottomIndicator}/>:null}</Pressable>)}
+      </ScrollView>
     </View>
   );
 }
@@ -227,9 +227,10 @@ const st = StyleSheet.create({
   sub: { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: '#D5E8DD', marginTop: 3 },
   out: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
   outText: { color: '#fff', fontWeight: '700' },
-  tabs: { flexDirection: 'row', backgroundColor: '#fff', paddingHorizontal: 10, borderBottomWidth: 1, borderColor: '#E1E7E1' },
-  tab: { paddingVertical: 14, paddingHorizontal: 13, borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  activeTab: { borderBottomColor: '#173F35' },
+  bottomTabs: { maxHeight: 66, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#E1E7E1', elevation: 12 },
+  bottomTabsContent: { alignItems: 'center', paddingHorizontal: 6 },
+  bottomTab: { minWidth: 90, paddingVertical: 9, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  bottomIndicator: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#173F35', marginTop: 5 },
   tabText: { fontSize: 12, color: '#66716B', fontWeight: '700' },
   activeText: { color: '#173F35' },
   content: { padding: 18, paddingBottom: 40 },
