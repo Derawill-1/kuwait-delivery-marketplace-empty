@@ -24,6 +24,19 @@ workflows:
         script: |
           cd rabta-native
           npx expo prebuild --platform android --no-install
+      - name: Package JavaScript bundle in debug APK
+        script: |
+          cd rabta-native
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text()
+          if "debuggableVariants = []" not in source:
+              if "react {" not in source:
+                  raise SystemExit("Could not find React Native Gradle react block")
+              source = source.replace("react {", "react {\n    debuggableVariants = []", 1)
+              gradle_file.write_text(source)
+          PY
       - name: Build Rider APK
         script: |
           cd rabta-native/android
@@ -51,6 +64,19 @@ workflows:
         script: |
           cd rabta-native
           npx expo prebuild --platform android --no-install
+      - name: Package JavaScript bundle in debug APK
+        script: |
+          cd rabta-native
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text()
+          if "debuggableVariants = []" not in source:
+              if "react {" not in source:
+                  raise SystemExit("Could not find React Native Gradle react block")
+              source = source.replace("react {", "react {\n    debuggableVariants = []", 1)
+              gradle_file.write_text(source)
+          PY
       - name: Build Vendor APK
         script: |
           cd rabta-native/android
@@ -78,6 +104,19 @@ workflows:
         script: |
           cd rabta-native
           npx expo prebuild --platform android --no-install
+      - name: Package JavaScript bundle in debug APK
+        script: |
+          cd rabta-native
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text()
+          if "debuggableVariants = []" not in source:
+              if "react {" not in source:
+                  raise SystemExit("Could not find React Native Gradle react block")
+              source = source.replace("react {", "react {\n    debuggableVariants = []", 1)
+              gradle_file.write_text(source)
+          PY
       - name: Build Admin APK
         script: |
           cd rabta-native/android
