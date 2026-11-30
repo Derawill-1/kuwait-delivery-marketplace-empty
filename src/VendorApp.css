@@ -1082,3 +1082,11 @@
     font-size: 12px !important;
   }
 }
+
+/* Account preferences and consistent top-left theme control */
+.vendor-header{position:relative;}
+.vendor-theme-left{position:absolute!important;left:16px;top:50%;transform:translateY(-50%);z-index:2;min-width:42px;min-height:42px;}
+.vendor-account-controls{margin-top:24px;padding:20px;border:1px solid var(--md3-legacy-color-e6eee8,#e3eff0);border-radius:14px;background:var(--md3-legacy-color-fff,#fff);}
+.vendor-account-controls h3{margin:0 0 12px;}
+.vendor-account-control{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--md3-legacy-color-e6eee8,#e3eff0);}
+.vendor-signout{min-height:44px;margin-top:16px;padding:10px 16px;border:1px solid #b42318;border-radius:9px;background:transparent;color:#b42318;font-weight:700;}
