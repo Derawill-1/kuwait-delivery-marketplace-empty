@@ -238,7 +238,7 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.locator(".rider-sidebar")).toBeVisible();
     for (const section of ["History", "Earnings", "Profile", "Help & support", "Home"]) {
-      await page.locator(".rider-sidebar").getByRole("button", { name: section, exact: true }).click();
+      await page.locator(".rtabs").getByRole("button", { name: section === "Home" ? "Jobs" : section === "Help & support" ? "Help" : section === "Profile" ? "Account" : section, exact: true }).click();
       await expect(page.locator(".rider-content")).toBeVisible();
     }
     expect(errors, "Authenticated rider screens must not throw browser runtime errors").toEqual([]);
@@ -254,7 +254,13 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     await page.goto("/admin");
     await page.getByLabel("Email address").fill("admin@rabta-playwright.test");
     await page.locator("#admin-login-password").fill("TestPassword123!");
+    const authStatuses: number[] = [];
+    page.on("response", response => {
+      if (response.url().includes("/auth/v1/token")) authStatuses.push(response.status());
+    });
     await page.getByRole("button", { name: "Sign in securely" }).click();
+    await page.waitForTimeout(300);
+    console.log("ADMIN_AUTH_DIAGNOSTIC", { authStatuses, body: await page.locator("body").innerText(), errors });
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
     for (const section of [
