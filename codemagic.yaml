@@ -1,0 +1,80 @@
+# RABTA native Android builds for Codemagic.
+# Select the workflow matching the APK you want to build.
+# Configure EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
+# as secure environment variables in Codemagic before starting a build.
+
+workflows:
+  rabta-rider-android:
+    name: RABTA Rider Android
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      node: 22
+      java: 17
+      vars:
+        EXPO_PUBLIC_APP_ROLE: rider
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Generate Android project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform android --no-install
+      - name: Build Rider APK
+        script: |
+          cd rabta-native/android
+          ./gradlew --no-daemon assembleDebug
+    artifacts:
+      - rabta-native/android/app/build/outputs/apk/debug/*.apk
+
+  rabta-vendor-android:
+    name: RABTA Vendor Android
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      node: 22
+      java: 17
+      vars:
+        EXPO_PUBLIC_APP_ROLE: vendor
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Generate Android project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform android --no-install
+      - name: Build Vendor APK
+        script: |
+          cd rabta-native/android
+          ./gradlew --no-daemon assembleDebug
+    artifacts:
+      - rabta-native/android/app/build/outputs/apk/debug/*.apk
+
+  rabta-admin-android:
+    name: RABTA Admin Android
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      node: 22
+      java: 17
+      vars:
+        EXPO_PUBLIC_APP_ROLE: admin
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Generate Android project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform android --no-install
+      - name: Build Admin APK
+        script: |
+          cd rabta-native/android
+          ./gradlew --no-daemon assembleDebug
+    artifacts:
+      - rabta-native/android/app/build/outputs/apk/debug/*.apk
