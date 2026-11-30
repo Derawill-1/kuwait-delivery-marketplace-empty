@@ -245,7 +245,7 @@ const navigation: { id: Section; label: string }[] = [
   { id: "create", label: "Request a rider" },
   { id: "orders", label: "Orders" },
   { id: "notifications", label: "Alerts" },
-  { id: "settings", label: "Profile" },
+  { id: "settings", label: "Account" },
   { id: "finance", label: "Wallet" },
 ];
 
@@ -1421,8 +1421,8 @@ export default function VendorApp() {
 
               {section === "settings" && (
                 <div className="vendor-section">
-                  <h2>Profile</h2>
-                  <p className="vendor-section-description">Keep your business details up to date.</p>
+                  <h2>Account</h2>
+                  <p className="vendor-section-description">Manage your business profile and account preferences.</p>
                   <div className="vendor-settings-card">
                     <div className="vendor-id">
                       <span>Your vendor ID</span>
