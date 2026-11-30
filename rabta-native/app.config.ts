@@ -7,19 +7,19 @@ const apps = {
     name: 'RABTA Rider',
     slug: 'rabta-rider',
     package: 'com.rabta.rider',
-    icon: '../public/icons/rabta-rider-512.png',
+    icon: './assets/rabta-rider-512.png',
   },
   vendor: {
     name: 'RABTA Vendor',
     slug: 'rabta-vendor',
     package: 'com.rabta.vendor',
-    icon: '../public/icons/rabta-vendor-512.png',
+    icon: './assets/rabta-vendor-512.png',
   },
   admin: {
     name: 'RABTA Admin',
     slug: 'rabta-admin',
     package: 'com.rabta.admin',
-    icon: '../public/icons/rabta-admin-512.png',
+    icon: './assets/rabta-admin-512.png',
   },
 } as const;
 
