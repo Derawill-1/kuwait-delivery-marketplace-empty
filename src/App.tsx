@@ -487,7 +487,7 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
         )}
 
         <M3Button className="brand" type="button" onClick={() => navigate("home")}>
-          <span className="brand-mark">R</span>
+          <img className="brand-mark-image" src="/icons/rabta-master.svg" alt="" />
           <span>RABTA</span>
         </M3Button>
 
