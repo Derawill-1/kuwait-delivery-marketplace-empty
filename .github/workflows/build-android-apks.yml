@@ -42,6 +42,10 @@ jobs:
         run: npm run test:source-audit
       - name: Build website and all portal bundles
         run: npm run build
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Run portal browser smoke tests
+        run: npm run test:e2e
       - name: Lint diagnostics (existing backlog; non-blocking)
         run: npm run lint
         continue-on-error: true
