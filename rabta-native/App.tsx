@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 
@@ -89,8 +89,9 @@ export default function App() {
         )}
       />
       {failed && !loading ? (
-        <View pointerEvents="none" style={styles.failureOverlay}>
-          <Text style={styles.failureText}>Connection interrupted. Pull down or reopen the app to retry.</Text>
+        <View style={styles.failureOverlay}>
+          <Text style={styles.failureText}>Connection interrupted.</Text>
+          <Pressable onPress={() => { setFailed(false); setLoading(true); web.current?.reload(); }} style={styles.retryButton}><Text style={styles.retryText}>Try again</Text></Pressable>
         </View>
       ) : null}
     </SafeAreaView>
@@ -106,4 +107,6 @@ const styles = StyleSheet.create({
   errorTitle: { color: '#26342C', fontSize: 19, fontWeight: '800', marginTop: 12 },
   failureOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: '#FFF1D6', borderRadius: 12, padding: 12 },
   failureText: { color: '#805600', textAlign: 'center', fontSize: 12, fontWeight: '600' },
+  retryButton: { alignSelf: 'center', marginTop: 8, backgroundColor: '#173F35', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 9 },
+  retryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
 });
