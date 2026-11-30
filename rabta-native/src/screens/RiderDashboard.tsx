@@ -177,15 +177,18 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           .eq('rider_user_id', userId)
           .in('status', ['delivered', 'returned', 'cancelled'])
           .order('accepted_at', { ascending: false }),
+        supabase.from('platform_settings').select('setting_key,setting_value').in('setting_key',['support_whatsapp','support_email','support_message_en','support_message_ar','support_hours_en','support_hours_ar']),
       ]);
 
       if (results[0].error) throw results[0].error;
       if (results[1].error) throw results[1].error;
       if (results[2].error) throw results[2].error;
+      if (results[3].error) throw results[3].error;
 
       setAvailable((results[0].data ?? []) as AvailableTask[]);
       setActive((results[1].data ?? null) as ActiveTask | null);
       setHistory((results[2].data ?? []) as HistoryTask[]);
+      setSupportSettings(Object.fromEntries((results[3].data ?? []).map((item:any)=>[item.setting_key,String(item.setting_value ?? '')])));
 
       const activeTask = results[1].data as ActiveTask | null;
 
