@@ -224,8 +224,8 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         </View>
       </View>}
       <View style={st.bottomTabs}>
-        {primaryTabs.map(([id,label]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onPress={() => { setSection(id); setMoreOpen(false); }} style={st.bottomTab}><Text numberOfLines={1} style={[st.tabText,section===id&&st.activeText]}>{label==='people'?'People':label}</Text>{section===id?<View style={st.bottomIndicator}/>:null}</Pressable>)}
-        <Pressable accessibilityRole="tab" accessibilityState={{selected:moreActive}} onPress={() => setMoreOpen(v=>!v)} style={st.bottomTab}><Text style={[st.tabText,moreActive&&st.activeText]}>More</Text>{moreActive?<View style={st.bottomIndicator}/>:null}</Pressable>
+        {primaryTabs.map(([id,label]) => { const glyph = id==='overview'?'▦':id==='operations'?'⇄':id==='people'?'♙':'◫'; return <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label==='people'?'People':label} accessibilityState={{selected:section===id}} onPress={() => { setSection(id); setMoreOpen(false); }} style={st.bottomTab}><Text accessible={false} style={[st.tabIcon,section===id&&st.activeText]}>{glyph}</Text><Text numberOfLines={1} style={[st.tabText,section===id&&st.activeText]}>{label==='people'?'People':label}</Text>{section===id?<View style={st.bottomIndicator}/>:null}</Pressable>; })}
+        <Pressable accessibilityRole="tab" accessibilityLabel="More workspaces" accessibilityState={{selected:moreActive}} onPress={() => setMoreOpen(v=>!v)} style={st.bottomTab}><Text accessible={false} style={[st.tabIcon,moreActive&&st.activeText]}>⋯</Text><Text style={[st.tabText,moreActive&&st.activeText]}>More</Text>{moreActive?<View style={st.bottomIndicator}/>:null}</Pressable>
       </View>
     </View>
   );
@@ -239,7 +239,8 @@ const st = StyleSheet.create({
   out: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
   outText: { color: '#fff', fontWeight: '700' },
   bottomTabs: { height: 68, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#E1E7E1', elevation: 12, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
-  bottomTab: { flex: 1, minWidth: 0, paddingVertical: 9, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  bottomTab: { flex: 1, minWidth: 0, paddingVertical: 5, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  tabIcon: { fontSize: 18, lineHeight: 21, color: '#66716B', fontWeight: '700', marginBottom: 1 },
   moreMenu: { position: 'absolute', left: 12, right: 12, bottom: 74, backgroundColor: '#fff', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E1E7E1', elevation: 18, zIndex: 20 },
   moreHeading: { color: '#66716B', fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 8 },
   moreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
