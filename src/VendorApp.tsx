@@ -369,12 +369,6 @@ export default function VendorApp() {
       /* the payments list is optional */
     }
   }
-  useEffect(() => {
-    if (!profile) return;
-    void loadVendorFinance();
-    void loadMyPayments();
-  }, [!!profile]);
-
   async function startPayment(ids: string[]): Promise<string> {
     try {
       const r = await supabase.rpc("vendor_pay_orders_with_credit", { p_order_ids: ids });
@@ -989,6 +983,12 @@ export default function VendorApp() {
     const accountRow = Array.isArray(account) ? account[0] : account;
     setRabtaPaymentAccount((accountRow ?? null) as Record<string, unknown> | null);
   }
+
+  useEffect(() => {
+    if (!profile) return;
+    void loadVendorFinance();
+    void loadMyPayments();
+  }, [!!profile]);
 
   async function submitVendorPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
