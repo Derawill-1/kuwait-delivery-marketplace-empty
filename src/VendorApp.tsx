@@ -1493,7 +1493,6 @@ export default function VendorApp() {
                     <section className="vendor-account-controls">
                       <h3>Account preferences</h3>
                       <div className="vendor-account-control"><span>Language</span><LanguageToggle language={language} onChange={setLanguage} /></div>
-                      <div className="vendor-account-control"><span>Appearance</span><M3Button type="button" className="vendor-header-control" onClick={() => setDarkMode(value => !value)}>{darkMode ? vendorText.light : vendorText.dark}</M3Button></div>
                       <M3Button type="button" className="vendor-signout" onClick={logout}>Sign out</M3Button>
                     </section>
                   </div>
