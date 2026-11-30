@@ -92,7 +92,7 @@ export default function AdminApp(){
   else return
   const {data,error:e}=await supabase.rpc(fn,args);if(e)throw e;setRows((data??[]) as Row[])
  }catch(e){setError(err(e))}}
- useEffect(()=>{if(userId&&staff&&role)void load(section)},[section,userId,staff,role,filter])
+ useEffect(()=>{if(!userId||!staff||!role)return;const timer=window.setTimeout(()=>void load(section),250);return()=>window.clearTimeout(timer)},[section,userId,staff,role,filter,search])
  async function login(e:FormEvent){e.preventDefault();setError('');setLoading(true);const {data,error:e2}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(e2)setError(e2.message);else{setUserId(data.user?.id??null);setPassword('')}setLoading(false)}
  async function logout(){const {error:e}=await supabase.auth.signOut();if(e)setError(e.message);else{setUserId(null);setStaff(null);setRole(null);setDenied(false)}}
  async function call(name:string,args:Record<string,unknown>,success:string):Promise<boolean>{const {error:e}=await supabase.rpc(name,args);if(e){setError(e.message);setNotice('');return false}await load();setNotice(success);return true}
