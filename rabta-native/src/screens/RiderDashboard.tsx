@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as Notifications from 'expo-notifications';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -190,6 +192,48 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   useEffect(() => {
     void refresh();
+    let mounted = true;
+    const configureNotifications = async () => {
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('rider-deliveries', {
+          name: 'New delivery opportunities',
+          importance: Notifications.AndroidImportance.MAX,
+          sound: 'default',
+          vibrationPattern: [0, 300, 150, 300],
+          lightColor: '#173F35',
+        });
+      }
+      const permission = await Notifications.getPermissionsAsync();
+      if (permission.status !== 'granted') await Notifications.requestPermissionsAsync();
+      if (mounted) Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+    };
+    void configureNotifications().catch(() => undefined);
+    const channel = supabase.channel('rider-available-orders-native')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_orders' }, payload => {
+        void refresh();
+        if (payload.eventType === 'INSERT') {
+          void Notifications.scheduleNotificationAsync({
+            content: {
+              title: 'New delivery opportunity',
+              body: 'A new order has entered the RABTA delivery queue. Open the app to check availability.',
+              sound: 'default',
+              ...(Platform.OS === 'android' ? { channelId: 'rider-deliveries' } : {}),
+            },
+            trigger: null,
+          }).catch(() => undefined);
+        }
+      }).subscribe();
+    return () => {
+      mounted = false;
+      void supabase.removeChannel(channel);
+    };
   }, [refresh]);
 
   const loadAccount = useCallback(async () => {
@@ -698,30 +742,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         {onSignOut ? <Pressable onPress={onSignOut} style={styles.signOut}><Text style={styles.signOutText}>Sign out</Text></Pressable> : null}
       </View>
 
-      <View style={styles.tabs}>
-        {([
-          ['available', 'Available'],
-          ['active', 'Active'],
-          ['history', 'History'],
-          ['earnings', 'Earnings'],
-          ['profile', 'Profile'],
-          ['alerts', 'Alerts'],
-        ] as const).map(([value, label]) => (
-          <Pressable
-            key={value}
-            onPress={() => setTab(value)}
-            style={[styles.tab, tab === value && styles.selectedTab]}
-          >
-            <Text style={[
-              styles.tabText,
-              tab === value && styles.selectedTabText,
-            ]}>
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
       {!canAcceptTasks && (
         <Text style={styles.notice}>
           Your account is awaiting approval. You may browse available deliveries, but cannot accept tasks yet.
@@ -800,6 +820,17 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           />
         </ScrollView>
       )}
+      <View style={styles.bottomTabs}>
+        {([
+          ['available', 'Jobs'], ['active', 'Active'], ['history', 'History'],
+          ['earnings', 'Earnings'], ['profile', 'Account'], ['alerts', 'Alerts'],
+        ] as const).map(([value, label]) => (
+          <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
+            <Text style={[styles.bottomTabText, tab === value && styles.bottomTabTextActive]}>{label}</Text>
+            {tab === value ? <View style={styles.bottomTabIndicator} /> : null}
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
@@ -831,32 +862,11 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginTop: 4,
   },
-  tabs: {
-    flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E4E7E3',
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 15,
-    alignItems: 'center',
-    borderBottomWidth: 3,
-    borderBottomColor: 'transparent',
-  },
-  selectedTab: {
-    borderBottomColor: '#173F35',
-  },
-  tabText: {
-    color: '#68716B',
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  selectedTabText: {
-    color: '#173F35',
-    fontWeight: '800',
-  },
+  bottomTabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E4E7E3', paddingTop: 5, paddingBottom: 8, elevation: 12 },
+  bottomTab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 7 },
+  bottomTabText: { color: '#68716B', fontWeight: '700', fontSize: 10 },
+  bottomTabTextActive: { color: '#173F35', fontWeight: '900' },
+  bottomTabIndicator: { width: 18, height: 3, borderRadius: 2, backgroundColor: '#173F35', marginTop: 5 },
   content: {
     padding: 16,
     paddingBottom: 40,
