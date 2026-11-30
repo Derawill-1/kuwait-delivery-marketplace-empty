@@ -269,7 +269,7 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
       "Staff and permissions", "Audit history", "Account",
     ]) {
       await page.getByRole("button", { name: section, exact: true }).click();
-      await expect(page.getByRole("heading", { name: section })).toBeVisible();
+      await expect(page.getByRole("heading", { name: section, exact: true })).toBeVisible();
     }
 
     await page.getByRole("button", { name: "Customer care", exact: true }).click();
