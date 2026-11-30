@@ -29,13 +29,13 @@ const app = apps[role as keyof typeof apps];
 const config: ExpoConfig = {
   name: app.name,
   slug: app.slug,
-  version: '1.0.0',
+  version: '1.0.1',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: app.icon,
   android: {
     package: app.package,
-    versionCode: 2,
+    versionCode: 3,
     adaptiveIcon: {
       foregroundImage: app.icon,
       backgroundColor: '#173F35',
