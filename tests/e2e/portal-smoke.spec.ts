@@ -14,46 +14,34 @@ async function installAuthenticatedMock(
   page: import("@playwright/test").Page,
   role: "vendor" | "rider" | "admin",
 ) {
-  await page.addInitScript(({ accountRole }) => {
-    const ids = {
-      vendor: "11111111-1111-4111-8111-111111111111",
-      rider: "22222222-2222-4222-8222-222222222222",
-      admin: "33333333-3333-4333-8333-333333333333",
-    };
-    const id = ids[accountRole as keyof typeof ids];
-    const encode = (value: unknown) =>
-      btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
-    const user = {
-      id, aud: "authenticated", role: "authenticated",
-      email: accountRole + "@rabta-playwright.test",
-      app_metadata: { provider: "email", providers: ["email"] },
-      user_metadata: { full_name: accountRole === "vendor" ? "Test Business" : "RABTA Test User" },
-      created_at: "2026-01-01T00:00:00.000Z",
-    };
-    const now = Math.floor(Date.now() / 1000);
-    const token = encode({ alg: "HS256", typ: "JWT" }) + "." +
-      encode({ iss: "https://rabta-playwright.supabase.co/auth/v1", sub: id, aud: "authenticated", role: "authenticated", iat: now, exp: now + 86400 }) +
-      ".test-signature";
-    localStorage.setItem("sb-rabta-playwright-auth-token", JSON.stringify({
-      access_token: token, refresh_token: "test-refresh-token", token_type: "bearer",
-      expires_in: 86400, expires_at: now + 86400, user,
-    }));
-  }, { accountRole: role });
+  const userId = role === "vendor"
+    ? "11111111-1111-4111-8111-111111111111"
+    : role === "rider"
+      ? "22222222-2222-4222-8222-222222222222"
+      : "33333333-3333-4333-8333-333333333333";
+  const user = {
+    id: userId, aud: "authenticated", role: "authenticated",
+    email: role + "@rabta-playwright.test",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: { full_name: role === "vendor" ? "Test Business" : "RABTA Test User" },
+    created_at: "2026-01-01T00:00:00.000Z",
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const accessToken = b64({ alg: "HS256", typ: "JWT" }) + "." +
+    b64({ iss: "https://rabta-playwright.supabase.co/auth/v1", sub: userId, aud: "authenticated", role: "authenticated", iat: now, exp: now + 86400 }) +
+    ".test-signature";
 
   await page.route("https://rabta-playwright.supabase.co/**", async route => {
     const url = new URL(route.request().url());
     const path = url.pathname;
-    const userId = role === "vendor"
-      ? "11111111-1111-4111-8111-111111111111"
-      : role === "rider"
-        ? "22222222-2222-4222-8222-222222222222"
-        : "33333333-3333-4333-8333-333333333333";
-    const user = {
-      id: userId, aud: "authenticated", role: "authenticated",
-      email: role + "@rabta-playwright.test",
-      app_metadata: { provider: "email", providers: ["email"] },
-      user_metadata: { full_name: role === "vendor" ? "Test Business" : "RABTA Test User" },
-    };
+    if (path === "/auth/v1/token") {
+      await route.fulfill({ status: 200, json: {
+        access_token: accessToken, token_type: "bearer", expires_in: 86400,
+        expires_at: now + 86400, refresh_token: "test-refresh-token", user,
+      }});
+      return;
+    }
     if (path === "/auth/v1/user") {
       await route.fulfill({ status: 200, json: user });
       return;
@@ -231,10 +219,14 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     const errors = await collectPageErrors(page);
     await installAuthenticatedMock(page, "vendor");
     await page.goto("/vendor");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Email address").fill("vendor@rabta-playwright.test");
+    await page.getByLabel("Password").fill("TestPassword123!");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Test Business" })).toBeVisible();
 
     for (const section of ["Request a rider", "Orders", "Alerts", "Account", "Wallet"]) {
-      await page.getByRole("button", { name: section, exact: true }).click();
+      await page.locator(".vendor-sidebar").getByRole("button", { name: section, exact: true }).click();
       await expect(page.locator(".vendor-dashboard-content")).toBeVisible();
     }
     expect(errors, "Authenticated vendor screens must not throw browser runtime errors").toEqual([]);
@@ -244,7 +236,10 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     const errors = await collectPageErrors(page);
     await installAuthenticatedMock(page, "rider");
     await page.goto("/rider/app");
-    await expect(page.locator(".rider-app")).toBeVisible();
+    await page.getByLabel("Email address").fill("rider@rabta-playwright.test");
+    await page.getByLabel("Password").fill("TestPassword123!");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.locator(".rider-sidebar")).toBeVisible();
     for (const section of ["History", "Earnings", "Profile", "Help & support", "Home"]) {
       await page.locator(".rider-sidebar").getByRole("button", { name: section, exact: true }).click();
       await expect(page.locator(".rider-content")).toBeVisible();
@@ -260,6 +255,9 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
       if (request.url().includes("/rest/v1/rpc/")) calls.push(request.url().split("/").pop() || "");
     });
     await page.goto("/admin");
+    await page.getByLabel("Email address").fill("admin@rabta-playwright.test");
+    await page.locator("#admin-login-password").fill("TestPassword123!");
+    await page.getByRole("button", { name: "Sign in securely" }).click();
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
     for (const section of [
