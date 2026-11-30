@@ -168,7 +168,19 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions' : section === 'audit' ? 'Audit history' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
         {loading ? <ActivityIndicator color="#173F35" style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : notice ? <Text style={st.notice}>{notice}</Text> : null}
-        {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => <View key={m.metric_key} style={st.metric}><Text style={st.metricValue}>{Number(m.metric_value).toLocaleString()}</Text><Text style={st.metricLabel}>{labels[m.metric_key] ?? m.metric_key.replaceAll('_', ' ')}</Text></View>)}</View>}
+        {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => {
+          const key = m.metric_key;
+          const target: Section | null = key.includes('order') || key.includes('task') ? ((can('orders.view') || can('tasks.manage')) ? 'operations' : null)
+            : key.includes('rider') || key.includes('vendor') ? ((can('riders.view') || can('vendors.view')) ? 'people' : null)
+            : key.includes('support') || key.includes('dispute') ? ((can('support.view') || can('disputes.view')) ? 'support' : null)
+            : key.includes('payment') || key.includes('wallet') || key.includes('payout') ? ((can('finance.view') || can('vendor_payments.view') || can('wallets.view') || can('payouts.view') || can('payment_accounts.view')) ? 'finance' : null)
+            : key.includes('incident') || key.includes('compliance') ? ((can('incidents.view') || can('disputes.view')) ? 'compliance' : null) : null;
+          const label = labels[key] ?? key.replaceAll('_', ' ');
+          return <Pressable key={key} accessibilityRole={target ? 'button' : undefined} accessibilityLabel={target ? label + ', open ' + target : label} disabled={!target} onPress={() => { if (target) setSection(target); }} style={[st.metric, !target && st.metricStatic]}>
+            <Text style={st.metricValue}>{Number(m.metric_value).toLocaleString()}</Text><Text style={st.metricLabel}>{label}</Text>
+            {target ? <Text style={st.metricHint}>Open workspace →</Text> : null}
+          </Pressable>;
+        })}</View>}
         {!loading && !error && section === 'operations' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.order_id ?? r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number ?? r.full_name ?? r.business_name ?? r.name ?? 'RABTA record')}</Text><Text style={st.copy}>Status: {String(r.status ?? '—')} · Vendor: {String(r.vendor_name ?? '—')}</Text><Text style={st.copy}>Rider: {String(r.rider_name ?? 'Unassigned')}{r.rider_status ? ` · Task: ${String(r.rider_status)}` : ''}</Text><Text style={st.copy}>Customer: {String(r.customer_name ?? '—')} · Scheduled: {String(r.scheduled_date ?? '—')}</Text></View>))}
         {!loading && !error && section === 'people' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.full_name ?? r.business_name ?? r.name ?? 'RABTA account')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k, v]) => !['id', 'user_id', 'order_number', 'full_name', 'business_name', 'name'].includes(k) && v !== null && typeof v !== 'object').slice(0, 5).map(([k, v]) => k.replaceAll('_', ' ') + ': ' + String(v)).join(' · ')}</Text></View>))}
         {!loading && !error && ['support','finance','compliance','automation','staff','audit','settings'].includes(section) && <View>
@@ -254,6 +266,8 @@ const st = StyleSheet.create({
   copy: { fontSize: 12, color: '#66716B', marginTop: 5, lineHeight: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 },
   metric: { width: '47%', flexGrow: 1, backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#E1E7E1' },
+  metricStatic: { opacity: 0.92 },
+  metricHint: { color: '#173F35', fontSize: 10, fontWeight: '800', marginTop: 6 },
   metricValue: { fontSize: 26, fontWeight: '900', color: '#173F35' },
   metricLabel: { fontSize: 12, color: '#66716B', marginTop: 5, textTransform: 'capitalize' },
   card: { backgroundColor: '#fff', borderRadius: 13, padding: 15, marginTop: 12, borderWidth: 1, borderColor: '#E1E7E1' },
