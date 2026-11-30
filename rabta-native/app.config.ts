@@ -45,10 +45,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-notifications',
     ['expo-splash-screen', {
-      image: app.icon,
-      imageWidth: 180,
-      resizeMode: 'contain',
-      backgroundColor: '#F7F8F6',
+      backgroundColor: '#071F1A',
     }],
   ],
   extra: {
