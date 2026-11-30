@@ -982,7 +982,7 @@ void currentTaskCard;
       <main className={`rider-app ${portalInfo ? "rider-info-open" : ""}${darkMode ? " dark-mode" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
         <header className="rider-header">
           {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => goBackInfo()}>←</M3Button>}
-          <a className="rider-brand" href="/"><img className="rider-brand-icon" src="/icons/rabta-rider-192.png" alt="" />RABTA <span>RIDER</span></a>
+          <a className="rider-brand" href="/"><img className="rider-brand-icon" src="/icons/rabta-master.svg" alt="" />RABTA <span>RIDER</span></a>
           <div className="rider-header-tools"><M3Button className="rider-theme-btn rider-theme-btn--left" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</M3Button></div>
 
                 </header>
