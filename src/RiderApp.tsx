@@ -21,6 +21,7 @@ import "leaflet/dist/leaflet.css";
 import "./RiderApp.css";
 import { getPortalInfoContent } from "./App";
 import { useAutoTranslate } from "./lib/autoTranslate";
+import LanguageToggle from "./LanguageToggle";
 import RiderPayouts from "./RiderPayouts";
 
 type Page = "home" | "history" | "profile" | "payouts" | "support";
@@ -1121,7 +1122,7 @@ void currentTaskCard;
           {page === "payouts" && <RiderBackBar title="Earnings" onBack={() => setPage("profile")} />}
       {page === "payouts" && <><RiderEarnings /><RiderPayouts /></>}
       {page === "profile" && (acctEdit ? (<><RiderBackBar title="Profile and documents" onBack={() => setAcctEdit(false)} />{(<>
-<div className="racct__bar"><M3Button type="button" className="rider-outline small" onClick={() => void logout()}>Log out</M3Button></div>
+
             <>
               <div className="rider-page-heading"><div><div className="rider-eyebrow">YOUR ACCOUNT</div><h1>Rider profile</h1><p className="rider-muted">Keep your identity and vehicle details up to date.</p></div></div>
               <section className="rider-panel">
@@ -1170,6 +1171,7 @@ void currentTaskCard;
               <section className="rider-panel">
                 <h2>Account</h2>
                 <p className="rider-muted">For account deletion, contact RABTA support so active tasks and records can be reviewed safely.</p>
+                <div className="rider-account-preference"><span>Language</span><LanguageToggle language={language} onChange={setLanguage} /></div>
                 <M3Button className="rider-danger" onClick={() => void logout()}>Log out</M3Button>
               </section>
             </>
