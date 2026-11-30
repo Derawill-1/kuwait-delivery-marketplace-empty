@@ -47,6 +47,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [section, setSection] = useState<Section>('overview');
+  const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -128,6 +129,9 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
 
   const tabs: [Section, string][] = [['overview','Overview'],['operations','Operations'],['support','Customer care'],['finance','Finance'],['people','Riders & vendors'],['compliance','Compliance'],['automation','Automation'],['settings','Settings'],['staff','Staff & permissions'],['audit','Audit history']].filter(([id])=>id==='overview'?can('dashboard.view'):id==='operations'?can('orders.view')||can('tasks.manage'):id==='support'?can('support.view')||can('disputes.view'):id==='finance'?can('finance.view')||can('vendor_payments.view')||can('wallets.view')||can('payouts.view')||can('payment_accounts.view'):id==='people'?can('riders.view')||can('vendors.view'):id==='compliance'?can('incidents.view')||can('disputes.view')||can('riders.view')||can('vendors.view'):id==='automation'?can('dashboard.view'):id==='settings'?can('settings.view')||can('settings.manage')||can('pricing.view')||can('pricing.manage'):id==='staff'?can('staff.view'):can('audit.view')) as [Section,string][];
   if (isOwner) tabs.push(['reset', 'Test reset']);
+  const primaryTabs = tabs.filter(([id]) => ['overview','operations','people','finance'].includes(id));
+  const moreTabs = tabs.filter(([id]) => !['overview','operations','people','finance'].includes(id));
+  const moreActive = moreTabs.some(([id]) => section === id);
 
   async function executeReset() {
     if (!isOwner || confirmation.trim() !== RESET_PHRASE) return;
@@ -213,9 +217,16 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
           <Pressable disabled={resetBusy || confirmation.trim() !== RESET_PHRASE} onPress={confirmReset} style={[st.dangerButton, (resetBusy || confirmation.trim() !== RESET_PHRASE) && st.disabled]}><Text style={st.dangerText}>{resetBusy ? 'Resetting…' : 'Permanently reset test data'}</Text></Pressable>
         </View>}
       </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.bottomTabs} contentContainerStyle={st.bottomTabsContent}>
-        {tabs.map(([id, label]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onPress={() => setSection(id)} style={st.bottomTab}><Text style={[st.tabText, section === id && st.activeText]}>{label}</Text>{section===id?<View style={st.bottomIndicator}/>:null}</Pressable>)}
-      </ScrollView>
+      {moreOpen && <View style={st.moreMenu}>
+        <Text style={st.moreHeading}>MORE WORKSPACES</Text>
+        <View style={st.moreGrid}>
+          {moreTabs.map(([id,label]) => <Pressable key={id} onPress={() => { setSection(id); setMoreOpen(false); }} style={st.moreItem}><Text style={[st.moreItemText,section===id&&st.activeText]}>{label}</Text></Pressable>)}
+        </View>
+      </View>}
+      <View style={st.bottomTabs}>
+        {primaryTabs.map(([id,label]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onPress={() => { setSection(id); setMoreOpen(false); }} style={st.bottomTab}><Text numberOfLines={1} style={[st.tabText,section===id&&st.activeText]}>{label==='people'?'People':label}</Text>{section===id?<View style={st.bottomIndicator}/>:null}</Pressable>)}
+        <Pressable accessibilityRole="tab" accessibilityState={{selected:moreActive}} onPress={() => setMoreOpen(v=>!v)} style={st.bottomTab}><Text style={[st.tabText,moreActive&&st.activeText]}>More</Text>{moreActive?<View style={st.bottomIndicator}/>:null}</Pressable>
+      </View>
     </View>
   );
 }
@@ -227,9 +238,13 @@ const st = StyleSheet.create({
   sub: { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: '#D5E8DD', marginTop: 3 },
   out: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
   outText: { color: '#fff', fontWeight: '700' },
-  bottomTabs: { maxHeight: 66, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#E1E7E1', elevation: 12 },
-  bottomTabsContent: { alignItems: 'center', paddingHorizontal: 6 },
-  bottomTab: { minWidth: 90, paddingVertical: 9, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  bottomTabs: { height: 68, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#E1E7E1', elevation: 12, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
+  bottomTab: { flex: 1, minWidth: 0, paddingVertical: 9, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  moreMenu: { position: 'absolute', left: 12, right: 12, bottom: 74, backgroundColor: '#fff', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E1E7E1', elevation: 18, zIndex: 20 },
+  moreHeading: { color: '#66716B', fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 8 },
+  moreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  moreItem: { width: '48%', minHeight: 42, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#F4F6F3' },
+  moreItemText: { color: '#34423A', fontSize: 12, fontWeight: '700' },
   bottomIndicator: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#173F35', marginTop: 5 },
   tabText: { fontSize: 12, color: '#66716B', fontWeight: '700' },
   activeText: { color: '#173F35' },
