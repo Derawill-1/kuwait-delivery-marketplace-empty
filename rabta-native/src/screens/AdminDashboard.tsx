@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 
 type Metric = { metric_key: string; metric_value: number | string };
 type Row = Record<string, unknown>;
-type Section = 'overview' | 'operations' | 'support' | 'finance' | 'people' | 'compliance' | 'automation' | 'settings' | 'staff' | 'audit' | 'reset';
+type Section = 'overview' | 'operations' | 'support' | 'finance' | 'people' | 'compliance' | 'automation' | 'settings' | 'staff' | 'audit' | 'reset' | 'account';
 type ResetPreview = {
   vendors?: number;
   riders?: number;
@@ -61,6 +61,12 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [newIncident, setNewIncident] = useState({ category: 'safety', severity: 'medium', description: '' });
   const [newStaff, setNewStaff] = useState({ user_id: '', full_name: '', role_key: 'customer_care' });
   const [paymentAccount, setPaymentAccount] = useState({ label: '', holder: '', bank: '', iban: '', wamd: '', instructions: '' });
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const isOwner = permissions.includes('*');
   const can = (permission: string) => isOwner || permissions.includes(permission);
 
@@ -113,6 +119,8 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       } else if (section === 'settings') {
         if(!can('settings.view')&&!can('settings.manage')&&!can('pricing.view')&&!can('pricing.manage'))throw new Error('Your role does not have settings access.');
         const {data,error:e}=await supabase.from('platform_settings').select('setting_key,setting_value,description,updated_at').order('setting_key');if(e)throw e;setRows((data??[]) as Row[]);
+      } else if (section === 'account') {
+        setRows([]);
       } else {
         if (!isOwner) throw new Error('Only the RABTA owner can access the test-data reset.');
         const { data, error: e } = await supabase.rpc('rabta_admin_test_reset_preview');
@@ -129,6 +137,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
 
   const tabs: [Section, string][] = [['overview','Overview'],['operations','Operations'],['support','Customer care'],['finance','Finance'],['people','Riders & vendors'],['compliance','Compliance'],['automation','Automation'],['settings','Settings'],['staff','Staff & permissions'],['audit','Audit history']].filter(([id])=>id==='overview'?can('dashboard.view'):id==='operations'?can('orders.view')||can('tasks.manage'):id==='support'?can('support.view')||can('disputes.view'):id==='finance'?can('finance.view')||can('vendor_payments.view')||can('wallets.view')||can('payouts.view')||can('payment_accounts.view'):id==='people'?can('riders.view')||can('vendors.view'):id==='compliance'?can('incidents.view')||can('disputes.view')||can('riders.view')||can('vendors.view'):id==='automation'?can('dashboard.view'):id==='settings'?can('settings.view')||can('settings.manage')||can('pricing.view')||can('pricing.manage'):id==='staff'?can('staff.view'):can('audit.view')) as [Section,string][];
   if (isOwner) tabs.push(['reset', 'Test reset']);
+  tabs.push(['account', 'Account']);
   const primaryTabs = tabs.filter(([id]) => ['overview','operations','people','finance'].includes(id));
   const moreTabs = tabs.filter(([id]) => !['overview','operations','people','finance'].includes(id));
   const moreActive = moreTabs.some(([id]) => section === id);
@@ -162,10 +171,9 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
     <View style={st.root}>
       <View style={st.header}>
         <View><Text style={st.brand}>RABTA</Text><Text style={st.sub}>ADMINISTRATION</Text></View>
-        <Pressable onPress={onSignOut} style={st.out}><Text style={st.outText}>Sign out</Text></Pressable>
       </View>
       <ScrollView contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
-        <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions' : section === 'audit' ? 'Audit history' : 'Reset test environment'}</Text>
+        <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions'  : section === 'audit' ? 'Audit history' : section === 'account' ? 'Account' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
         {loading ? <ActivityIndicator color="#173F35" style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : notice ? <Text style={st.notice}>{notice}</Text> : null}
         {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => {
@@ -203,6 +211,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
           </View>)}
         </View>}
 
+        {!loading && !error && section === 'account' && <View style={st.card}><Text style={st.rowTitle}>Administrator account</Text><Text style={st.copy}>Your administrator access is protected by your assigned role and permissions.</Text><Pressable onPress={onSignOut} style={st.dangerButton}><Text style={st.dangerText}>Sign out</Text></Pressable></View>}
         {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Financial and linked records: {JSON.stringify(resetResult.financial_and_related_records_removed ?? {})}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
         {!loading && !error && section === 'reset' && resetPreview && !resetResult && <View style={st.card}>
           <Text style={st.rowTitle}>Records scheduled for removal</Text>
