@@ -841,7 +841,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             </View>
           )}
 
-remove manual refresh        </ScrollView>
+        </ScrollView>
       )}
       <View style={styles.bottomTabs}>
         {([
