@@ -8,6 +8,9 @@ on:
     paths:
       - 'rabta-native/**'
       - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'playwright.config.ts'
       - 'public/**'
       - 'package.json'
       - 'package-lock.json'
