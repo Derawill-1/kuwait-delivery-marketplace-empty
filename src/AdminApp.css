@@ -986,3 +986,16 @@
 .admin-pricing-editor input{width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid var(--md3-legacy-color-dce5df,#dce5df);border-radius:8px;background:white}
 .admin-pricing-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
 @media(max-width:560px){.admin-pricing-row{align-items:stretch;flex-direction:column}.admin-pricing-editor{grid-template-columns:1fr}.admin-pricing-actions{grid-column:auto}}
+
+/* Admin account controls, theme placement and dark appearance */
+.admin-header{position:relative;}
+.admin-theme-left{position:absolute!important;left:16px;top:50%;transform:translateY(-50%);z-index:2;min-width:42px;min-height:42px;}
+.admin-account-panel{max-width:760px;}
+.admin-account-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--md3-legacy-color-e2eae5,#e2eae5);}
+.admin-app.dark-mode{background:#101a15;color:#e8f0eb;}
+.admin-app.dark-mode .admin-header,.admin-app.dark-mode .admin-sidebar,.admin-app.dark-mode .admin-panel,.admin-app.dark-mode .admin-summary-card,.admin-app.dark-mode .admin-auth-card,.admin-app.dark-mode .admin-table-wrap{background:#18251e;color:#e8f0eb;border-color:#34463a;}
+.admin-app.dark-mode .admin-muted,.admin-app.dark-mode .admin-footnote,.admin-app.dark-mode .admin-eyebrow{color:#b5c5ba;}
+.admin-app.dark-mode input,.admin-app.dark-mode select,.admin-app.dark-mode textarea{background:#101a15;color:#f2f6f3;border-color:#405448;}
+.admin-app.dark-mode th{background:#203128;color:#e8f0eb;}
+.admin-app.dark-mode td{border-color:#34463a;color:#e8f0eb;}
+.admin-app.dark-mode .admin-secondary{background:#26392e;color:#e8f0eb;border-color:#405448;}
