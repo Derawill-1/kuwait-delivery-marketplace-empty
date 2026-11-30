@@ -3,9 +3,6 @@ import { test, expect } from "@playwright/test";
 async function collectPageErrors(page: import("@playwright/test").Page) {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.route("https://rabta-playwright.supabase.co/**", route =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
-  );
   return errors;
 }
 
@@ -221,7 +218,7 @@ test.describe("Authenticated portal screen navigation (isolated mocked backend)"
     await page.goto("/vendor");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByLabel("Email address").fill("vendor@rabta-playwright.test");
-    await page.getByLabel("Password").fill("TestPassword123!");
+    await page.locator('input[type="password"]').fill("TestPassword123!");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Test Business" })).toBeVisible();
 
