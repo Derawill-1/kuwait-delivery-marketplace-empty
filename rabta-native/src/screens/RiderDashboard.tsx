@@ -132,6 +132,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [withdrawalAmount, setWithdrawalAmount] = useState('');
   const [accountBusy, setAccountBusy] = useState(false);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   const refresh = useCallback(async () => {
     setError('');
 
@@ -713,15 +719,27 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   }
 
   function renderHistory() {
-    if (!history.length) {
-      return (
-        <View style={styles.card}>
-          <Text style={styles.muted}>No completed task history yet.</Text>
-        </View>
-      );
-    }
-
-    return history.map(task => (
+    return (
+      <>
+        {active ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open your active delivery workflow"
+            onPress={() => setTab('active')}
+            style={[styles.card, { backgroundColor: '#EAF2FF', borderColor: '#8DB5F2', borderWidth: 1.5 }]}
+          >
+            <Text style={[styles.cardTitle, { color: '#174A91' }]}>ACTIVE DELIVERY · CONTINUE</Text>
+            <Text style={{ color: '#174A91', fontWeight: '800', marginTop: 7, textTransform: 'capitalize' }}>{active.status.replace(/_/g, ' ')}</Text>
+            <Text style={styles.muted}>Accepted: {new Date(active.accepted_at).toLocaleString()}</Text>
+            <Text style={{ color: '#174A91', fontWeight: '800', marginTop: 9 }}>Return to delivery workflow →</Text>
+          </Pressable>
+        ) : null}
+        {!history.length ? (
+          <View style={styles.card}>
+            <Text style={styles.muted}>{active ? 'Completed deliveries will appear below.' : 'No completed task history yet.'}</Text>
+          </View>
+        ) : null}
+        {history.map(task => (
       <View key={task.id} style={styles.card}>
         <Text style={styles.cardTitle}>
           {task.task_type === 'batch' ? 'Bulk delivery' : 'Delivery task'}
@@ -738,14 +756,15 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           </Text>
         )}
       </View>
-    ));
+        ))}
+      </>
+    );
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
-        {onSignOut ? <Pressable onPress={onSignOut} style={styles.signOut}><Text style={styles.signOutText}>Sign out</Text></Pressable> : null}
       </View>
 
       {!canAcceptTasks && (
@@ -809,27 +828,25 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <Text style={styles.muted}>Civil ID front: {profile.civil_id_front_path ? 'Uploaded' : 'Not uploaded'} · Back: {profile.civil_id_back_path ? 'Uploaded' : 'Not uploaded'} · Photo: {profile.profile_photo_path ? 'Uploaded' : 'Not uploaded'}</Text>
               <Text style={styles.muted}>Document upload and verification approval remain part of the secure compliance workflow.</Text>
               <Button label={accountBusy?'Saving…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
+              <Button label="Notifications" onPress={() => setTab('alerts')} />
+              {onSignOut ? <Button label="Sign out" onPress={onSignOut} /> : null}
             </View>
           )}
           {tab === 'alerts' && (
             <View style={styles.card}>
+              <Button label="Back to Account" onPress={() => setTab('profile')} />
               <Text style={styles.heading}>Notifications</Text>
               {notifications.some(n=>!n.read_at) && <Button label="Mark all as read" disabled={accountBusy} onPress={()=>void markNotificationsRead(null)}/>}
               {notifications.length ? notifications.map((n,i)=><Pressable key={String(n.id??i)} style={styles.stopCard} onPress={()=>{if(!n.read_at)void markNotificationsRead([String(n.id)]);}}><Text style={styles.stopTitle}>{String(n.title??'RABTA update')}</Text><Text style={styles.muted}>{String(n.body??'')}</Text><Text style={styles.muted}>{n.created_at?new Date(String(n.created_at)).toLocaleString():''}</Text></Pressable>) : <Text style={styles.muted}>No notifications yet.</Text>}
             </View>
           )}
 
-          <Button
-            label="Refresh"
-            disabled={busy}
-            onPress={() => void refresh()}
-          />
-        </ScrollView>
+remove manual refresh        </ScrollView>
       )}
       <View style={styles.bottomTabs}>
         {([
-          ['available', 'Jobs', '⌕'], ['active', 'Active', '◉'], ['history', 'History', '↺'],
-          ['earnings', 'Earnings', '↗'], ['profile', 'Account', '♙'], ['alerts', 'Alerts', '♢'],
+          ['available', 'Jobs', '⌕'], ['history', 'History', '↺'],
+          ['earnings', 'Earnings', '↗'], ['profile', 'Account', '♙'],
         ] as const).map(([value, label, glyph]) => (
           <Pressable key={value} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
             <Text accessible={false} style={[styles.bottomTabIcon, tab === value && styles.bottomTabTextActive]}>{glyph}</Text>
