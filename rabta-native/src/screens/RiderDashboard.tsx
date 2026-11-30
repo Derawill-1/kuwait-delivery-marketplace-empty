@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   Pressable,
   RefreshControl,
@@ -132,6 +133,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [notifications, setNotifications] = useState<Record<string, any>[]>([]);
   const [withdrawalAmount, setWithdrawalAmount] = useState('');
   const [accountBusy, setAccountBusy] = useState(false);
+  const [supportSettings, setSupportSettings] = useState<Record<string,string>>({});
+  const [helpExpanded, setHelpExpanded] = useState(false);
 
   useEffect(() => {
     if (!notice) return;
@@ -242,18 +245,20 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const loadAccount = useCallback(async () => {
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) throw authError ?? new Error('Please sign in again.');
-    const [p, destination, overview, history, alerts] = await Promise.all([
+    const [p, destination, overview, history, alerts, support] = await Promise.all([
       supabase.from('rider_profiles').select('*').eq('user_id', auth.user.id).maybeSingle(),
       supabase.rpc('rider_get_payout_destination'),
       supabase.rpc('rider_payout_overview'),
       supabase.rpc('rider_payout_history'),
       supabase.rpc('my_notifications', { p_limit: 50 }),
+      supabase.from('platform_settings').select('setting_key,setting_value').in('setting_key',['support_whatsapp','support_email','support_message_en','support_message_ar','support_hours_en','support_hours_ar']),
     ]);
     if (p.error) throw p.error;
     if (destination.error) throw destination.error;
     if (overview.error) throw overview.error;
     if (history.error) throw history.error;
     if (alerts.error) throw alerts.error;
+    if (support.error) throw support.error;
     setProfile((p.data ?? {}) as Record<string, any>);
     const dest = Array.isArray(destination.data) ? destination.data[0] : destination.data;
     setPayout((dest ?? {}) as Record<string, any>);
@@ -261,6 +266,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     setPayoutOverview((ov ?? {}) as Record<string, any>);
     setPayoutHistory((history.data ?? []) as Record<string, any>[]);
     setNotifications((alerts.data ?? []) as Record<string, any>[]);
+    setSupportSettings(Object.fromEntries((support.data ?? []).map((item:any)=>[item.setting_key,String(item.setting_value ?? '')])));
   }, []);
 
   useEffect(() => {
@@ -831,6 +837,30 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <Text style={styles.muted}>Civil ID front: {profile.civil_id_front_path ? 'Uploaded' : 'Not uploaded'} · Back: {profile.civil_id_back_path ? 'Uploaded' : 'Not uploaded'} · Photo: {profile.profile_photo_path ? 'Uploaded' : 'Not uploaded'}</Text>
               <Text style={styles.muted}>Document upload and verification approval remain part of the secure compliance workflow.</Text>
               <Button label={accountBusy?'Saving…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
+              <View style={styles.stopCard}>
+                <Text style={styles.stopTitle}>Help & Support</Text>
+                <Text style={styles.muted}>Get help with your rider account, deliveries, payments or app issues.</Text>
+                <Pressable onPress={()=>setHelpExpanded(v=>!v)} style={styles.smallButton}>
+                  <Text style={styles.smallButtonText}>{helpExpanded ? 'Hide rider guide' : 'Open rider guide'}</Text>
+                </Pressable>
+                {helpExpanded && <View style={{marginTop:12}}>
+                  {[
+                    ['1. Account approval','Complete your rider profile and submit the required identity documents. You can browse available deliveries while your account is under review, but task acceptance requires approval.'],
+                    ['2. Find and accept a job','Open Jobs, review the pickup, route and delivery details, then accept only when you are ready. You can hold one active task at a time.'],
+                    ['3. Pickup and delivery','Follow the active task stages in order. Confirm each pickup and delivery action in the app. If an issue prevents progress, contact support before taking an unsafe shortcut.'],
+                    ['4. Return to an active task','If you leave the delivery screen, open History. Your in-progress task appears first; tap it to return to the current delivery stage. Completed deliveries appear below.'],
+                    ['5. Earnings and withdrawals','Open Earnings to review balances, payout destination and payout history. Submit a withdrawal request from that screen.'],
+                    ['6. App or delivery problem','Refresh using pull-down on the screen. If the issue remains, contact RABTA support and include the order number and a short description. Never share your password or verification codes.'],
+                  ].map(([title,body])=><View key={title} style={{marginTop:10}}><Text style={styles.stopTitle}>{title}</Text><Text style={styles.muted}>{body}</Text></View>)}
+                </View>}
+                {!!supportSettings.support_message_en && <Text style={styles.muted}>{supportSettings.support_message_en}</Text>}
+                {!!supportSettings.support_hours_en && <Text style={styles.muted}>Support hours: {supportSettings.support_hours_en}</Text>}
+                <View style={styles.stopActions}>
+                  {!!supportSettings.support_whatsapp && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my rider account.')).catch(()=>setError('Could not open WhatsApp on this device.'))}><Text style={styles.smallButtonText}>WhatsApp support</Text></Pressable>}
+                  {!!supportSettings.support_email && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Rider Support')).catch(()=>setError('Could not open your email app.'))}><Text style={styles.smallButtonText}>Email support</Text></Pressable>}
+                </View>
+                {!supportSettings.support_whatsapp && !supportSettings.support_email && <Text style={styles.muted}>RABTA support contact details will appear here when configured by an authorized administrator.</Text>}
+              </View>
               <Button label="Notifications" onPress={() => setTab('alerts')} />
               {onSignOut ? <Button label="Sign out" onPress={onSignOut} /> : null}
             </View>
