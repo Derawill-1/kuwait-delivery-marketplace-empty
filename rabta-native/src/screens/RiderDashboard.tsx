@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
-import { AccountPreferences } from '../lib/preferences';
+import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
 
 type Props = {
   canAcceptTasks: boolean;
@@ -116,6 +116,7 @@ function Button({
 }
 
 export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
+  const { language, isRTL, t } = useRabtaPreferences();
   const [tab, setTab] = useState<Tab>('available');
   const [expandedTaskKey, setExpandedTaskKey] = useState<string | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
@@ -838,11 +839,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <Text style={styles.muted}>Civil ID front: {profile.civil_id_front_path ? 'Uploaded' : 'Not uploaded'} · Back: {profile.civil_id_back_path ? 'Uploaded' : 'Not uploaded'} · Photo: {profile.profile_photo_path ? 'Uploaded' : 'Not uploaded'}</Text>
               <Text style={styles.muted}>Document upload and verification approval remain part of the secure compliance workflow.</Text>
               <Button label={accountBusy?'Saving…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
-              <View style={styles.stopCard}>
-                <Text style={styles.stopTitle}>Help & Support</Text>
-                <Text style={styles.muted}>Get help with your rider account, deliveries, payments or app issues.</Text>
+              <View style={[styles.stopCard,{direction:isRTL?'rtl':'ltr'}]}>
+                <Text style={styles.stopTitle}>{t('Help & Support','المساعدة والدعم')}</Text>
+                <Text style={styles.muted}>{t('Get help with your rider account, deliveries, payments or app issues.','احصل على المساعدة بشأن حساب السائق أو التوصيلات أو المدفوعات أو مشكلات التطبيق.')}</Text>
                 <Pressable onPress={()=>setHelpExpanded(v=>!v)} style={styles.smallButton}>
-                  <Text style={styles.smallButtonText}>{helpExpanded ? 'Hide rider guide' : 'Open rider guide'}</Text>
+                  <Text style={styles.smallButtonText}>{helpExpanded ? t('Hide rider guide','إخفاء دليل السائق') : t('Open rider guide','فتح دليل السائق')}</Text>
                 </Pressable>
                 {helpExpanded && <View style={{marginTop:12}}>
                   {[
@@ -854,13 +855,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                     ['6. App or delivery problem','Refresh using pull-down on the screen. If the issue remains, contact RABTA support and include the order number and a short description. Never share your password or verification codes.'],
                   ].map(([title,body])=><View key={title} style={{marginTop:10}}><Text style={styles.stopTitle}>{title}</Text><Text style={styles.muted}>{body}</Text></View>)}
                 </View>}
-                {!!supportSettings.support_message_en && <Text style={styles.muted}>{supportSettings.support_message_en}</Text>}
-                {!!supportSettings.support_hours_en && <Text style={styles.muted}>Support hours: {supportSettings.support_hours_en}</Text>}
+                {!!(language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en) && <Text style={styles.muted}>{language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en}</Text>}
+                {!!(language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en) && <Text style={styles.muted}>{t('Support hours: ','ساعات الدعم: ')}{language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en}</Text>}
                 <View style={styles.stopActions}>
-                  {!!supportSettings.support_whatsapp && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my rider account.')).catch(()=>setError('Could not open WhatsApp on this device.'))}><Text style={styles.smallButtonText}>WhatsApp support</Text></Pressable>}
-                  {!!supportSettings.support_email && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Rider Support')).catch(()=>setError('Could not open your email app.'))}><Text style={styles.smallButtonText}>Email support</Text></Pressable>}
+                  {!!supportSettings.support_whatsapp && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my rider account.')).catch(()=>setError('Could not open WhatsApp on this device.'))}><Text style={styles.smallButtonText}>{t('WhatsApp support','دعم واتساب')}</Text></Pressable>}
+                  {!!supportSettings.support_email && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Rider Support')).catch(()=>setError('Could not open your email app.'))}><Text style={styles.smallButtonText}>{t('Email support','دعم البريد الإلكتروني')}</Text></Pressable>}
                 </View>
-                {!supportSettings.support_whatsapp && !supportSettings.support_email && <Text style={styles.muted}>RABTA support contact details will appear here when configured by an authorized administrator.</Text>}
+                {!supportSettings.support_whatsapp && !supportSettings.support_email && <Text style={styles.muted}>{t('RABTA support contact details will appear here when configured by an authorized administrator.','ستظهر بيانات الاتصال بدعم RABTA هنا بعد إعدادها من قبل مسؤول مخوّل.')}</Text>}
               </View>
               <Button label="Notifications" onPress={() => setTab('alerts')} />
               <AccountPreferences />
