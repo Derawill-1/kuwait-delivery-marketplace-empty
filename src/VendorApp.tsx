@@ -1107,22 +1107,22 @@ export default function VendorApp() {
             <form onSubmit={handleSubmit}>
               {mode === "register" && (
                 <>
-                  <label>Business name</label>
-                  <input value={businessName} onChange={(e) => setBusinessName(e.target.value)} required />
-                  <label>Business mobile number</label>
-                  <input type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
-                  <label>Business category</label>
-                  <select className="vendor-category-select" value={category} onChange={(e) => setCategory(e.target.value)} required>
+                  <label htmlFor="vendor-business-name">Business name</label>
+                  <input id="vendor-business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} required />
+                  <label htmlFor="vendor-business-mobile">Business mobile number</label>
+                  <input id="vendor-business-mobile" type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
+                  <label htmlFor="vendor-business-category">Business category</label>
+                  <select id="vendor-business-category" className="vendor-category-select" value={category} onChange={(e) => setCategory(e.target.value)} required>
                     <option value="" disabled>Select business category</option>
                     {categories.map((item) => <option key={item} value={item}>{item}</option>)}
                   </select>
                 </>
               )}
 
-              <label>Email address</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <label>Password</label>
-              <M3PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
+              <label htmlFor="vendor-login-email">Email address</label>
+              <input id="vendor-login-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label htmlFor="vendor-login-password">Password</label>
+              <M3PasswordInput id="vendor-login-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
 
               {error && <div className="vendor-error">{error}</div>}
               {message && <div className="vendor-message">{message}</div>}
