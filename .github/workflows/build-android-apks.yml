@@ -7,6 +7,13 @@ on:
       - rabta/native-suite-consolidated
     paths:
       - 'rabta-native/**'
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'index.html'
+      - 'vite.config.*'
+      - 'tsconfig*.json'
       - '.github/workflows/build-android-apks.yml'
 
 permissions:
@@ -17,7 +24,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  web-portal-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install website dependencies
+        run: npm ci
+      - name: Build website and all portal bundles
+        run: npm run build
+      - name: Lint website source
+        run: npm run lint
+
   build:
+    needs: web-portal-build
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
