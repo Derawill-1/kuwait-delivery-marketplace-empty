@@ -15,10 +15,10 @@ import AdminDashboard from './src/screens/AdminDashboard';
 const configuredRole = process.env.EXPO_PUBLIC_APP_ROLE;
 const role: AppRole = configuredRole === 'vendor' || configuredRole === 'admin' ? configuredRole : 'rider';
 const roleLogo = role === 'admin'
-  ? require('../public/icons/rabta-admin-512.png')
+  ? require('./assets/rabta-admin-512.png')
   : role === 'vendor'
-    ? require('../public/icons/rabta-vendor-512.png')
-    : require('../public/icons/rabta-rider-512.png');
+    ? require('./assets/rabta-vendor-512.png')
+    : require('./assets/rabta-rider-512.png');
 
 const roleTitle = role === 'admin' ? 'ADMINISTRATION' : role === 'vendor' ? 'BUSINESS' : 'RIDER';
 const roleTagline = role === 'admin'
