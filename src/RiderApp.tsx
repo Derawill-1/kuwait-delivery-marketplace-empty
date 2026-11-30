@@ -1059,7 +1059,7 @@ void currentTaskCard;
       <RiderTabs page={page} onPick={(id: string) => setPage(id as Page)} />
       <header className="rider-header">
         {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => setPortalInfo(null)}>←</M3Button>}
-        <a className="rider-brand" href="/"><img className="rider-brand-icon" src="/icons/rabta-rider-192.png" alt="" />RABTA <span>RIDER</span></a>
+        <a className="rider-brand" href="/"><img className="rider-brand-icon" src="/icons/rabta-master.svg" alt="" />RABTA <span>RIDER</span></a>
           <div className="rider-header-tools"><M3Button className="rider-theme-btn rider-theme-btn--left" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</M3Button></div>
               </header>
       
@@ -1175,7 +1175,7 @@ void currentTaskCard;
                 <M3Button className="rider-danger" onClick={() => void logout()}>Log out</M3Button>
               </section>
             </>
-          </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} language={language} onLanguageChange={setLanguage} darkMode={darkMode} onToggleTheme={() => setDarkMode(v => !v)} />))}
+          </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} language={language} onLanguageChange={setLanguage} />))}
 
           {page === "support" && <RiderHelpScreen onInfo={(k: any) => setPortalInfo(k)} />}
         </section>
