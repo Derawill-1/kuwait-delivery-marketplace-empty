@@ -27,7 +27,7 @@ has('src/VendorApp.tsx', /createBulkOrders/, 'Vendor bulk-order creation must be
 has('src/VendorApp.tsx', /"Clothing\/Fashion"[\s\S]*"Footwear"[\s\S]*"Beauty"[\s\S]*"Books"[\s\S]*"Food"[\s\S]*"Other"/, 'Vendor categories must match the approved RABTA category list');
 assert.ok(existsSync('playwright.config.ts'), 'Missing Playwright browser-test configuration');
 assert.ok(existsSync('tests/e2e/portal-smoke.spec.ts'), 'Missing portal browser smoke tests');
-assert.ok(existsSync('supabase/migrations/20261130020000_lock_down_trigger_function_execution.sql'), 'Missing database function hardening migration');
+assert.ok(existsSync('supabase/migrations/20261130064204_lock_down_trigger_function_execution.sql'), 'Missing database function hardening migration');
 has('src/VendorApp.tsx', /vendor-account-controls/, 'Vendor language and sign-out controls must be in Account');
 lacks('src/VendorApp.tsx', /vendor-nav-item vendor-signout/, 'Vendor sign-out must not remain in primary navigation');
 
