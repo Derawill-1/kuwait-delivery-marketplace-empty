@@ -55,7 +55,7 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
           toValue: 1,
           duration: 1900,
           easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.parallel([
           Animated.spring(logoScale, { toValue: 1, speed: 7, bounciness: 4, useNativeDriver: true }),
