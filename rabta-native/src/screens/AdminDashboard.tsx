@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { AccountPreferences } from '../lib/preferences';
+import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
 
 type Metric = { metric_key: string; metric_value: number | string };
 type Row = Record<string, unknown>;
@@ -45,6 +45,8 @@ const labels: Record<string, string> = {
 const RESET_PHRASE = 'RESET VENDOR AND RIDER TEST DATA';
 
 export default function AdminDashboard({ permissions, onSignOut }: { permissions: string[]; onSignOut: () => void }) {
+  const { isDark } = useRabtaPreferences();
+  const st = createAdminStyles(isDark);
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [section, setSection] = useState<Section>('overview');
@@ -292,50 +294,50 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   );
 }
 
-const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F3' },
+const createAdminStyles = (isDark: boolean) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: isDark ? '#0D1712' : '#F4F6F3' },
   header: { backgroundColor: '#173F35', paddingHorizontal: 22, paddingTop: 48, paddingBottom: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { fontSize: 25, fontWeight: '900', letterSpacing: 3, color: '#fff' },
   sub: { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: '#D5E8DD', marginTop: 3 },
   out: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
   outText: { color: '#fff', fontWeight: '700' },
-  bottomTabs: { height: 68, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#E1E7E1', elevation: 12, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
+  bottomTabs: { height: 68, backgroundColor: isDark ? '#1B2822' : '#fff', borderTopWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1', elevation: 12, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
   bottomTab: { flex: 1, minWidth: 0, paddingVertical: 5, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
-  tabIcon: { fontSize: 18, lineHeight: 21, color: '#66716B', fontWeight: '700', marginBottom: 1 },
-  moreMenu: { position: 'absolute', left: 12, right: 12, bottom: 74, backgroundColor: '#fff', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E1E7E1', elevation: 18, zIndex: 20 },
-  moreHeading: { color: '#66716B', fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 8 },
+  tabIcon: { fontSize: 18, lineHeight: 21, color: isDark ? '#AAB9AF' : '#66716B', fontWeight: '700', marginBottom: 1 },
+  moreMenu: { position: 'absolute', left: 12, right: 12, bottom: 74, backgroundColor: isDark ? '#1B2822' : '#fff', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1', elevation: 18, zIndex: 20 },
+  moreHeading: { color: isDark ? '#AAB9AF' : '#66716B', fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 8 },
   moreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  moreItem: { width: '48%', minHeight: 42, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#F4F6F3' },
-  moreItemText: { color: '#34423A', fontSize: 12, fontWeight: '700' },
+  moreItem: { width: '48%', minHeight: 42, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, backgroundColor: isDark ? '#0D1712' : '#F4F6F3' },
+  moreItemText: { color: isDark ? '#D6E2DA' : '#34423A', fontSize: 12, fontWeight: '700' },
   bottomIndicator: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#173F35', marginTop: 5 },
-  tabText: { fontSize: 12, color: '#66716B', fontWeight: '700' },
-  activeText: { color: '#173F35' },
+  tabText: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', fontWeight: '700' },
+  activeText: { color: isDark ? '#8FC7A6' : '#173F35' },
   content: { padding: 18, paddingBottom: 40 },
-  title: { fontSize: 24, fontWeight: '900', color: '#202824' },
-  copy: { fontSize: 12, color: '#66716B', marginTop: 5, lineHeight: 18 },
+  title: { fontSize: 24, fontWeight: '900', color: isDark ? '#F1F5F2' : '#202824' },
+  copy: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', marginTop: 5, lineHeight: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 },
-  metric: { width: '47%', flexGrow: 1, backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#E1E7E1' },
+  metric: { width: '47%', flexGrow: 1, backgroundColor: isDark ? '#1B2822' : '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1' },
   metricStatic: { opacity: 0.92 },
-  metricHint: { color: '#173F35', fontSize: 10, fontWeight: '800', marginTop: 6 },
-  metricValue: { fontSize: 26, fontWeight: '900', color: '#173F35' },
-  metricLabel: { fontSize: 12, color: '#66716B', marginTop: 5, textTransform: 'capitalize' },
-  card: { backgroundColor: '#fff', borderRadius: 13, padding: 15, marginTop: 12, borderWidth: 1, borderColor: '#E1E7E1' },
-  successCard: { backgroundColor: '#EAF4EC', borderRadius: 13, padding: 16, marginTop: 16, borderWidth: 1, borderColor: '#B7D7C0' },
-  rowTitle: { fontSize: 15, fontWeight: '800', color: '#202824' },
-  input: { backgroundColor: '#F8FAF8', borderWidth: 1, borderColor: '#CBD5CE', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: '#202824', marginTop: 9 },
+  metricHint: { color: isDark ? '#8FC7A6' : '#173F35', fontSize: 10, fontWeight: '800', marginTop: 6 },
+  metricValue: { fontSize: 26, fontWeight: '900', color: isDark ? '#8FC7A6' : '#173F35' },
+  metricLabel: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', marginTop: 5, textTransform: 'capitalize' },
+  card: { backgroundColor: isDark ? '#1B2822' : '#fff', borderRadius: 13, padding: 15, marginTop: 12, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1' },
+  successCard: { backgroundColor: isDark ? '#20392B' : '#EAF4EC', borderRadius: 13, padding: 16, marginTop: 16, borderWidth: 1, borderColor: '#B7D7C0' },
+  rowTitle: { fontSize: 15, fontWeight: '800', color: isDark ? '#F1F5F2' : '#202824' },
+  input: { backgroundColor: isDark ? '#111D17' : '#F8FAF8', borderWidth: 1, borderColor: isDark ? '#40564A' : '#CBD5CE', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: isDark ? '#F1F5F2' : '#202824', marginTop: 9 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  smallButton: { borderWidth: 1, borderColor: '#173F35', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
-  empty: { marginTop: 20, color: '#66716B' },
+  smallButton: { borderWidth: 1, borderColor: isDark ? '#6BAF88' : '#173F35', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
+  empty: { marginTop: 20, color: isDark ? '#AAB9AF' : '#66716B' },
   error: { marginTop: 20, color: '#B42318' },
-  notice: { marginTop: 12, color: '#173F35', fontWeight: '700' },
-  previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#EEF1ED' },
-  previewLabel: { fontSize: 13, color: '#56615A', flex: 1 },
-  previewValue: { fontSize: 15, color: '#173F35', fontWeight: '900' },
-  warning: { fontSize: 12, lineHeight: 18, color: '#8A4B10', backgroundColor: '#FFF4E5', padding: 12, borderRadius: 10, marginTop: 14 },
-  secondaryButton: { alignItems: 'center', borderWidth: 1, borderColor: '#173F35', borderRadius: 10, padding: 12, marginTop: 14 },
-  secondaryText: { color: '#173F35', fontWeight: '800' },
-  confirmLabel: { fontSize: 12, color: '#56615A', fontWeight: '700', marginTop: 18 },
-  phrase: { fontSize: 12, color: '#202824', fontWeight: '900', marginTop: 5 },
+  notice: { marginTop: 12, color: isDark ? '#8FC7A6' : '#173F35', fontWeight: '700' },
+  previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: isDark ? '#2C3D33' : '#EEF1ED' },
+  previewLabel: { fontSize: 13, color: isDark ? '#B5C2B9' : '#56615A', flex: 1 },
+  previewValue: { fontSize: 15, color: isDark ? '#8FC7A6' : '#173F35', fontWeight: '900' },
+  warning: { fontSize: 12, lineHeight: 18, color: isDark ? '#E7B66D' : '#8A4B10', backgroundColor: isDark ? '#392D1B' : '#FFF4E5', padding: 12, borderRadius: 10, marginTop: 14 },
+  secondaryButton: { alignItems: 'center', borderWidth: 1, borderColor: isDark ? '#6BAF88' : '#173F35', borderRadius: 10, padding: 12, marginTop: 14 },
+  secondaryText: { color: isDark ? '#8FC7A6' : '#173F35', fontWeight: '800' },
+  confirmLabel: { fontSize: 12, color: isDark ? '#B5C2B9' : '#56615A', fontWeight: '700', marginTop: 18 },
+  phrase: { fontSize: 12, color: isDark ? '#F1F5F2' : '#202824', fontWeight: '900', marginTop: 5 },
   dangerButton: { backgroundColor: '#A62929', borderRadius: 10, alignItems: 'center', padding: 14, marginTop: 12 },
   dangerText: { color: '#fff', fontWeight: '900' },
   disabled: { opacity: 0.45 },
