@@ -150,6 +150,17 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  useEffect(() => {
+    if (tab !== 'help') return;
+    let alive = true;
+    void supabase.rpc('rider_list_help_articles').then(({ data, error: helpError }) => {
+      if (!alive) return;
+      if (helpError) setError(helpError.message);
+      else setHelpArticles((data ?? []) as Record<string, any>[]);
+    });
+    return () => { alive = false; };
+  }, [tab]);
+
   const refresh = useCallback(async () => {
     setError('');
     setRefreshing(true);
