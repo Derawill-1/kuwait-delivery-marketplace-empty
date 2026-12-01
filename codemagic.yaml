@@ -19,7 +19,7 @@ workflows:
       - name: Install native dependencies
         script: |
           cd rabta-native
-          npm install
+          npm ci
       - name: Generate Android project
         script: |
           cd rabta-native
@@ -59,7 +59,7 @@ workflows:
       - name: Install native dependencies
         script: |
           cd rabta-native
-          npm install
+          npm ci
       - name: Generate Android project
         script: |
           cd rabta-native
@@ -99,7 +99,7 @@ workflows:
       - name: Install native dependencies
         script: |
           cd rabta-native
-          npm install
+          npm ci
       - name: Generate Android project
         script: |
           cd rabta-native
@@ -144,7 +144,7 @@ workflows:
       - name: Install native dependencies
         script: |
           cd rabta-native
-          npm install
+          npm ci
       - name: Generate iOS project
         script: |
           cd rabta-native
@@ -192,7 +192,7 @@ workflows:
       - name: Install native dependencies
         script: |
           cd rabta-native
-          npm install
+          npm ci
       - name: Generate iOS project
         script: |
           cd rabta-native
@@ -240,7 +240,7 @@ workflows:
       - name: Install native dependencies
         script: |
           cd rabta-native
-          npm install
+          npm ci
       - name: Generate iOS project
         script: |
           cd rabta-native
