@@ -474,13 +474,93 @@ export function RiderAccountScreen({ profile, onEdit, onEarnings, onLogout, lang
   );
 }
 
-export function RiderHelpScreen({ onInfo }: { onInfo: (k: string) => void }) {
-  const items: [string, string][] = [['about', 'About RABTA'], ['how', 'How it works'], ['contact', 'Contact'], ['policies', 'Policies & Transparency']];
+export function RiderHelpScreen({ onInfo, language = 'en' }: { onInfo: (k: string) => void; language?: 'en' | 'ar' }) {
+  const ar = language === 'ar';
+  const t = (en: string, arabic: string) => ar ? arabic : en;
+  const [articles, setArticles] = useState<any[]>([]);
+  const [support, setSupport] = useState<Record<string,string>>({});
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([
+      supabase.rpc('rider_list_help_articles'),
+      supabase.from('platform_settings').select('setting_key,setting_value').in('setting_key', [
+        'support_whatsapp','support_email','support_message_en','support_message_ar','support_hours_en','support_hours_ar'
+      ])
+    ]).then(([guideResult, supportResult]) => {
+      if (!alive) return;
+      if (guideResult.error) setError(guideResult.error.message);
+      else setArticles((guideResult.data ?? []) as any[]);
+      if (supportResult.error) setError(previous => previous || supportResult.error!.message);
+      else setSupport(Object.fromEntries((supportResult.data ?? []).map((item:any) => [
+        item.setting_key, String(item.setting_value ?? '')
+      ])));
+      setLoading(false);
+    }).catch(e => {
+      if (alive) {
+        setError(e instanceof Error ? e.message : String(e));
+        setLoading(false);
+      }
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const infoItems: [string, string, string][] = [
+    ['about', 'About RABTA', 'عن ربط'],
+    ['how', 'How it works', 'كيف تعمل الخدمة'],
+    ['contact', 'Contact', 'التواصل'],
+    ['policies', 'Policies & Transparency', 'السياسات والشفافية']
+  ];
+
   return (
     <section className="rscreen">
-      <h1 className="rtitle">Help</h1>
+      <h1 className="rtitle">{t('Help & Rider Training','المساعدة وتدريب السائق')}</h1>
+      <p className="rider-muted">{t(
+        'Follow these guides to complete onboarding, accept deliveries and safely finish each task.',
+        'اتبع هذه الأدلة لإكمال التسجيل وقبول طلبات التوصيل وإنهاء كل مهمة بأمان.'
+      )}</p>
+      {error && <div className="rider-alert error" role="alert">{error}</div>}
+      {loading ? <p className="rider-muted">{t('Loading rider guides…','جارٍ تحميل أدلة السائق…')}</p> :
+        articles.length ? <div className="rlist">
+          {articles.map(article => {
+            const id = String(article.id ?? article.slug);
+            const isOpen = expanded === id;
+            return <article className="rider-panel" key={id}>
+              <button type="button" className="rrow" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : id)}>
+                <span>{ar ? article.title_ar : article.title_en}</span>
+                <span className="rrow__v">{isOpen ? '−' : '+'}</span>
+              </button>
+              {isOpen && <p className="rider-muted" style={{whiteSpace:'pre-wrap',lineHeight:1.8,padding:'0 14px 14px'}}>{ar ? article.body_ar : article.body_en}</p>}
+            </article>;
+          })}
+        </div> : <p className="rider-muted">{t('RABTA training guides will appear here when published.','ستظهر أدلة ربط هنا بعد نشرها.')}</p>
+      }
+
+      <section className="rider-panel">
+        <h2>{t('Contact Rider Support','التواصل مع دعم السائقين')}</h2>
+        {!!(ar ? support.support_message_ar : support.support_message_en) &&
+          <p className="rider-muted">{ar ? support.support_message_ar : support.support_message_en}</p>}
+        {!!(ar ? support.support_hours_ar : support.support_hours_en) &&
+          <p className="rider-muted">{t('Support hours: ','ساعات الدعم: ')}{ar ? support.support_hours_ar : support.support_hours_en}</p>}
+        <div className="rlist">
+          {!!support.support_whatsapp &&
+            <a className="rrow" href={'https://wa.me/' + support.support_whatsapp + '?text=' + encodeURIComponent('Hello RABTA Support, I need help with my rider account.')} target="_blank" rel="noreferrer">
+              <span>{t('WhatsApp support','دعم واتساب')}</span><span className="rrow__v">↗</span>
+            </a>}
+          {!!support.support_email &&
+            <a className="rrow" href={'mailto:' + support.support_email + '?subject=' + encodeURIComponent('RABTA Rider Support')}>
+              <span>{t('Email support','دعم البريد الإلكتروني')}</span><span className="rrow__v">↗</span>
+            </a>}
+          {!support.support_whatsapp && !support.support_email &&
+            <p className="rider-muted">{t('Support contact details will appear here when configured by an authorized administrator.','ستظهر بيانات الاتصال بالدعم هنا بعد إعدادها من قبل مسؤول مخوّل.')}</p>}
+        </div>
+      </section>
+
       <div className="rlist">
-        {items.map(([k, l]) => <button type="button" className="rrow" key={k} onClick={() => onInfo(k)}><span>{l}</span><span className="rrow__v"><Ic d={CHEV} size={20} /></span></button>)}
+        {infoItems.map(([key, en, arabic]) => <button type="button" className="rrow" key={key} onClick={() => onInfo(key)}><span>{t(en,arabic)}</span><span className="rrow__v"><Ic d={CHEV} size={20} /></span></button>)}
       </div>
     </section>
   );
