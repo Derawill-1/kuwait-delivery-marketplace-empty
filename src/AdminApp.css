@@ -1001,3 +1001,15 @@
 .admin-app.dark-mode .admin-secondary{background:#26392e;color:#e8f0eb;border-color:#405448;}
 
 .admin-brand{margin-left:52px;}.admin-brand-icon{width:43px;height:43px;object-fit:contain;border-radius:12px;}.admin-summary-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;font:inherit;cursor:pointer;}.admin-summary-card:hover,.admin-summary-card:focus-visible{outline:2px solid var(--md3-legacy-color-23865a,#23865a);outline-offset:2px;transform:translateY(-1px);}
+
+/* Centrally managed Rider help and training editor */
+.admin-help-article-list{display:grid;gap:8px;margin:16px 0;}
+.admin-help-article{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:14px 16px;border:1px solid var(--md3-legacy-color-dce5df,#dce5df);border-radius:12px;background:var(--md3-legacy-color-f8faf8,#f8faf8);color:inherit;text-align:start;font:inherit;cursor:pointer;}
+.admin-help-article strong,.admin-help-article small{display:block;}
+.admin-help-article small{margin-top:5px;color:var(--md3-legacy-color-68766e,#68766e);font-size:12px;}
+.admin-help-article.is-selected{border-color:#0A6C74;box-shadow:0 0 0 1px #0A6C74;}
+.admin-help-editor{margin-top:20px;}
+.admin-help-editor h3{grid-column:1/-1;margin:0;}
+.admin-help-editor textarea{width:100%;min-height:130px;resize:vertical;}
+.admin-app.dark-mode .admin-help-article{background:#101a15;border-color:#405448;color:#e8f0eb;}
+.admin-app.dark-mode .admin-help-article small{color:#b5c5ba;}
