@@ -77,7 +77,7 @@ export default function AddressAutocomplete({ label, value, placeholder, onChang
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput value={query} onChangeText={v => { setQuery(v); onChange(v); }} placeholder={placeholder ?? label} placeholderTextColor="#89938C" style={[styles.input, isRTL ? styles.rtlInput : styles.ltrInput]} writingDirection={isRTL ? 'rtl' : 'ltr'} textAlign={isRTL ? 'right' : 'left'} autoCorrect={false}/>
+      <TextInput value={query} onChangeText={v => { setQuery(v); onChange(v); }} placeholder={placeholder ?? label} placeholderTextColor="#89938C" style={[styles.input, isRTL ? styles.rtlInput : styles.ltrInput]} textAlign={isRTL ? 'right' : 'left'} autoCorrect={false}/>
       {loading ? <View style={styles.status}><ActivityIndicator size="small" color="#173F35"/><Text style={styles.hint}>Searching Kuwait addresses…</Text></View> : null}
       {searchError ? <Text style={styles.error}>{searchError}</Text> : null}
       {results.length ? <View style={styles.results}>{results.map(item => <Pressable key={String(item.place_id)} onPress={() => select(item)} style={styles.result}><Text style={[styles.resultText, isRTL ? styles.rtlText : styles.ltrText]}>{item.display_name}</Text></Pressable>)}</View> : null}
