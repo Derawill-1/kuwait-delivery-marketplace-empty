@@ -25,7 +25,7 @@ type Suggestion = {
 };
 
 type Props = {
-  value: AddressValue;
+  value: AddressValue | null | undefined;
   onChange: (value: AddressValue) => void;
   onLocationSelect?: (lat: number, lng: number) => void;
   heading?: string;
@@ -37,22 +37,31 @@ export default function AddressFields({
   onLocationSelect,
   heading = "Address details",
 }: Props) {
+  // Database-backed address fields can be null even when the form expects strings.
+  // Normalize once so rendering and edits never call string methods on null.
+  const safeValue: AddressValue = {
+    area: value?.area ?? "",
+    block: value?.block ?? "",
+    street: value?.street ?? "",
+    building: value?.building ?? "",
+    instructions: value?.instructions ?? "",
+  };
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const fullAddress = [
-    value.building.trim() ? `House ${value.building.trim()}` : "",
-    value.street.trim() ? `Street ${value.street.trim()}` : "",
-    value.block.trim() ? `Block ${value.block.trim()}` : "",
-    value.area.trim(),
+    safeValue.building.trim() ? `House ${safeValue.building.trim()}` : "",
+    safeValue.street.trim() ? `Street ${safeValue.street.trim()}` : "",
+    safeValue.block.trim() ? `Block ${safeValue.block.trim()}` : "",
+    safeValue.area.trim(),
     "Kuwait",
   ]
     .filter(Boolean)
     .join(", ");
 
   useEffect(() => {
-    if (!showSuggestions || value.area.trim().length < 3) {
+    if (!showSuggestions || safeValue.area.trim().length < 3) {
       setSuggestions([]);
       return;
     }
@@ -97,22 +106,22 @@ export default function AddressFields({
   }, [
     fullAddress,
     showSuggestions,
-    value.area,
+    safeValue.area,
   ]);
 
   function update(field: keyof AddressValue, text: string) {
-    onChange({ ...value, [field]: text });
+    onChange({ ...safeValue, [field]: text });
     setShowSuggestions(true);
   }
 
   function chooseSuggestion(item: Suggestion) {
     const parsed = parseAddress(item.address as Record<string, string | undefined>, item.display_name);
     onChange({
-      ...value,
-      area: parsed.area || value.area,
-      block: parsed.block || value.block,
-      street: parsed.street || value.street,
-      building: parsed.building || value.building,
+      ...safeValue,
+      area: parsed.area || safeValue.area,
+      block: parsed.block || safeValue.block,
+      street: parsed.street || safeValue.street,
+      building: parsed.building || safeValue.building,
     });
     setSuggestions([]);
     setShowSuggestions(false);
@@ -145,10 +154,10 @@ export default function AddressFields({
         <label style={labelStyle}>Area</label>
         <input
           style={inputStyle}
-          value={value.area}
+          value={safeValue.area}
           onChange={(e) => update("area", e.target.value)}
           onFocus={() => {
-            if (value.area.trim().length >= 3) {
+            if (safeValue.area.trim().length >= 3) {
               setShowSuggestions(true);
             }
           }}
@@ -204,7 +213,7 @@ export default function AddressFields({
 
         {showSuggestions &&
           !searching &&
-          value.area.trim().length >= 3 &&
+          safeValue.area.trim().length >= 3 &&
           suggestions.length === 0 && (
             <small style={{ display: "block", marginTop: "5px" }}>
               No matching location found. You can still select the location manually on the map.
@@ -217,7 +226,7 @@ export default function AddressFields({
           <label style={labelStyle}>Block</label>
           <input
             style={inputStyle}
-            value={value.block}
+            value={safeValue.block}
             onChange={(e) => update("block", e.target.value)}
             placeholder="Block number"
             required
@@ -228,7 +237,7 @@ export default function AddressFields({
           <label style={labelStyle}>Street</label>
           <input
             style={inputStyle}
-            value={value.street}
+            value={safeValue.street}
             onChange={(e) => update("street", e.target.value)}
             placeholder="Street number/name"
             required
@@ -240,7 +249,7 @@ export default function AddressFields({
         <label style={labelStyle}>House / Building number</label>
         <input
           style={inputStyle}
-          value={value.building}
+          value={safeValue.building}
           onChange={(e) => update("building", e.target.value)}
           placeholder="House or building number"
           required
@@ -251,7 +260,7 @@ export default function AddressFields({
         <label style={labelStyle}>Special instructions</label>
         <textarea
           style={{ ...inputStyle, minHeight: "75px", resize: "vertical" }}
-          value={value.instructions}
+          value={safeValue.instructions}
           onChange={(e) => update("instructions", e.target.value)}
           placeholder="Apartment, floor, entrance, landmark or other directions (optional)"
           rows={3}
