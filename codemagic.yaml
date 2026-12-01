@@ -161,7 +161,8 @@ workflows:
             echo "Expo did not generate an iOS workspace"
             exit 1
           fi
-          SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
+          PROJECT_INFO=$(xcodebuild -list -json -workspace "$WORKSPACE")
+          SCHEME=$(printf '%s' "$PROJECT_INFO" | python3 -c 'import json,os,sys; d=json.load(sys.stdin); expected={"rider":"rabta-rider","vendor":"rabta-vendor","admin":"rabta-admin"}[os.environ["EXPO_PUBLIC_APP_ROLE"]]; schemes=d["workspace"]["schemes"]; print(expected if expected in schemes else (_ for _ in ()).throw(SystemExit("Expected app scheme "+expected+" not found; available: "+", ".join(schemes))))')
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator artifact
         script: |
@@ -209,7 +210,8 @@ workflows:
             echo "Expo did not generate an iOS workspace"
             exit 1
           fi
-          SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
+          PROJECT_INFO=$(xcodebuild -list -json -workspace "$WORKSPACE")
+          SCHEME=$(printf '%s' "$PROJECT_INFO" | python3 -c 'import json,os,sys; d=json.load(sys.stdin); expected={"rider":"rabta-rider","vendor":"rabta-vendor","admin":"rabta-admin"}[os.environ["EXPO_PUBLIC_APP_ROLE"]]; schemes=d["workspace"]["schemes"]; print(expected if expected in schemes else (_ for _ in ()).throw(SystemExit("Expected app scheme "+expected+" not found; available: "+", ".join(schemes))))')
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator artifact
         script: |
@@ -257,7 +259,8 @@ workflows:
             echo "Expo did not generate an iOS workspace"
             exit 1
           fi
-          SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
+          PROJECT_INFO=$(xcodebuild -list -json -workspace "$WORKSPACE")
+          SCHEME=$(printf '%s' "$PROJECT_INFO" | python3 -c 'import json,os,sys; d=json.load(sys.stdin); expected={"rider":"rabta-rider","vendor":"rabta-vendor","admin":"rabta-admin"}[os.environ["EXPO_PUBLIC_APP_ROLE"]]; schemes=d["workspace"]["schemes"]; print(expected if expected in schemes else (_ for _ in ()).throw(SystemExit("Expected app scheme "+expected+" not found; available: "+", ".join(schemes))))')
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator artifact
         script: |
