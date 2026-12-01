@@ -12,6 +12,7 @@ import RiderDashboard from './src/screens/RiderDashboard';
 import VendorDashboard from './src/screens/VendorDashboard';
 import AdminDashboard from './src/screens/AdminDashboard';
 import { PreferencesProvider } from './src/lib/preferences';
+import { RABTA_COLORS } from './src/lib/designTokens';
 
 const configuredRole = process.env.EXPO_PUBLIC_APP_ROLE;
 const role: AppRole = configuredRole === 'vendor' || configuredRole === 'admin' ? configuredRole : 'rider';
@@ -155,7 +156,7 @@ function AppContent() {
       <SafeAreaView style={styles.loading}>
         <StatusBar style="light" />
         <Image source={roleLogo} style={styles.loadingLogo} resizeMode="contain" />
-        <ActivityIndicator size="large" color="#173F35" />
+        <ActivityIndicator size="large" color="RABTA_COLORS.primary" />
         <Text style={styles.loadingText}>Securing your {role} workspace…</Text>
       </SafeAreaView>
     );
@@ -221,6 +222,6 @@ const styles = StyleSheet.create({
   deniedLogo: { width: 92, height: 92, marginBottom: 20 },
   deniedTitle: { color: '#202824', fontSize: 21, fontWeight: '800', textAlign: 'center' },
   deniedCopy: { color: '#66716B', fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 10 },
-  signOutButton: { backgroundColor: '#173F35', borderRadius: 12, paddingHorizontal: 28, paddingVertical: 14, marginTop: 24 },
+  signOutButton: { backgroundColor: 'RABTA_COLORS.primary', borderRadius: 12, paddingHorizontal: 28, paddingVertical: 14, marginTop: 24 },
   signOutText: { color: '#FFFFFF', fontWeight: '800' },
 });
