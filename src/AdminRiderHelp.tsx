@@ -26,6 +26,20 @@ const blank: Draft = {
   is_published: false,
 };
 
+const supportKeys = [
+  'support_whatsapp','support_email','support_message_en',
+  'support_message_ar','support_hours_en','support_hours_ar'
+] as const;
+type SupportKey = typeof supportKeys[number];
+const emptySupport: Record<SupportKey,string> = {
+  support_whatsapp: '',
+  support_email: '',
+  support_message_en: '',
+  support_message_ar: '',
+  support_hours_en: '',
+  support_hours_ar: '',
+};
+
 const categories = [
   ['onboarding', 'Onboarding'],
   ['accepting_tasks', 'Finding and accepting tasks'],
@@ -35,9 +49,10 @@ const categories = [
   ['support', 'Contact support'],
 ] as const;
 
-export default function AdminRiderHelp({ language = 'en', canManage }: {
+export default function AdminRiderHelp({ language = 'en', canManage, canManageSupportSettings = false }: {
   language?: 'en' | 'ar';
   canManage: boolean;
+  canManageSupportSettings?: boolean;
 }) {
   const ar = language === 'ar';
   const [articles, setArticles] = useState<Article[]>([]);
@@ -47,6 +62,10 @@ export default function AdminRiderHelp({ language = 'en', canManage }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [supportDraft, setSupportDraft] = useState<Record<SupportKey,string>>({ ...emptySupport });
+  const [supportLoading, setSupportLoading] = useState(false);
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportNotice, setSupportNotice] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,6 +77,29 @@ export default function AdminRiderHelp({ language = 'en', canManage }: {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!canManageSupportSettings) return;
+    let alive = true;
+    setSupportLoading(true);
+    void supabase.from('platform_settings')
+      .select('setting_key,setting_value')
+      .in('setting_key', [...supportKeys])
+      .then(({ data, error: e }) => {
+        if (!alive) return;
+        if (e) setError(e.message);
+        else {
+          const values = { ...emptySupport };
+          (data ?? []).forEach((item: any) => {
+            const key = item.setting_key as SupportKey;
+            if (supportKeys.includes(key)) values[key] = String(item.setting_value ?? '');
+          });
+          setSupportDraft(values);
+        }
+        setSupportLoading(false);
+      });
+    return () => { alive = false; };
+  }, [canManageSupportSettings]);
 
   function edit(article: Article) {
     const { id, ...rest } = article;
@@ -103,6 +145,42 @@ export default function AdminRiderHelp({ language = 'en', canManage }: {
 
   const label = (en: string, arabic: string) => ar ? arabic : en;
 
+  async function saveSupportSettings(event: FormEvent) {
+    event.preventDefault();
+    if (!canManageSupportSettings || supportBusy) return;
+    const whatsapp = supportDraft.support_whatsapp.trim();
+    const email = supportDraft.support_email.trim();
+    if (whatsapp && !/^[0-9]{7,15}$/.test(whatsapp)) {
+      setError(label('Enter WhatsApp as 7–15 digits including country code.','أدخل رقم واتساب من 7 إلى 15 رقماً مع رمز الدولة.'));
+      return;
+    }
+    if (email && !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(email)) {
+      setError(label('Enter a valid support email address.','أدخل بريداً إلكترونياً صحيحاً للدعم.'));
+      return;
+    }
+    if (supportKeys.some(key => supportDraft[key].length > 500)) {
+      setError(label('Each support setting must be 500 characters or fewer.','يجب ألا يتجاوز كل حقل دعم 500 حرف.'));
+      return;
+    }
+    setSupportBusy(true);
+    setError('');
+    setSupportNotice('');
+    try {
+      for (const key of supportKeys) {
+        const { error: e } = await supabase.rpc('rabta_admin_update_setting', {
+          p_key: key,
+          p_value: supportDraft[key].trim(),
+        });
+        if (e) throw e;
+      }
+      setSupportNotice(label('Support contacts and instructions saved.','تم حفظ بيانات الاتصال وتعليمات الدعم.'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSupportBusy(false);
+    }
+  }
+
   return (
     <section className="admin-panel admin-rider-help">
       <div className="admin-verification-heading">
@@ -138,6 +216,37 @@ export default function AdminRiderHelp({ language = 'en', canManage }: {
             </button>
           )) : <p className="admin-muted">{label('No guides have been created yet.','لم تتم إضافة أدلة بعد.')}</p>}
       </div>
+
+      {canManageSupportSettings && (
+        <form className="admin-form-grid admin-help-support-settings" onSubmit={saveSupportSettings}>
+          <h3>{label('Rider support contacts','بيانات التواصل مع دعم السائقين')}</h3>
+          <p className="admin-muted">{label('These details appear in the Help section on Rider Android, iOS and web.','تظهر هذه البيانات في قسم المساعدة بتطبيق السائق على أندرويد وiOS والويب.')}</p>
+          {supportLoading ? <p className="admin-muted">{label('Loading support settings…','جارٍ تحميل إعدادات الدعم…')}</p> : <>
+            <label>{label('WhatsApp number (country code, digits only)','رقم واتساب (رمز الدولة، أرقام فقط)')}
+              <input inputMode="numeric" value={supportDraft.support_whatsapp} onChange={e=>setSupportDraft(v=>({...v,support_whatsapp:e.target.value}))} />
+            </label>
+            <label>{label('Support email','البريد الإلكتروني للدعم')}
+              <input type="email" value={supportDraft.support_email} onChange={e=>setSupportDraft(v=>({...v,support_email:e.target.value}))} />
+            </label>
+            <label>{label('English support message','رسالة الدعم بالإنجليزية')}
+              <textarea rows={3} maxLength={500} value={supportDraft.support_message_en} onChange={e=>setSupportDraft(v=>({...v,support_message_en:e.target.value}))} />
+            </label>
+            <label>{label('Arabic support message','رسالة الدعم بالعربية')}
+              <textarea rows={3} maxLength={500} dir="rtl" value={supportDraft.support_message_ar} onChange={e=>setSupportDraft(v=>({...v,support_message_ar:e.target.value}))} />
+            </label>
+            <label>{label('Support hours (English)','ساعات الدعم (الإنجليزية)')}
+              <input maxLength={500} value={supportDraft.support_hours_en} onChange={e=>setSupportDraft(v=>({...v,support_hours_en:e.target.value}))} />
+            </label>
+            <label>{label('Support hours (Arabic)','ساعات الدعم (العربية)')}
+              <input maxLength={500} dir="rtl" value={supportDraft.support_hours_ar} onChange={e=>setSupportDraft(v=>({...v,support_hours_ar:e.target.value}))} />
+            </label>
+            {supportNotice && <p className="admin-success" role="status">{supportNotice}</p>}
+            <div className="admin-actions">
+              <M3Button type="submit" className="admin-button" disabled={supportBusy}>{supportBusy ? label('Saving…','جارٍ الحفظ…') : label('Save support settings','حفظ إعدادات الدعم')}</M3Button>
+            </div>
+          </>}
+        </form>
+      )}
 
       {(canManage || selectedId) && (
         <form className="admin-form-grid admin-help-editor" onSubmit={save}>
