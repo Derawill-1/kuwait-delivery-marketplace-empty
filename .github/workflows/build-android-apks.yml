@@ -2,23 +2,6 @@ name: Build RABTA Native Android Apps
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - rabta/native-suite-consolidated
-    paths:
-      - 'rabta-native/**'
-      - 'src/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'playwright.config.ts'
-      - 'supabase/migrations/**'
-      - 'public/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'index.html'
-      - 'vite.config.*'
-      - 'tsconfig*.json'
-      - '.github/workflows/build-android-apks.yml'
 
 permissions:
   contents: read
