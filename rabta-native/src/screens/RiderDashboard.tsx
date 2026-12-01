@@ -17,6 +17,7 @@ import {
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
 import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
+import { RABTA_COLORS } from '../lib/designTokens';
 
 type Props = {
   canAcceptTasks: boolean;
@@ -253,7 +254,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           importance: Notifications.AndroidImportance.MAX,
           sound: 'default',
           vibrationPattern: [0, 300, 150, 300],
-          lightColor: '#173F35',
+          lightColor: 'RABTA_COLORS.primary',
         });
       }
       const permission = await Notifications.getPermissionsAsync();
@@ -897,7 +898,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
       {loading ? (
         <View style={styles.loader}>
-          <ActivityIndicator size="large" color="#173F35" />
+          <ActivityIndicator size="large" color="RABTA_COLORS.primary" />
           <Text style={styles.muted}>Loading your deliveries...</Text>
         </View>
       ) : (
@@ -1053,7 +1054,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     backgroundColor: isDark ? '#0D1712' : '#F7F7F5',
   },
   header: {
-    backgroundColor: '#173F35',
+    backgroundColor: 'RABTA_COLORS.primary',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1071,7 +1072,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
   signOutText: { color: '#FFFFFF', fontWeight: '700' },
   headerNotification: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: '#78978C', alignItems: 'center', justifyContent: 'center', position: 'relative' },
   headerNotificationIcon: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
-  notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: '#F2B84B', borderWidth: 1, borderColor: '#173F35' },
+  notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: '#F2B84B', borderWidth: 1, borderColor: 'RABTA_COLORS.primary' },
   signOutAccount: { borderWidth: 1, borderColor: isDark ? '#805B5B' : '#D9BABA', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 2, marginBottom: 18, backgroundColor: isDark ? '#302020' : '#FFF9F8' },
   signOutAccountText: { color: isDark ? '#F0B5B5' : '#8B3434', fontWeight: '800', fontSize: 14 },
   accountInput: { borderWidth: 1, borderColor: isDark ? '#40564A' : '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: isDark ? '#E3ECE6' : '#26342C', backgroundColor: isDark ? '#1B2822' : '#FFFFFF' },
@@ -1086,8 +1087,8 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
   bottomTab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
   bottomTabIcon: { color: isDark ? '#AAB9AF' : '#68716B', fontSize: 18, lineHeight: 21, fontWeight: '700', marginBottom: 1 },
   bottomTabText: { color: isDark ? '#AAB9AF' : '#68716B', fontWeight: '700', fontSize: 10 },
-  bottomTabTextActive: { color: isDark ? '#8FC7A6' : '#173F35', fontWeight: '900' },
-  bottomTabIndicator: { width: 18, height: 3, borderRadius: 2, backgroundColor: '#173F35', marginTop: 5 },
+  bottomTabTextActive: { color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary', fontWeight: '900' },
+  bottomTabIndicator: { width: 18, height: 3, borderRadius: 2, backgroundColor: 'RABTA_COLORS.primary', marginTop: 5 },
   content: {
     padding: 16,
     paddingBottom: 40,
@@ -1113,7 +1114,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     fontWeight: '800',
   },
   tag: {
-    color: isDark ? '#8FC7A6' : '#173F35',
+    color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary',
     backgroundColor: isDark ? '#263B30' : '#E6F0EA',
     borderRadius: 20,
     paddingHorizontal: 10,
@@ -1148,7 +1149,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     borderBottomColor: isDark ? '#2C3D33' : '#EEF0ED',
   },
   stopNumber: {
-    color: isDark ? '#8FC7A6' : '#173F35',
+    color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary',
     fontWeight: '800',
     marginRight: 10,
   },
@@ -1191,7 +1192,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     fontWeight: '700',
   },
   status: {
-    color: isDark ? '#8FC7A6' : '#173F35',
+    color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary',
     fontWeight: '800',
     textTransform: 'capitalize',
     marginTop: 8,
@@ -1216,7 +1217,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     opacity: 0.4,
   },
   buttonText: {
-    color: isDark ? '#D5EBDD' : '#173F35',
+    color: isDark ? '#D5EBDD' : 'RABTA_COLORS.primary',
     fontSize: 14,
     fontWeight: '800',
   },
