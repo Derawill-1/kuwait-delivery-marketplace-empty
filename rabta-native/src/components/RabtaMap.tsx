@@ -8,7 +8,7 @@ type Props = { points: Point[]; selectable?: boolean; onSelect?: (lat: number, l
 export default function RabtaMap({ points, selectable = false, onSelect, height = 220 }: Props) {
   const valid = points.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng)) as (Point & {lat:number;lng:number})[];
   const html = useMemo(() => {
-    const initial = valid.length ? [valid[0].lat, valid[0].lng] : [6.3249, 8.1137];
+    const initial = valid.length ? [valid[0].lat, valid[0].lng] : [29.3759, 47.9774];
     const markers = JSON.stringify(valid.map(p => ({lat:p.lat,lng:p.lng,label:p.label,color:p.color || '#16834a'})));
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0;background:#eef3ef}.leaflet-control-attribution{font-size:9px}</style></head><body><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
 const map=L.map('map',{zoomControl:true}).setView(${JSON.stringify(initial)},13);
