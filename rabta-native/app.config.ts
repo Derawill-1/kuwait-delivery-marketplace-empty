@@ -16,7 +16,7 @@ const apps = {
     icon: './assets/rabta-vendor-512.png',
   },
   admin: {
-    name: 'RABTA Admin',
+    name: 'RABTA Super Admin',
     slug: 'rabta-admin',
     package: 'com.rabta.admin',
     icon: './assets/rabta-admin-512.png',
@@ -33,6 +33,11 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   icon: app.icon,
+  ios: {
+    bundleIdentifier: app.package,
+    supportsTablet: true,
+    buildNumber: '1',
+  },
   android: {
     package: app.package,
     versionCode: 3,
@@ -44,6 +49,11 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-notifications',
+    ['expo-image-picker', {
+      photosPermission: 'RABTA uses your photos to upload rider identity documents and profile photos.',
+      cameraPermission: 'RABTA uses your camera to capture rider identity documents and profile photos.',
+      microphonePermission: false,
+    }],
     ['expo-splash-screen', {
       backgroundColor: '#071F1A',
     }],
