@@ -123,3 +123,137 @@ workflows:
           ./gradlew --no-daemon assembleDebug
     artifacts:
       - rabta-native/android/app/build/outputs/apk/debug/*.apk
+
+  # iOS Simulator builds validate the native iOS projects without Apple signing.
+  # These artifacts run in the iOS Simulator; physical-device/TestFlight builds
+  # require Apple Developer signing credentials and a separate release workflow.
+
+  rabta-rider-ios-simulator:
+    name: RABTA Rider iOS Simulator
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      xcode: latest
+      vars:
+        EXPO_PUBLIC_APP_ROLE: rider
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm install
+      - name: Generate iOS project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform ios --no-install
+      - name: Build unsigned iOS Simulator app
+        script: |
+          cd rabta-native
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          if [ -z "$WORKSPACE" ]; then
+            echo "Expo did not generate an iOS workspace"
+            exit 1
+          fi
+          SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator artifact
+        script: |
+          cd rabta-native
+          APP_PATH=$(find build/ios/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "iOS Simulator app artifact was not produced"
+            exit 1
+          fi
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-rider-ios-simulator.zip"
+    artifacts:
+      - rabta-native/build/artifacts/*.zip
+
+  rabta-vendor-ios-simulator:
+    name: RABTA Vendor iOS Simulator
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      xcode: latest
+      vars:
+        EXPO_PUBLIC_APP_ROLE: vendor
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm install
+      - name: Generate iOS project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform ios --no-install
+      - name: Build unsigned iOS Simulator app
+        script: |
+          cd rabta-native
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          if [ -z "$WORKSPACE" ]; then
+            echo "Expo did not generate an iOS workspace"
+            exit 1
+          fi
+          SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator artifact
+        script: |
+          cd rabta-native
+          APP_PATH=$(find build/ios/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "iOS Simulator app artifact was not produced"
+            exit 1
+          fi
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-vendor-ios-simulator.zip"
+    artifacts:
+      - rabta-native/build/artifacts/*.zip
+
+  rabta-admin-ios-simulator:
+    name: RABTA Super Admin iOS Simulator
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      xcode: latest
+      vars:
+        EXPO_PUBLIC_APP_ROLE: admin
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm install
+      - name: Generate iOS project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform ios --no-install
+      - name: Build unsigned iOS Simulator app
+        script: |
+          cd rabta-native
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          if [ -z "$WORKSPACE" ]; then
+            echo "Expo did not generate an iOS workspace"
+            exit 1
+          fi
+          SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator artifact
+        script: |
+          cd rabta-native
+          APP_PATH=$(find build/ios/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "iOS Simulator app artifact was not produced"
+            exit 1
+          fi
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-admin-ios-simulator.zip"
+    artifacts:
+      - rabta-native/build/artifacts/*.zip
+
