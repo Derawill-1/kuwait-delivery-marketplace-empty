@@ -28,18 +28,6 @@ const roleTagline = role === 'admin'
     ? 'Your business, moving forward.'
     : 'Every delivery, connected.';
 
-const TEST_RIDER_DOCUMENTS = [
-  '2ff10182-8415-4a65-a8e6-e88dace76fe7/civil_id_back_path-1795532097894.jpg',
-  '2ff10182-8415-4a65-a8e6-e88dace76fe7/civil_id_front_path-1795532059207.jpg',
-  '2ff10182-8415-4a65-a8e6-e88dace76fe7/civil_id_front_path-1795532082758.jpg',
-  '2ff10182-8415-4a65-a8e6-e88dace76fe7/profile_photo_path-1795532054174.jpg',
-  '2ff10182-8415-4a65-a8e6-e88dace76fe7/profile_photo_path-1795532063739.jpg',
-  '2ff10182-8415-4a65-a8e6-e88dace76fe7/profile_photo_path-1795532074121.jpg',
-  '397c630b-84bc-4b51-8fc1-cab51dc929bb/civil_id_back_path-1794959194641.jpg',
-  '397c630b-84bc-4b51-8fc1-cab51dc929bb/civil_id_front_path-1794959187863.png',
-  '397c630b-84bc-4b51-8fc1-cab51dc929bb/profile_photo_path-1794959183687.png',
-];
-
 function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
   const introOpacity = useRef(new Animated.Value(0)).current;
   const introY = useRef(new Animated.Value(22)).current;
@@ -109,12 +97,10 @@ function AppContent() {
   const [sessionReady, setSessionReady] = useState(false);
   const [checking, setChecking] = useState(false);
   const [authorization, setAuthorization] = useState<AuthorizationResult | null>(null);
-  const [documentCleanupWarning, setDocumentCleanupWarning] = useState('');
 
   const resolveSession = useCallback(async (next: Session | null) => {
     setSession(next);
     setAuthorization(null);
-    setDocumentCleanupWarning('');
     if (!next) {
       setChecking(false);
       setSessionReady(true);
@@ -125,12 +111,6 @@ function AppContent() {
     setSessionReady(true);
     try {
       const result = await authorizeAccount(role);
-      if (result.allowed && role === 'admin' && result.permissions?.includes('*')) {
-        const { error } = await supabase.storage
-          .from('rider-private-documents')
-          .remove(TEST_RIDER_DOCUMENTS);
-        if (error) setDocumentCleanupWarning('The account reset is complete, but test document cleanup needs a retry: ' + error.message);
-      }
       setAuthorization(result);
     } catch (error) {
       setAuthorization({ allowed: false, message: error instanceof Error ? error.message : 'Unable to verify this account.' });
@@ -143,7 +123,6 @@ function AppContent() {
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
-      if (error) setDocumentCleanupWarning(error.message);
       void resolveSession(data.session);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
@@ -203,9 +182,6 @@ function AppContent() {
   return (
     <View style={styles.app}>
       <StatusBar style="light" />
-      {!!documentCleanupWarning && role === 'admin' ? (
-        <Text style={styles.cleanupWarning}>{documentCleanupWarning}</Text>
-      ) : null}
       {role === 'admin' ? (
         <AdminDashboard permissions={authorization.permissions ?? []} onSignOut={signOut} />
       ) : role === 'vendor' ? (
@@ -247,5 +223,4 @@ const styles = StyleSheet.create({
   deniedCopy: { color: '#66716B', fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 10 },
   signOutButton: { backgroundColor: '#173F35', borderRadius: 12, paddingHorizontal: 28, paddingVertical: 14, marginTop: 24 },
   signOutText: { color: '#FFFFFF', fontWeight: '800' },
-  cleanupWarning: { color: '#805600', backgroundColor: '#FFF4D9', padding: 9, textAlign: 'center', fontSize: 11 },
 });
