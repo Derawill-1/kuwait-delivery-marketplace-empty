@@ -60,8 +60,8 @@ export function AccountPreferences() {
       <Text style={[styles.heading, isDark && styles.textDark]}>{t('Preferences', 'التفضيلات')}</Text>
       <Text style={[styles.label, isDark && styles.mutedDark]}>{t('Appearance', 'المظهر')}</Text>
       <View style={styles.options}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: theme === 'light' }} onPress={() => setTheme('light')} style={[styles.option, theme === 'light' && styles.selected]}><Text style={[styles.optionText, theme === 'light' && styles.selectedText]}>{t('Light', 'فاتح')}</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: theme === 'dark' }} onPress={() => setTheme('dark')} style={[styles.option, theme === 'dark' && styles.selected]}><Text style={[styles.optionText, theme === 'dark' && styles.selectedText]}>{t('Dark', 'داكن')}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: theme === 'light' }} onPress={() => setTheme('light')} style={[styles.option, isDark && styles.optionDark, theme === 'light' && styles.selected]}><Text style={[styles.optionText, isDark && styles.optionTextDark, theme === 'light' && styles.selectedText]}>{t('Light', 'فاتح')}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: theme === 'dark' }} onPress={() => setTheme('dark')} style={[styles.option, isDark && styles.optionDark, theme === 'dark' && styles.selected]}><Text style={[styles.optionText, isDark && styles.optionTextDark, theme === 'dark' && styles.selectedText]}>{t('Dark', 'داكن')}</Text></Pressable>
       </View>
       <Text style={[styles.label, isDark && styles.mutedDark]}>{t('Language', 'اللغة')}</Text>
       <View style={styles.options}>
@@ -82,6 +82,8 @@ const styles = StyleSheet.create({
   mutedDark: { color: '#B7C5BC' },
   options: { flexDirection: 'row', gap: 8 },
   option: { flex: 1, borderRadius: 9, borderWidth: 1, borderColor: '#D5DED7', paddingVertical: 11, alignItems: 'center', backgroundColor: '#F7F9F7' },
+  optionDark: { backgroundColor: '#263B30', borderColor: '#40564A' },
+  optionTextDark: { color: '#D6E2DA' },
   selected: { backgroundColor: '#173F35', borderColor: '#173F35' },
   optionText: { color: '#34423A', fontSize: 13, fontWeight: '800' },
   selectedText: { color: '#FFFFFF' },
