@@ -163,7 +163,7 @@ Before coding, produce a concise report covering:
 6. Codemagic workflows: Android vs iOS, role targets, signing requirements and secrets groups.
 7. Supabase schema/RPC/storage/RLS map, with particular attention to rider compliance, vendor verification, order creation, task acceptance/history, payouts and support settings.
 8. Existing tests and what they actually cover.
-9. Architecture mismatches and a recommended safe migration sequence toward Rider native + Vendor web/native + Admin web-only.
+9. Architecture mismatches and a recommended safe migration sequence for Rider native + Vendor web/native + departmental Admin web + Owner/Super Admin native.
 
 Do not make code or database changes during this first audit unless explicitly asked.
 
@@ -178,4 +178,4 @@ Do not make code or database changes during this first audit unless explicitly a
 
 ## 9. Suggested first message to Claude
 
-“Read `CLAUDE.md` and this handover document completely. Connect to the repository and inspect branch `rabta/native-suite-consolidated`. Do not code yet. First audit the actual source and report the architecture, current build status, Supabase workflows, missing iOS workflows, Vendor web/native parity, legacy Admin native code, and the safest next step. Our target architecture is Rider native Android/iOS, Vendor web plus native Android/iOS, departmental Admin staff web-only, and a separate owner-only Super Admin native Android/iOS companion app. Codemagic is for native builds; do not trigger GitHub Actions. Treat source code and migrations as authoritative where this handover may be outdated.”
+“Read `CLAUDE.md` and this handover document completely. Connect to the repository and inspect branch `rabta/native-suite-consolidated`. Do not code yet. First audit the actual source and report the architecture, current build status, Supabase workflows, configured-but-unvalidated iOS Simulator workflows, Vendor web/native parity, Owner/Super Admin mobile scope and owner-only authorization, and the safest next step. Our target architecture is Rider native Android/iOS, Vendor web plus native Android/iOS, departmental Admin staff web-only, and a separate owner-only Super Admin native Android/iOS companion app. Codemagic is for native builds; do not trigger GitHub Actions. Treat source code and migrations as authoritative where this handover may be outdated.”
