@@ -75,25 +75,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
     return () => clearTimeout(timer);
   }, [notice]);
 
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'active' || !pendingContactCheck) return;
-      const pending = pendingContactCheck;
-      setPendingContactCheck(null);
-      const userId = String(pending.record.user_id ?? '');
-      const isRider = pending.record._record_type === 'rider_verification';
-      Alert.alert(pending.kind === 'whatsapp' ? 'WhatsApp check' : 'Local call check',
-        'Did you complete and pass this contact check? Confirm only after speaking with the rider or vendor.',
-        [{text:'Not completed / failed',style:'cancel'}, {text:'Yes, passed',onPress:()=>void (async()=>{
-          const note=vendorReviewNotes[userId]||null;
-          const result=isRider
-            ? await supabase.rpc('rabta_admin_update_rider_contact_check',{p_user_id:userId,p_whatsapp_checked:pending.kind==='whatsapp'||Boolean(pending.record.whatsapp_contact_checked),p_call_checked:pending.kind==='call'||Boolean(pending.record.local_call_checked),p_note:note})
-            : await supabase.rpc('rabta_admin_update_vendor_contact_check',{p_user_id:userId,p_whatsapp_checked:pending.kind==='whatsapp'||Boolean(pending.record.whatsapp_contact_checked),p_call_checked:pending.kind==='call'||Boolean(pending.record.local_call_checked),p_status:'pending',p_note:note});
-          if(result.error)setError(result.error.message);else{setNotice((pending.kind==='whatsapp'?'WhatsApp':'Local call')+' check passed and acknowledged.');void load();}
-        })()}]);
-    });
-    return () => subscription.remove();
-  }, [pendingContactCheck, vendorReviewNotes]);
+
   const isOwner = permissions.includes('*');
   const can = (permission: string) => isOwner || permissions.includes(permission);
 
@@ -218,6 +200,26 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   }, [section, permissions, isOwner]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state !== 'active' || !pendingContactCheck) return;
+      const pending = pendingContactCheck;
+      setPendingContactCheck(null);
+      const userId = String(pending.record.user_id ?? '');
+      const isRider = pending.record._record_type === 'rider_verification';
+      Alert.alert(pending.kind === 'whatsapp' ? 'WhatsApp check' : 'Local call check',
+        'Did you complete and pass this contact check? Confirm only after speaking with the rider or vendor.',
+        [{text:'Not completed / failed',style:'cancel'}, {text:'Yes, passed',onPress:()=>void (async()=>{
+          const note=vendorReviewNotes[userId]||null;
+          const result=isRider
+            ? await supabase.rpc('rabta_admin_update_rider_contact_check',{p_user_id:userId,p_whatsapp_checked:pending.kind==='whatsapp'||Boolean(pending.record.whatsapp_contact_checked),p_call_checked:pending.kind==='call'||Boolean(pending.record.local_call_checked),p_note:note})
+            : await supabase.rpc('rabta_admin_update_vendor_contact_check',{p_user_id:userId,p_whatsapp_checked:pending.kind==='whatsapp'||Boolean(pending.record.whatsapp_contact_checked),p_call_checked:pending.kind==='call'||Boolean(pending.record.local_call_checked),p_status:'pending',p_note:note});
+          if(result.error)setError(result.error.message);else{setNotice((pending.kind==='whatsapp'?'WhatsApp':'Local call')+' check passed and acknowledged.');void load();}
+        })()}]);
+    });
+    return () => subscription.remove();
+  }, [pendingContactCheck, vendorReviewNotes]);
 
   const tabs: [Section, string][] = [['overview','Overview'],['operations','Operations'],['support','Customer care'],['finance','Finance'],['people','Riders & vendors'],['compliance','Compliance'],['automation','Automation'],['settings','Settings'],['staff','Staff & permissions'],['audit','Audit history']].filter(([id])=>id==='overview'?can('dashboard.view'):id==='operations'?can('orders.view')||can('tasks.manage'):id==='support'?can('support.view')||can('disputes.view'):id==='finance'?can('finance.view')||can('vendor_payments.view')||can('wallets.view')||can('payouts.view')||can('payment_accounts.view'):id==='people'?can('riders.view')||can('vendors.view'):id==='compliance'?can('incidents.view')||can('disputes.view')||can('riders.verify')||can('vendors.view'):id==='automation'?can('dashboard.view'):id==='settings'?can('settings.view')||can('settings.manage')||can('pricing.view')||can('pricing.manage'):id==='staff'?can('staff.view'):can('audit.view')) as [Section,string][];
   if (isOwner) tabs.push(['reset', 'Test reset']);
