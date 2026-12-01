@@ -20,6 +20,22 @@ workflows:
         script: |
           cd rabta-native
           npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
       - name: Generate Android project
         script: |
           cd rabta-native
@@ -60,6 +76,22 @@ workflows:
         script: |
           cd rabta-native
           npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
       - name: Generate Android project
         script: |
           cd rabta-native
@@ -100,6 +132,22 @@ workflows:
         script: |
           cd rabta-native
           npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
       - name: Generate Android project
         script: |
           cd rabta-native
@@ -145,6 +193,22 @@ workflows:
         script: |
           cd rabta-native
           npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
       - name: Generate iOS project
         script: |
           cd rabta-native
@@ -198,6 +262,22 @@ workflows:
         script: |
           cd rabta-native
           npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
       - name: Generate iOS project
         script: |
           cd rabta-native
@@ -251,6 +331,22 @@ workflows:
         script: |
           cd rabta-native
           npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
       - name: Generate iOS project
         script: |
           cd rabta-native
