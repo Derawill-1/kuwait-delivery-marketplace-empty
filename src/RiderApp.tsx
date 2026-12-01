@@ -1177,7 +1177,7 @@ void currentTaskCard;
             </>
           </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} language={language} onLanguageChange={setLanguage} />))}
 
-          {page === "support" && <RiderHelpScreen onInfo={(k: any) => setPortalInfo(k)} />}
+          {page === "support" && <RiderHelpScreen onInfo={(k: any) => setPortalInfo(k)} language={language} />}
         </section>
       </div>
       <footer className="rider-footer">RABTA · Rider Portal · Kuwait</footer>
