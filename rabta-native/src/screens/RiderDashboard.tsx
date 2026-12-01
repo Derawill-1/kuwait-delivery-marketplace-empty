@@ -850,7 +850,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       <View style={styles.header}>
         <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>setTab('alerts')} style={styles.headerNotification}>
-          <Text style={styles.headerNotificationIcon}>♧</Text>
+          <Text style={styles.headerNotificationIcon}>🔔</Text>
           {notifications.some(n=>!n.read_at)?<View style={styles.notificationDot}/>:null}
         </Pressable>
       </View>
