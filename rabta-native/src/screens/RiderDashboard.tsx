@@ -111,7 +111,7 @@ function Button({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={[styles.button, disabled && styles.disabled]}
+      style={({ pressed }) => [styles.button, pressed && !disabled && styles.buttonPressed, disabled && styles.disabled]}
     >
       <Text style={styles.buttonText}>{label}</Text>
     </Pressable>
@@ -365,12 +365,19 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     setAccountBusy(true); setError(''); setNotice('');
     try {
       const method=payout.payout_method??payout.method??'WAMD';
+      const holder=String(payout.payout_holder??payout.account_holder_name??'').trim();
+      const account=String(payout.payout_account??payout.wamd_number??'').trim();
+      const bank=String(payout.payout_bank??payout.bank_name??'').trim();
+      const iban=String(payout.payout_iban??payout.iban??'').trim();
+      if(!holder || (method==='WAMD' && !account) || (method==='IBAN' && (!bank || !iban))) {
+        throw new Error(method==='WAMD' ? 'Enter the account holder name and WAMD number before saving.' : 'Enter the account holder name, bank name and IBAN before saving.');
+      }
       const {error}=await supabase.rpc('rider_save_payout_destination',{
         p_method:method,
-        p_account_holder_name:String(payout.payout_holder??payout.account_holder_name??'').trim(),
-        p_wamd_number:method==='WAMD'?String(payout.payout_account??payout.wamd_number??'').trim():null,
-        p_bank_name:method==='IBAN'?String(payout.payout_bank??payout.bank_name??'').trim():null,
-        p_iban:method==='IBAN'?String(payout.payout_iban??payout.iban??'').trim():null,
+        p_account_holder_name:holder,
+        p_wamd_number:method==='WAMD'?account:null,
+        p_bank_name:method==='IBAN'?bank:null,
+        p_iban:method==='IBAN'?iban:null,
       });
       if(error)throw error;
       setNotice('Payout account details saved. Changes remain subject to verification.');
@@ -1179,6 +1186,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     alignItems: 'center',
     marginTop: 16,
   },
+  buttonPressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
   disabled: {
     opacity: 0.4,
   },
