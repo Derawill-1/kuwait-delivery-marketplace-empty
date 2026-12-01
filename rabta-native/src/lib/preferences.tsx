@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   panelDark: { backgroundColor: '#1B2822', borderColor: '#34483D' },
   iconControl: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F0F4F1' },
   iconControlDark: { backgroundColor: '#263B30' },
-  iconGlyph: { fontSize: 21, fontWeight: '800', color: 'RABTA_COLORS.primary' },
+  iconGlyph: { fontSize: 21, fontWeight: '800', color: RABTA_COLORS.primary },
   iconGlyphDark: { color: '#D6E2DA' },
-  languageGlyph: { fontSize: 15, fontWeight: '900', color: 'RABTA_COLORS.primary' },
+  languageGlyph: { fontSize: 15, fontWeight: '900', color: RABTA_COLORS.primary },
 });
