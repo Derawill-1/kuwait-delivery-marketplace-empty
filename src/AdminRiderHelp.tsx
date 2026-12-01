@@ -80,7 +80,7 @@ export default function AdminRiderHelp({ language = 'en', canManage }: {
     setBusy(true);
     setError('');
     setNotice('');
-    const { error: e } = await supabase.rpc('rabta_admin_upsert_rider_help_article', {
+    const { data: savedId, error: e } = await supabase.rpc('rabta_admin_upsert_rider_help_article', {
       p_id: selectedId,
       p_slug: draft.slug.trim(),
       p_category: draft.category,
@@ -96,6 +96,7 @@ export default function AdminRiderHelp({ language = 'en', canManage }: {
       setError(e.message);
       return;
     }
+    if (savedId) setSelectedId(String(savedId));
     setNotice(ar ? 'تم حفظ دليل السائق.' : 'Rider guide saved successfully.');
     await load();
   }
