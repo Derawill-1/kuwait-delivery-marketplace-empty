@@ -894,6 +894,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <Text style={styles.muted}>Your Civil ID images are stored in a private bucket. Only you and authorized compliance reviewers can access them.</Text>
               <Button label={accountBusy?'Please wait…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
               <Button label="Submit identity for verification" disabled={accountBusy || !String(profile.civil_id_number??'').trim() || !profile.civil_id_front_path || !profile.civil_id_back_path || profile.verification_status==='approved'} onPress={()=>void (async()=>{setAccountBusy(true);setError('');try{const {error:e}=await supabase.rpc('rider_submit_verification');if(e)throw e;setNotice('Civil ID submitted for RABTA review.');await loadAccount();}catch(e){setError(errorMessage(e));}finally{setAccountBusy(false);}})()}/>
+              <AccountPreferences />
               <View style={[styles.stopCard,{direction:isRTL?'rtl':'ltr'}]}>
                 <Text style={styles.stopTitle}>{t('Help & Support','المساعدة والدعم')}</Text>
                 <Text style={styles.muted}>{t('Get help with your rider account, deliveries, payments or app issues.','احصل على المساعدة بشأن حساب السائق أو التوصيلات أو المدفوعات أو مشكلات التطبيق.')}</Text>
@@ -919,8 +920,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 {!supportSettings.support_whatsapp && !supportSettings.support_email && <Text style={styles.muted}>{t('RABTA support contact details will appear here when configured by an authorized administrator.','ستظهر بيانات الاتصال بدعم RABTA هنا بعد إعدادها من قبل مسؤول مخوّل.')}</Text>}
               </View>
               <Button label="Notifications" onPress={() => setTab('alerts')} />
-              <AccountPreferences />
-
               {onSignOut ? <Button label="Sign out" onPress={onSignOut} /> : null}
             </View>
           )}
