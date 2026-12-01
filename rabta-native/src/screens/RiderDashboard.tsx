@@ -153,10 +153,19 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   useEffect(() => {
     if (tab !== 'help') return;
     let alive = true;
-    void supabase.rpc('rider_list_help_articles').then(({ data, error: helpError }) => {
+    void Promise.all([
+      supabase.rpc('rider_list_help_articles'),
+      supabase.from('platform_settings').select('setting_key,setting_value').in('setting_key',[
+        'support_whatsapp','support_email','support_message_en','support_message_ar','support_hours_en','support_hours_ar'
+      ]),
+    ]).then(([helpResult,supportResult]) => {
       if (!alive) return;
-      if (helpError) setError(helpError.message);
-      else setHelpArticles((data ?? []) as Record<string, any>[]);
+      if (helpResult.error) setError(helpResult.error.message);
+      else setHelpArticles((helpResult.data ?? []) as Record<string, any>[]);
+      if (supportResult.error) setError(supportResult.error.message);
+      else setSupportSettings(Object.fromEntries((supportResult.data ?? []).map((item:any)=>[
+        item.setting_key,String(item.setting_value ?? '')
+      ])));
     });
     return () => { alive = false; };
   }, [tab]);
