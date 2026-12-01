@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, Text, View,
+  AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,59 +30,110 @@ const roleTagline = role === 'admin'
     : 'Every delivery, connected.';
 
 function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
-  const introOpacity = useRef(new Animated.Value(0)).current;
-  const introY = useRef(new Animated.Value(22)).current;
+  const progress = useRef(new Animated.Value(0)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.72)).current;
-  const ringScale = useRef(new Animated.Value(0.45)).current;
-  const ringOpacity = useRef(new Animated.Value(0)).current;
-  const sweep = useRef(new Animated.Value(-1)).current;
-  const glow = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.82)).current;
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
-    const animation = Animated.sequence([
-      Animated.parallel([
-        Animated.timing(ringOpacity, { toValue: 0.72, duration: 500, useNativeDriver: true }),
-        Animated.spring(ringScale, { toValue: 1.18, speed: 5, bounciness: 4, useNativeDriver: true }),
-        Animated.timing(sweep, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-        Animated.sequence([
-          Animated.timing(introOpacity, { toValue: 1, duration: 450, useNativeDriver: true }),
-          Animated.delay(350),
-          Animated.timing(introOpacity, { toValue: 0, duration: 300, useNativeDriver: true }),
+    let mounted = true;
+    let animation: Animated.CompositeAnimation | undefined;
+    let finishTimer: ReturnType<typeof setTimeout> | undefined;
+
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (!mounted) return;
+      setReduceMotion(enabled);
+      if (enabled) {
+        logoOpacity.setValue(1);
+        logoScale.setValue(1);
+        finishTimer = setTimeout(() => { if (mounted) onFinished(); }, 650);
+        return;
+      }
+
+      animation = Animated.sequence([
+        Animated.timing(progress, {
+          toValue: 1,
+          duration: 1900,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.parallel([
+          Animated.spring(logoScale, { toValue: 1, speed: 7, bounciness: 4, useNativeDriver: true }),
+          Animated.timing(logoOpacity, { toValue: 1, duration: 480, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
         ]),
-        Animated.sequence([
-          Animated.delay(650),
-          Animated.timing(introY, { toValue: -12, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        ]),
-      ]),
-      Animated.parallel([
-        Animated.spring(logoScale, { toValue: 1, speed: 7, bounciness: 5, useNativeDriver: true }),
-        Animated.timing(logoOpacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]),
-      Animated.delay(1050),
-      Animated.timing(logoOpacity, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-    ]);
-    animation.start(({ finished }) => { if (finished) onFinished(); });
-    return () => animation.stop();
-  }, [glow, introOpacity, introY, logoOpacity, logoScale, onFinished, ringOpacity, ringScale, sweep]);
+        Animated.delay(850),
+        Animated.timing(logoOpacity, { toValue: 0, duration: 220, useNativeDriver: true }),
+      ]);
+      animation.start(({ finished }) => { if (finished && mounted) onFinished(); });
+    }).catch(() => {
+      if (!mounted) return;
+      logoOpacity.setValue(1);
+      logoScale.setValue(1);
+      finishTimer = setTimeout(() => { if (mounted) onFinished(); }, 650);
+    });
+
+    return () => {
+      mounted = false;
+      animation?.stop();
+      if (finishTimer) clearTimeout(finishTimer);
+    };
+  }, [logoOpacity, logoScale, onFinished, progress]);
+
+  const routeWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  const riderX = progress.interpolate({ inputRange: [0, 1], outputRange: [-104, 104] });
+  const vendorLeft = progress.interpolate({ inputRange: [0, 1], outputRange: [-150, 0] });
+  const vendorRight = progress.interpolate({ inputRange: [0, 1], outputRange: [150, 0] });
+  const adminRotate = progress.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] });
+  const adminScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });
 
   return (
     <View style={styles.splash}>
       <StatusBar hidden />
-      <View pointerEvents="none" style={styles.splashOrbitOuter} />
-      <Animated.View pointerEvents="none" style={[styles.splashOrbit, { opacity: ringOpacity, transform: [{ scale: ringScale }] }]} />
-      <Animated.View pointerEvents="none" style={[styles.splashSweep, { transform: [{ translateX: sweep.interpolate({ inputRange: [-1, 1], outputRange: [-260, 260] }) }, { rotate: '-24deg' }] }]} />
-      <Animated.View style={[styles.splashIntro, { opacity: introOpacity, transform: [{ translateY: introY }] }]}>
+      <View pointerEvents="none" style={styles.splashBackdropRing} />
+      <View style={styles.splashIntro}>
         <Text style={styles.splashEyebrow}>A BETTER WAY TO MOVE</Text>
         <Text style={styles.splashWordmark}>RABTA</Text>
         <View style={styles.splashAccentLine} />
-        <Text style={styles.splashPromise}>CONNECTED BY PURPOSE.</Text>
-      </Animated.View>
+        <Text style={styles.splashPromise}>{role === 'rider' ? 'EVERY DELIVERY, CONNECTED.' : role === 'vendor' ? 'YOUR BUSINESS, IN MOTION.' : 'CONTROL. CLARITY. CONFIDENCE.'}</Text>
+      </View>
+
+      {!reduceMotion && role === 'rider' && (
+        <View style={styles.riderMotion} accessibilityLabel="A route connecting pickup and delivery">
+          <View style={styles.routeTrack} />
+          <Animated.View style={[styles.routeProgress, { width: routeWidth }]} />
+          <View style={[styles.routeNode, styles.routeNodeStart]} />
+          <View style={[styles.routeNode, styles.routeNodeEnd]} />
+          <Animated.View style={[styles.routeCourier, { transform: [{ translateX: riderX }] }]}>
+            <View style={styles.routeCourierCore} />
+          </Animated.View>
+        </View>
+      )}
+
+      {!reduceMotion && role === 'vendor' && (
+        <View style={styles.vendorMotion} accessibilityLabel="Order cards moving into a dispatch stack">
+          <Animated.View style={[styles.dispatchCard, styles.dispatchCardBack, { transform: [{ translateX: vendorLeft }, { rotate: '-9deg' }] }]}>
+            <View style={styles.dispatchCardLine} /><View style={styles.dispatchCardLineShort} />
+          </Animated.View>
+          <Animated.View style={[styles.dispatchCard, styles.dispatchCardFront, { transform: [{ translateX: vendorRight }, { rotate: '7deg' }] }]}>
+            <View style={styles.dispatchPackage}><View style={styles.dispatchPackageSeam} /></View>
+            <View style={styles.dispatchCardLine} /><View style={styles.dispatchCardLineShort} />
+          </Animated.View>
+        </View>
+      )}
+
+      {!reduceMotion && role === 'admin' && (
+        <View style={styles.adminMotion} accessibilityLabel="Geometric forms aligning into a control mark">
+          <Animated.View style={[styles.adminShapeSquare, { transform: [{ rotate: adminRotate }, { scale: adminScale }] }]} />
+          <Animated.View style={[styles.adminShapeCircle, { transform: [{ scale: adminScale }] }]} />
+          <Animated.View style={[styles.adminShapeDiamond, { transform: [{ rotate: adminRotate }, { scale: adminScale }] }]} />
+        </View>
+      )}
+
       <Animated.View style={[styles.splashFinal, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-        <Animated.View style={[styles.splashLogoGlow, { opacity: glow }]} />
+        <View style={styles.splashLogoGlow} />
         <Image source={roleLogo} resizeMode="contain" style={styles.splashLogo} />
       </Animated.View>
+
       <View style={styles.splashFooter}>
         <View style={styles.splashFooterDot} />
         <Text style={styles.splashFooterText}>YOUR BUSINESS. YOUR RIDER. CONNECTED.</Text>
@@ -201,19 +252,35 @@ export default function App() {
 const styles = StyleSheet.create({
   app: { flex: 1, backgroundColor: '#F4F6F3' },
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#071F1A', overflow: 'hidden' },
-  splashOrbitOuter: { position: 'absolute', width: 310, height: 310, borderRadius: 155, borderWidth: 1, borderColor: 'rgba(104,190,151,0.12)' },
-  splashOrbit: { position: 'absolute', width: 245, height: 245, borderRadius: 123, borderWidth: 1, borderColor: 'rgba(125,220,177,0.42)' },
-  splashSweep: { position: 'absolute', width: 110, height: 520, backgroundColor: 'rgba(87,205,158,0.12)' },
-  splashIntro: { alignItems: 'center', justifyContent: 'center' },
+  splashBackdropRing: { position: 'absolute', width: 330, height: 330, borderRadius: 165, borderWidth: 1, borderColor: 'rgba(95,211,200,0.10)' },
+  splashIntro: { alignItems: 'center', justifyContent: 'center', marginBottom: 52 },
   splashEyebrow: { color: '#9CCDB5', fontSize: 10, fontWeight: '800', letterSpacing: 4, marginBottom: 17 },
   splashWordmark: { color: '#F4F8F4', fontSize: 54, fontWeight: '900', letterSpacing: 9, marginLeft: 9 },
-  splashAccentLine: { width: 54, height: 3, borderRadius: 3, backgroundColor: '#D9A441', marginTop: 19, marginBottom: 17 },
-  splashPromise: { color: '#C4D8CC', fontSize: 10, fontWeight: '700', letterSpacing: 3 },
+  splashAccentLine: { width: 54, height: 3, borderRadius: 3, backgroundColor: '#F5A524', marginTop: 19, marginBottom: 17 },
+  splashPromise: { color: '#C4D8CC', fontSize: 9, fontWeight: '700', letterSpacing: 2.2, textAlign: 'center' },
+  riderMotion: { position: 'absolute', top: '61%', width: 220, height: 34, justifyContent: 'center' },
+  routeTrack: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: 'rgba(95,211,200,0.22)' },
+  routeProgress: { position: 'absolute', left: 0, height: 2, backgroundColor: '#5FD3C8' },
+  routeNode: { position: 'absolute', width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: '#F5A524', backgroundColor: '#071F1A' },
+  routeNodeStart: { left: 0 }, routeNodeEnd: { right: 0 },
+  routeCourier: { position: 'absolute', left: '50%', width: 18, height: 18, marginLeft: -9, borderRadius: 9, backgroundColor: '#5FD3C8', alignItems: 'center', justifyContent: 'center' },
+  routeCourierCore: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#071F1A' },
+  vendorMotion: { position: 'absolute', top: '57%', width: 190, height: 112, alignItems: 'center', justifyContent: 'center' },
+  dispatchCard: { position: 'absolute', width: 112, height: 82, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(95,211,200,0.48)', backgroundColor: '#103C34', padding: 13 },
+  dispatchCardBack: { top: 0, left: 5 }, dispatchCardFront: { top: 18, right: 5, backgroundColor: '#155047' },
+  dispatchCardLine: { height: 4, width: 53, borderRadius: 2, backgroundColor: '#9CCDB5', marginTop: 8 },
+  dispatchCardLineShort: { height: 4, width: 34, borderRadius: 2, backgroundColor: 'rgba(245,165,36,0.85)', marginTop: 6 },
+  dispatchPackage: { width: 22, height: 22, borderWidth: 1.5, borderColor: '#F5A524', borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
+  dispatchPackageSeam: { height: 18, width: 1, backgroundColor: '#F5A524' },
+  adminMotion: { position: 'absolute', top: '57%', width: 130, height: 130, alignItems: 'center', justifyContent: 'center' },
+  adminShapeSquare: { position: 'absolute', width: 92, height: 92, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(95,211,200,0.7)' },
+  adminShapeCircle: { position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: '#F5A524' },
+  adminShapeDiamond: { position: 'absolute', width: 36, height: 36, borderWidth: 2, borderColor: '#9CCDB5', backgroundColor: 'rgba(95,211,200,0.12)' },
   splashFinal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   splashLogoGlow: { position: 'absolute', width: 255, height: 255, borderRadius: 70, backgroundColor: '#0E4A3A' },
   splashLogo: { width: 242, height: 242 },
   splashFooter: { position: 'absolute', bottom: 62, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  splashFooterDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#D9A441' },
+  splashFooterDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#F5A524' },
   splashFooterText: { color: '#9AB9A8', fontSize: 8, fontWeight: '700', letterSpacing: 1.8 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7F8F6', gap: 18 },
   loadingLogo: { width: 78, height: 78 },
