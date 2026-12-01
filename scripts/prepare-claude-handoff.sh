@@ -11,7 +11,7 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 cd "$ROOT"
 
 BRANCH="$(git branch --show-current)"
-SHORT_SHA="$(git rev-parse --short HEAD)"
+SHORT_SHA="$(git rev-parse --short HEAD)"\nSAFE_BRANCH="${BRANCH//\\//-}"
 FULL_SHA="$(git rev-parse HEAD)"
 OUT_DIR="$ROOT/claude-handoff"
 mkdir -p "$OUT_DIR"
@@ -26,7 +26,7 @@ if git ls-files | grep -E '(^|/)(\.env($|\.)|.*\.(pem|p12|pfx|jks|keystore)$|.*(
 fi
 rm -f /tmp/rabta-sensitive-files.txt
 
-ZIP="$OUT_DIR/RABTA-source-$BRANCH-$SHORT_SHA.zip"
+ZIP="$OUT_DIR/RABTA-source-$SAFE_BRANCH-$SHORT_SHA.zip"
 git archive --format=zip --output="$ZIP" HEAD
 
 cat > "$OUT_DIR/CLAUDE-START-HERE.txt" <<EOF
