@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
 
@@ -61,6 +61,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [reviewNote, setReviewNote] = useState('');
   const [vendorReviewNotes, setVendorReviewNotes] = useState<Record<string, string>>({});
   const [expandedComplianceId, setExpandedComplianceId] = useState<string | null>(null);
+  const [pendingContactCheck, setPendingContactCheck] = useState<{record:Row;kind:'whatsapp'|'call'}|null>(null);
   const [settingValues, setSettingValues] = useState({ pickup_handling_minutes: '5', customer_handover_minutes: '5' });
   const [supportValues, setSupportValues] = useState({ support_whatsapp: '', support_email: '', support_message_en: '', support_message_ar: '', support_hours_en: '', support_hours_ar: '' });
   const [newCase, setNewCase] = useState({ category: 'delivery', priority: 'normal', subject: '', description: '' });
@@ -73,6 +74,26 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
     const timer = setTimeout(() => setNotice(''), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state !== 'active' || !pendingContactCheck) return;
+      const pending = pendingContactCheck;
+      setPendingContactCheck(null);
+      const userId = String(pending.record.user_id ?? '');
+      const isRider = pending.record._record_type === 'rider_verification';
+      Alert.alert(pending.kind === 'whatsapp' ? 'WhatsApp check' : 'Local call check',
+        'Did you complete and pass this contact check? Confirm only after speaking with the rider or vendor.',
+        [{text:'Not completed / failed',style:'cancel'}, {text:'Yes, passed',onPress:()=>void (async()=>{
+          const note=vendorReviewNotes[userId]||null;
+          const result=isRider
+            ? await supabase.rpc('rabta_admin_update_rider_contact_check',{p_user_id:userId,p_whatsapp_checked:pending.kind==='whatsapp'||Boolean(pending.record.whatsapp_contact_checked),p_call_checked:pending.kind==='call'||Boolean(pending.record.local_call_checked),p_note:note})
+            : await supabase.rpc('rabta_admin_update_vendor_contact_check',{p_user_id:userId,p_whatsapp_checked:pending.kind==='whatsapp'||Boolean(pending.record.whatsapp_contact_checked),p_call_checked:pending.kind==='call'||Boolean(pending.record.local_call_checked),p_status:'pending',p_note:note});
+          if(result.error)setError(result.error.message);else{setNotice((pending.kind==='whatsapp'?'WhatsApp':'Local call')+' check passed and acknowledged.');void load();}
+        })()}]);
+    });
+    return () => subscription.remove();
+  }, [pendingContactCheck, vendorReviewNotes]);
   const isOwner = permissions.includes('*');
   const can = (permission: string) => isOwner || permissions.includes(permission);
 
@@ -87,23 +108,16 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   }
 
   async function acknowledgeContactCheck(record: Row, kind: 'whatsapp' | 'call') {
-    const userId = String(record.user_id ?? '');
     const isRider = record._record_type === 'rider_verification';
     const phone = String(isRider ? record.whatsapp_mobile ?? '' : record.mobile_number ?? '').replace(/[^0-9]/g,'');
     if (!phone) { setError('No contact number is recorded for this account.'); return; }
     try {
+      setPendingContactCheck({record,kind});
       await Linking.openURL(kind === 'whatsapp' ? 'https://wa.me/' + phone : 'tel:' + phone);
-      Alert.alert(kind === 'whatsapp' ? 'WhatsApp check' : 'Local call check','After completing the contact check, confirm it here. Do not acknowledge a check that was not completed.',[
-        {text:'Not completed',style:'cancel'},
-        {text:'Mark checked',onPress:()=>void (async()=>{
-          const note=vendorReviewNotes[userId]||null;
-          const result=isRider
-            ? await supabase.rpc('rabta_admin_update_rider_contact_check',{p_user_id:userId,p_whatsapp_checked:kind==='whatsapp'||Boolean(record.whatsapp_contact_checked),p_call_checked:kind==='call'||Boolean(record.local_call_checked),p_note:note})
-            : await supabase.rpc('rabta_admin_update_vendor_contact_check',{p_user_id:userId,p_whatsapp_checked:kind==='whatsapp'||Boolean(record.whatsapp_contact_checked),p_call_checked:kind==='call'||Boolean(record.local_call_checked),p_status:'pending',p_note:note});
-          if(result.error)setError(result.error.message);else{setNotice((kind==='whatsapp'?'WhatsApp':'Local call')+' check acknowledged.');void load();}
-        })()}
-      ]);
-    } catch { setError(kind==='whatsapp'?'Unable to open WhatsApp on this device.':'Unable to open the phone dialler.'); }
+    } catch {
+      setPendingContactCheck(null);
+      setError(kind==='whatsapp'?'Unable to open WhatsApp on this device.':'Unable to open the phone dialler.');
+    }
   }
 
   function renderComplianceRecord(r: Row, index: number) {
