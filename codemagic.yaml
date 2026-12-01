@@ -137,6 +137,7 @@ workflows:
         - RABTA_SUPABASE
       node: 22
       xcode: latest
+      cocoapods: default
       vars:
         EXPO_PUBLIC_APP_ROLE: rider
     scripts:
@@ -148,6 +149,10 @@ workflows:
         script: |
           cd rabta-native
           npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods dependencies
+        script: |
+          cd rabta-native/ios
+          pod install
       - name: Build unsigned iOS Simulator app
         script: |
           cd rabta-native
@@ -157,7 +162,7 @@ workflows:
             exit 1
           fi
           SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator artifact
         script: |
           cd rabta-native
@@ -180,6 +185,7 @@ workflows:
         - RABTA_SUPABASE
       node: 22
       xcode: latest
+      cocoapods: default
       vars:
         EXPO_PUBLIC_APP_ROLE: vendor
     scripts:
@@ -191,6 +197,10 @@ workflows:
         script: |
           cd rabta-native
           npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods dependencies
+        script: |
+          cd rabta-native/ios
+          pod install
       - name: Build unsigned iOS Simulator app
         script: |
           cd rabta-native
@@ -200,7 +210,7 @@ workflows:
             exit 1
           fi
           SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator artifact
         script: |
           cd rabta-native
@@ -223,6 +233,7 @@ workflows:
         - RABTA_SUPABASE
       node: 22
       xcode: latest
+      cocoapods: default
       vars:
         EXPO_PUBLIC_APP_ROLE: admin
     scripts:
@@ -234,6 +245,10 @@ workflows:
         script: |
           cd rabta-native
           npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods dependencies
+        script: |
+          cd rabta-native/ios
+          pod install
       - name: Build unsigned iOS Simulator app
         script: |
           cd rabta-native
@@ -243,7 +258,7 @@ workflows:
             exit 1
           fi
           SCHEME=$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator artifact
         script: |
           cd rabta-native
