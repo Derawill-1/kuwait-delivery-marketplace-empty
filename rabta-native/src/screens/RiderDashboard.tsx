@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import * as Notifications from 'expo-notifications';
+import * as ImagePicker from 'expo-image-picker';
 import {
   ActivityIndicator,
   Alert,
@@ -280,6 +281,45 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   useEffect(() => {
     void loadAccount().catch(e => setError(errorMessage(e)));
   }, [loadAccount]);
+
+  async function uploadRiderImage(kind: 'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path', camera: boolean) {
+    setAccountBusy(true); setError('');
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || !auth.user) throw authError ?? new Error('Please sign in again.');
+      if (camera) {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) throw new Error('Camera permission is required to take this photo.');
+      } else {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) throw new Error('Photo library permission is required.');
+      }
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, quality: 0.82, base64: true };
+      const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      if (!asset.base64) throw new Error('The selected image could not be read. Please try again.');
+      const bytes = Uint8Array.from(atob(asset.base64), ch => ch.charCodeAt(0));
+      const ext = asset.mimeType?.includes('png') ? 'png' : 'jpg';
+      const path = auth.user.id + '/' + kind.replace('_path','') + '-' + Date.now() + '.' + ext;
+      const { error: uploadError } = await supabase.storage.from('rider-private-documents').upload(path, bytes, { contentType: asset.mimeType ?? 'image/jpeg', upsert: true });
+      if (uploadError) throw uploadError;
+      const { error: updateError } = await supabase.from('rider_profiles').update({ [kind]: path }).eq('user_id', auth.user.id);
+      if (updateError) throw updateError;
+      setProfile(p => ({ ...p, [kind]: path }));
+      setNotice(kind === 'profile_photo_path' ? 'Profile photo uploaded.' : 'Civil ID image uploaded securely.');
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setAccountBusy(false); }
+  }
+
+  function chooseRiderImage(kind: 'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path') {
+    const label = kind === 'civil_id_front_path' ? 'Civil ID front' : kind === 'civil_id_back_path' ? 'Civil ID back' : 'Profile photo';
+    Alert.alert('Add ' + label, 'Take a new photo or choose an existing image.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Take photo', onPress: () => void uploadRiderImage(kind, true) },
+      { text: 'Choose image', onPress: () => void uploadRiderImage(kind, false) },
+    ]);
+  }
 
   async function saveAccount() {
     setAccountBusy(true); setError(''); setNotice('');
@@ -842,9 +882,18 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <View style={styles.stopActions}>{(['WAMD','IBAN'] as const).map(v=><Pressable key={v} onPress={()=>setPayout(p=>({...p,payout_method:v}))} style={[styles.smallButton,(payout.payout_method??payout.method??'WAMD')===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
               <Text style={styles.fieldLabel}>ACCOUNT HOLDER</Text><TextInput value={String(payout.payout_holder??payout.account_holder_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_holder:v}))} style={styles.accountInput}/>
               {(payout.payout_method??payout.method??'WAMD')==='WAMD' ? <><Text style={styles.fieldLabel}>WAMD NUMBER</Text><TextInput value={String(payout.payout_account??payout.wamd_number??'')} onChangeText={v=>setPayout(p=>({...p,payout_account:v}))} style={styles.accountInput}/></> : <><Text style={styles.fieldLabel}>BANK NAME</Text><TextInput value={String(payout.payout_bank??payout.bank_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_bank:v}))} style={styles.accountInput}/><Text style={styles.fieldLabel}>IBAN</Text><TextInput value={String(payout.payout_iban??payout.iban??'')} onChangeText={v=>setPayout(p=>({...p,payout_iban:v}))} style={styles.accountInput}/></>}
-              <Text style={styles.muted}>Civil ID front: {profile.civil_id_front_path ? 'Uploaded' : 'Not uploaded'} · Back: {profile.civil_id_back_path ? 'Uploaded' : 'Not uploaded'} · Photo: {profile.profile_photo_path ? 'Uploaded' : 'Not uploaded'}</Text>
-              <Text style={styles.muted}>Document upload and verification approval remain part of the secure compliance workflow.</Text>
-              <Button label={accountBusy?'Saving…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
+              <Text style={styles.fieldLabel}>IDENTITY DOCUMENT IMAGES</Text>
+              {([
+                ['civil_id_front_path','Civil ID front'],
+                ['civil_id_back_path','Civil ID back'],
+                ['profile_photo_path','Rider profile photo'],
+              ] as const).map(([key,label])=><View key={key} style={[styles.stopActions,{alignItems:'center',marginTop:8}]}>
+                <Text style={[styles.muted,{flex:1}]}>{label}: {profile[key] ? 'Uploaded ✓' : 'Not uploaded'}</Text>
+                <Pressable disabled={accountBusy} style={styles.smallButton} onPress={()=>chooseRiderImage(key)}><Text style={styles.smallButtonText}>{profile[key]?'Replace image':'Capture / choose'}</Text></Pressable>
+              </View>)}
+              <Text style={styles.muted}>Your Civil ID images are stored in a private bucket. Only you and authorized compliance reviewers can access them.</Text>
+              <Button label={accountBusy?'Please wait…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
+              <Button label="Submit identity for verification" disabled={accountBusy || !String(profile.civil_id_number??'').trim() || !profile.civil_id_front_path || !profile.civil_id_back_path || profile.verification_status==='approved'} onPress={()=>void (async()=>{setAccountBusy(true);setError('');try{const {error:e}=await supabase.rpc('rider_submit_verification');if(e)throw e;setNotice('Civil ID submitted for RABTA review.');await loadAccount();}catch(e){setError(errorMessage(e));}finally{setAccountBusy(false);}})()}/>
               <View style={[styles.stopCard,{direction:isRTL?'rtl':'ltr'}]}>
                 <Text style={styles.stopTitle}>{t('Help & Support','المساعدة والدعم')}</Text>
                 <Text style={styles.muted}>{t('Get help with your rider account, deliveries, payments or app issues.','احصل على المساعدة بشأن حساب السائق أو التوصيلات أو المدفوعات أو مشكلات التطبيق.')}</Text>
