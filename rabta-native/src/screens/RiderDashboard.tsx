@@ -141,6 +141,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [accountBusy, setAccountBusy] = useState(false);
   const [supportSettings, setSupportSettings] = useState<Record<string,string>>({});
   const [helpExpanded, setHelpExpanded] = useState(false);
+  const riderApproved = canAcceptTasks || profile.verification_status === 'approved';
 
   useEffect(() => {
     if (!notice) return;
@@ -188,6 +189,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       if (results[1].error) throw results[1].error;
       if (results[2].error) throw results[2].error;
       if (results[3].error) throw results[3].error;
+
+      const { data: currentProfile, error: profileError } = await supabase.from('rider_profiles').select('*').eq('user_id', userId).maybeSingle();
+      if (profileError) throw profileError;
+      setProfile((currentProfile ?? {}) as Record<string, any>);
 
       setAvailable((results[0].data ?? []) as AvailableTask[]);
       setActive((results[1].data ?? null) as ActiveTask | null);
@@ -380,7 +385,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
 
   async function acceptTask(task: AvailableTask) {
-    if (!canAcceptTasks) {
+    if (!riderApproved) {
       setError('Your Rider account must be approved before accepting deliveries.');
       return;
     }
@@ -563,7 +568,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             ) : null}
             <Button
               label={busy ? 'Please wait...' : 'Accept delivery'}
-              disabled={busy || !canAcceptTasks || !!active}
+              disabled={busy || !riderApproved || !!active}
               onPress={() => void acceptTask(task)}
             />
           </View>
