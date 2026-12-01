@@ -102,14 +102,18 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     if(supportResult.error) throw supportResult.error;
     const data=profileResult.data;
     setSupportSettings(Object.fromEntries((supportResult.data??[]).map((item:any)=>[item.setting_key,String(item.setting_value??'')])));
-    if(data) setProfile({
-      ...blankProfile(),...data,
-      vendor_number:data.vendor_number??'',business_name:data.business_name??'',mobile_number:data.mobile_number??'',
-      business_category:data.business_category??'',location_address:data.location_address??'',location_area:data.location_area??'',
-      location_block:data.location_block??'',location_street:data.location_street??'',location_building:data.location_building??'',
-      pickup_instructions:data.pickup_instructions??'',account_status:data.account_status??'pending',
-      location_lat:data.location_lat??null,location_lng:data.location_lng??null,
-    } as Profile);
+    if(data) {
+      const savedLat=Number(data.location_lat),savedLng=Number(data.location_lng);
+      const savedPinIsInKuwait=Number.isFinite(savedLat)&&Number.isFinite(savedLng)&&savedLat>=28.4&&savedLat<=30.2&&savedLng>=46.5&&savedLng<=48.7;
+      setProfile({
+        ...blankProfile(),...data,
+        vendor_number:data.vendor_number??'',business_name:data.business_name??'',mobile_number:data.mobile_number??'',
+        business_category:data.business_category??'',location_address:data.location_address??'',location_area:data.location_area??'',
+        location_block:data.location_block??'',location_street:data.location_street??'',location_building:data.location_building??'',
+        pickup_instructions:data.pickup_instructions??'',account_status:data.account_status??'pending',
+        location_lat:savedPinIsInKuwait?savedLat:null,location_lng:savedPinIsInKuwait?savedLng:null,
+      } as Profile);
+    }
     else setProfile(blankProfile());
   },[]);
   const loadOrders = useCallback(async () => {
