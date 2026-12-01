@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRabtaPreferences } from '../lib/preferences';
 
 export type KuwaitAddressResult = {
   label: string;
@@ -24,9 +25,13 @@ type Props = {
   placeholder?: string;
   onChange: (value: string) => void;
   onSelect: (result: KuwaitAddressResult) => void;
+  language?: 'en' | 'ar';
 };
 
-export default function AddressAutocomplete({ label, value, placeholder, onChange, onSelect }: Props) {
+export default function AddressAutocomplete({ label, value, placeholder, onChange, onSelect, language }: Props) {
+  const preferences = useRabtaPreferences();
+  const activeLanguage = language ?? preferences.language;
+  const isRTL = activeLanguage === 'ar';
   const [query, setQuery] = useState(value ?? '');
   const [results, setResults] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(false);
@@ -42,8 +47,8 @@ export default function AddressAutocomplete({ label, value, placeholder, onChang
       setLoading(true);
       setSearchError('');
       try {
-        const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=kw&limit=6&q=' + encodeURIComponent(term);
-        const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'RABTA-Mobile/1.0' } });
+        const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=kw&limit=6&accept-language=' + activeLanguage + '&q=' + encodeURIComponent(term);
+        const response = await fetch(url, { headers: { Accept: 'application/json', 'Accept-Language': activeLanguage, 'User-Agent': 'RABTA-Mobile/1.0' } });
         if (!response.ok) throw new Error('Address search is temporarily unavailable.');
         const data = await response.json() as Suggestion[];
         if (active) setResults(Array.isArray(data) ? data : []);
@@ -54,7 +59,7 @@ export default function AddressAutocomplete({ label, value, placeholder, onChang
       }
     }, 1100);
     return () => { active = false; clearTimeout(timer); };
-  }, [query]);
+  }, [query, activeLanguage]);
 
   const select = (item: Suggestion) => {
     const a = item.address ?? {};
@@ -72,10 +77,10 @@ export default function AddressAutocomplete({ label, value, placeholder, onChang
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput value={query} onChangeText={v => { setQuery(v); onChange(v); }} placeholder={placeholder ?? label} placeholderTextColor="#89938C" style={styles.input} autoCorrect={false}/>
+      <TextInput value={query} onChangeText={v => { setQuery(v); onChange(v); }} placeholder={placeholder ?? label} placeholderTextColor="#89938C" style={[styles.input, isRTL ? styles.rtlInput : styles.ltrInput]} writingDirection={isRTL ? 'rtl' : 'ltr'} textAlign={isRTL ? 'right' : 'left'} autoCorrect={false}/>
       {loading ? <View style={styles.status}><ActivityIndicator size="small" color="#173F35"/><Text style={styles.hint}>Searching Kuwait addresses…</Text></View> : null}
       {searchError ? <Text style={styles.error}>{searchError}</Text> : null}
-      {results.length ? <View style={styles.results}>{results.map(item => <Pressable key={String(item.place_id)} onPress={() => select(item)} style={styles.result}><Text style={styles.resultText}>{item.display_name}</Text></Pressable>)}</View> : null}
+      {results.length ? <View style={styles.results}>{results.map(item => <Pressable key={String(item.place_id)} onPress={() => select(item)} style={styles.result}><Text style={[styles.resultText, isRTL ? styles.rtlText : styles.ltrText]}>{item.display_name}</Text></Pressable>)}</View> : null}
       {!loading && query.trim().length >= 3 && !results.length && !searchError ? <Text style={styles.hint}>No matching address found. You can still enter the address manually and pin it on the map.</Text> : null}
     </View>
   );
@@ -91,4 +96,8 @@ const styles = StyleSheet.create({
   results: { borderWidth: 1, borderColor: '#D8E0D9', borderRadius: 10, marginTop: 5, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   result: { padding: 11, borderBottomWidth: 1, borderBottomColor: '#EEF1ED' },
   resultText: { color: '#202824', fontSize: 12, lineHeight: 18 },
+  ltrInput: { writingDirection: 'ltr', textAlign: 'left' },
+  rtlInput: { writingDirection: 'rtl', textAlign: 'right' },
+  ltrText: { writingDirection: 'ltr', textAlign: 'left' },
+  rtlText: { writingDirection: 'rtl', textAlign: 'right' },
 });
