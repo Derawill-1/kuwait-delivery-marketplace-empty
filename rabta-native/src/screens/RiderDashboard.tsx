@@ -1072,7 +1072,7 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
   signOutText: { color: '#FFFFFF', fontWeight: '700' },
   headerNotification: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: '#78978C', alignItems: 'center', justifyContent: 'center', position: 'relative' },
   headerNotificationIcon: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
-  notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: '#F2B84B', borderWidth: 1, borderColor: RABTA_COLORS.primary },
+  notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: 'RABTA_COLORS.accent', borderWidth: 1, borderColor: RABTA_COLORS.primary },
   signOutAccount: { borderWidth: 1, borderColor: isDark ? '#805B5B' : '#D9BABA', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 2, marginBottom: 18, backgroundColor: isDark ? '#302020' : '#FFF9F8' },
   signOutAccountText: { color: isDark ? '#F0B5B5' : '#8B3434', fontWeight: '800', fontSize: 14 },
   accountInput: { borderWidth: 1, borderColor: isDark ? '#40564A' : '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: isDark ? '#E3ECE6' : '#26342C', backgroundColor: isDark ? '#1B2822' : '#FFFFFF' },
