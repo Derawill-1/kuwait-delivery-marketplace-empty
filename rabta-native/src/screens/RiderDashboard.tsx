@@ -90,7 +90,7 @@ type HistoryTask = {
   delivered_at: string | null;
 };
 
-type Tab = 'available' | 'active' | 'history' | 'earnings' | 'profile' | 'alerts';
+type Tab = 'available' | 'active' | 'history' | 'earnings' | 'help' | 'profile' | 'alerts';
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -140,7 +140,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [withdrawalAmount, setWithdrawalAmount] = useState('');
   const [accountBusy, setAccountBusy] = useState(false);
   const [supportSettings, setSupportSettings] = useState<Record<string,string>>({});
-  const [helpExpanded, setHelpExpanded] = useState(false);
+  const [helpArticles, setHelpArticles] = useState<Record<string, any>[]>([]);
+  const [expandedHelpArticle, setExpandedHelpArticle] = useState<string | null>(null);
   const riderApproved = canAcceptTasks || profile.verification_status === 'approved';
 
   useEffect(() => {
@@ -183,12 +184,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           .in('status', ['delivered', 'returned', 'cancelled'])
           .order('accepted_at', { ascending: false }),
         supabase.from('platform_settings').select('setting_key,setting_value').in('setting_key',['support_whatsapp','support_email','support_message_en','support_message_ar','support_hours_en','support_hours_ar']),
+        supabase.rpc('rider_list_help_articles'),
       ]);
 
       if (results[0].error) throw results[0].error;
       if (results[1].error) throw results[1].error;
       if (results[2].error) throw results[2].error;
       if (results[3].error) throw results[3].error;
+      if (results[4].error) throw results[4].error;
 
       const { data: currentProfile, error: profileError } = await supabase.from('rider_profiles').select('*').eq('user_id', userId).maybeSingle();
       if (profileError) throw profileError;
@@ -198,6 +201,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setActive((results[1].data ?? null) as ActiveTask | null);
       setHistory((results[2].data ?? []) as HistoryTask[]);
       setSupportSettings(Object.fromEntries((results[3].data ?? []).map((item:any)=>[item.setting_key,String(item.setting_value ?? '')])));
+      setHelpArticles((results[4].data ?? []) as Record<string, any>[]);
 
       const activeTask = results[1].data as ActiveTask | null;
 
@@ -896,6 +900,30 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
           {tab === 'active' && renderActive()}
           {tab === 'history' && renderHistory()}
+          {tab === 'help' && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>{t('Rider Help & Training','مساعدة السائق والتدريب')}</Text>
+              <Text style={styles.muted}>{t('Step-by-step guidance for onboarding, accepting tasks and completing deliveries.','إرشادات خطوة بخطوة للتسجيل وقبول المهام وإكمال التوصيل.')}</Text>
+              {helpArticles.length ? helpArticles.map(article => {
+                const id = String(article.id ?? article.slug);
+                const expanded = expandedHelpArticle === id;
+                return <View key={id} style={styles.stopCard}>
+                  <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={() => setExpandedHelpArticle(expanded ? null : id)} style={styles.cardHeader}>
+                    <Text style={styles.stopTitle}>{language === 'ar' ? String(article.title_ar ?? article.title_en) : String(article.title_en ?? '')}</Text>
+                    <Text style={styles.status}>{expanded ? '−' : '+'}</Text>
+                  </Pressable>
+                  {expanded ? <Text style={[styles.muted,{lineHeight:22,marginTop:10}]}>{language === 'ar' ? String(article.body_ar ?? article.body_en) : String(article.body_en ?? '')}</Text> : null}
+                </View>;
+              }) : <Text style={styles.muted}>{t('Training guides will appear here when published by RABTA.','ستظهر أدلة التدريب هنا بعد نشرها من ربط.')}</Text>}
+              {!!(language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en)&&<Text style={[styles.muted,{marginTop:14}]}>{language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en}</Text>}
+              {!!(language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en)&&<Text style={styles.muted}>{t('Support hours: ','ساعات الدعم: ')}{language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en}</Text>}
+              <View style={styles.stopActions}>
+                {!!supportSettings.support_whatsapp&&<Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my rider account.')).catch(()=>setError('Could not open WhatsApp on this device.'))}><Text style={styles.smallButtonText}>{t('WhatsApp support','دعم واتساب')}</Text></Pressable>}
+                {!!supportSettings.support_email&&<Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Rider Support')).catch(()=>setError('Could not open your email app.'))}><Text style={styles.smallButtonText}>{t('Email support','دعم البريد الإلكتروني')}</Text></Pressable>}
+              </View>
+              {!supportSettings.support_whatsapp&&!supportSettings.support_email&&<Text style={styles.muted}>{t('RABTA support contact details will appear here when configured by an authorized administrator.','ستظهر بيانات الاتصال بدعم ربط هنا بعد إعدادها من قبل مسؤول مخوّل.')}</Text>}
+            </View>
+          )}
           {tab === 'earnings' && (
             <View style={styles.card}>
               <Text style={styles.heading}>My earnings & payouts</Text>
@@ -968,29 +996,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 <Button label={accountBusy?'Saving…':'Save account details'} disabled={accountBusy} onPress={()=>void savePayoutDetails()}/>
               </View>
 
-              <View style={styles.card}>
-                <View style={styles.cardHeader}><Text style={styles.cardTitle}>{t('Help & Support','المساعدة والدعم')}</Text></View>
-                <Text style={styles.muted}>{t('Get help with your rider account, deliveries, payments or app issues.','احصل على المساعدة بشأن حساب السائق أو التوصيلات أو المدفوعات أو مشكلات التطبيق.')}</Text>
-                <Pressable onPress={()=>setHelpExpanded(v=>!v)} style={styles.smallButton}><Text style={styles.smallButtonText}>{helpExpanded?t('Hide rider guide','إخفاء دليل السائق'):t('Open rider guide','فتح دليل السائق')}</Text></Pressable>
-                {helpExpanded&&<View style={{marginTop:12}}>
-                  {[
-                    ['1. Account approval','Complete your rider profile and submit the required identity documents. You can browse available deliveries while your account is under review, but task acceptance requires approval.'],
-                    ['2. Find and accept a job','Open Jobs, review the pickup, route and delivery details, then accept only when you are ready. You can hold one active task at a time.'],
-                    ['3. Pickup and delivery','Follow the active task stages in order. Confirm each pickup and delivery action in the app. If an issue prevents progress, contact support before taking an unsafe shortcut.'],
-                    ['4. Return to an active task','If you leave the delivery screen, open History. Your in-progress task appears first; tap it to return to the current delivery stage. Completed deliveries appear below.'],
-                    ['5. Earnings and withdrawals','Open Earnings to review balances, payout destination and payout history. Submit a withdrawal request from that screen.'],
-                    ['6. App or delivery problem','Refresh using pull-down on the screen. If the issue remains, contact RABTA support and include the order number and a short description. Never share your password or verification codes.'],
-                  ].map(([title,body])=><View key={title} style={{marginTop:10}}><Text style={styles.stopTitle}>{title}</Text><Text style={styles.muted}>{body}</Text></View>)}
-                </View>}
-                {!!(language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en)&&<Text style={styles.muted}>{language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en}</Text>}
-                {!!(language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en)&&<Text style={styles.muted}>{t('Support hours: ','ساعات الدعم: ')}{language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en}</Text>}
-                <View style={styles.stopActions}>
-                  {!!supportSettings.support_whatsapp&&<Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my rider account.')).catch(()=>setError('Could not open WhatsApp on this device.'))}><Text style={styles.smallButtonText}>{t('WhatsApp support','دعم واتساب')}</Text></Pressable>}
-                  {!!supportSettings.support_email&&<Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Rider Support')).catch(()=>setError('Could not open your email app.'))}><Text style={styles.smallButtonText}>{t('Email support','دعم البريد الإلكتروني')}</Text></Pressable>}
-                </View>
-                {!supportSettings.support_whatsapp&&!supportSettings.support_email&&<Text style={styles.muted}>{t('RABTA support contact details will appear here when configured by an authorized administrator.','ستظهر بيانات الاتصال بدعم RABTA هنا بعد إعدادها من قبل مسؤول مخوّل.')}</Text>}
-              </View>
-
               <AccountPreferences />
               {onSignOut?<Pressable style={styles.signOutAccount} onPress={onSignOut}><Text style={styles.signOutAccountText}>Sign out</Text></Pressable>:null}
             </>
@@ -1009,7 +1014,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       <View style={styles.bottomTabs}>
         {([
           ['available', 'Jobs', '⌕'], ['history', 'History', '↺'],
-          ['earnings', 'Earnings', '↗'], ['profile', 'Account', '♙'],
+          ['earnings', 'Earnings', '↗'], ['help', 'Help', '?'], ['profile', 'Account', '♙'],
         ] as const).map(([value, label, glyph]) => (
           <Pressable key={value} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
             <Text accessible={false} style={[styles.bottomTabIcon, tab === value && styles.bottomTabTextActive]}>{glyph}</Text>
