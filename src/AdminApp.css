@@ -1013,3 +1013,7 @@
 .admin-help-editor textarea{width:100%;min-height:130px;resize:vertical;}
 .admin-app.dark-mode .admin-help-article{background:#101a15;border-color:#405448;color:#e8f0eb;}
 .admin-app.dark-mode .admin-help-article small{color:#b5c5ba;}
+
+.admin-help-support-settings{margin-top:20px;padding-top:20px;border-top:1px solid var(--md3-legacy-color-dce5df,#dce5df);}
+.admin-help-support-settings h3,.admin-help-support-settings>p{grid-column:1/-1;margin-top:0;}
+.admin-app.dark-mode .admin-help-support-settings{border-color:#405448;}
