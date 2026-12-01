@@ -104,6 +104,8 @@ function Button({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const { isDark } = useRabtaPreferences();
+  const styles = createRiderStyles(isDark);
   return (
     <Pressable
       onPress={onPress}
@@ -116,7 +118,8 @@ function Button({
 }
 
 export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
-  const { language, isRTL, t } = useRabtaPreferences();
+  const { language, isRTL, t, isDark } = useRabtaPreferences();
+  const styles = createRiderStyles(isDark);
   const [tab, setTab] = useState<Tab>('available');
   const [expandedTaskKey, setExpandedTaskKey] = useState<string | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
@@ -899,10 +902,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createRiderStyles = (isDark: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F7F5',
+    backgroundColor: isDark ? '#0D1712' : '#F7F7F5',
   },
   header: {
     backgroundColor: '#173F35',
@@ -918,7 +921,7 @@ const styles = StyleSheet.create({
   },
   signOut: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
   signOutText: { color: '#FFFFFF', fontWeight: '700' },
-  accountInput: { borderWidth: 1, borderColor: '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: '#26342C', backgroundColor: '#FFFFFF' },
+  accountInput: { borderWidth: 1, borderColor: isDark ? '#40564A' : '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: isDark ? '#E3ECE6' : '#26342C', backgroundColor: isDark ? '#1B2822' : '#FFFFFF' },
   headerSubtitle: {
     color: '#D7E8DF',
     fontSize: 11,
@@ -926,11 +929,11 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginTop: 4,
   },
-  bottomTabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E4E7E3', paddingTop: 5, paddingBottom: 8, elevation: 12 },
+  bottomTabs: { flexDirection: 'row', backgroundColor: isDark ? '#1B2822' : '#FFFFFF', borderTopWidth: 1, borderTopColor: isDark ? '#34483D' : '#E4E7E3', paddingTop: 5, paddingBottom: 8, elevation: 12 },
   bottomTab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
-  bottomTabIcon: { color: '#68716B', fontSize: 18, lineHeight: 21, fontWeight: '700', marginBottom: 1 },
-  bottomTabText: { color: '#68716B', fontWeight: '700', fontSize: 10 },
-  bottomTabTextActive: { color: '#173F35', fontWeight: '900' },
+  bottomTabIcon: { color: isDark ? '#AAB9AF' : '#68716B', fontSize: 18, lineHeight: 21, fontWeight: '700', marginBottom: 1 },
+  bottomTabText: { color: isDark ? '#AAB9AF' : '#68716B', fontWeight: '700', fontSize: 10 },
+  bottomTabTextActive: { color: isDark ? '#8FC7A6' : '#173F35', fontWeight: '900' },
   bottomTabIndicator: { width: 18, height: 3, borderRadius: 2, backgroundColor: '#173F35', marginTop: 5 },
   content: {
     padding: 16,
@@ -938,10 +941,10 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: isDark ? '#1B2822' : '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E6E9E5',
+    borderColor: isDark ? '#34483D' : '#E6E9E5',
     padding: 17,
     marginBottom: 12,
   },
@@ -952,13 +955,13 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   cardTitle: {
-    color: '#202923',
+    color: isDark ? '#F1F5F2' : '#202923',
     fontSize: 17,
     fontWeight: '800',
   },
   tag: {
-    color: '#173F35',
-    backgroundColor: '#E6F0EA',
+    color: isDark ? '#8FC7A6' : '#173F35',
+    backgroundColor: isDark ? '#263B30' : '#E6F0EA',
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -966,7 +969,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   fieldLabel: {
-    color: '#78817A',
+    color: isDark ? '#AAB9AF' : '#78817A',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -974,13 +977,13 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   address: {
-    color: '#27322B',
+    color: isDark ? '#E3ECE6' : '#27322B',
     fontSize: 14,
     lineHeight: 21,
     fontWeight: '500',
   },
   muted: {
-    color: '#737D75',
+    color: isDark ? '#AAB9AF' : '#737D75',
     fontSize: 12,
     lineHeight: 19,
     marginTop: 7,
@@ -989,21 +992,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEF0ED',
+    borderBottomColor: isDark ? '#2C3D33' : '#EEF0ED',
   },
   stopNumber: {
-    color: '#173F35',
+    color: isDark ? '#8FC7A6' : '#173F35',
     fontWeight: '800',
     marginRight: 10,
   },
   stopTitle: {
-    color: '#26342C',
+    color: isDark ? '#E3ECE6' : '#26342C',
     fontSize: 13,
     fontWeight: '700',
   },
   stopCard: {
     padding: 12,
-    backgroundColor: '#F7F8F6',
+    backgroundColor: isDark ? '#111D17' : '#F7F8F6',
     borderRadius: 10,
     marginTop: 8,
   },
@@ -1031,13 +1034,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   status: {
-    color: '#173F35',
+    color: isDark ? '#8FC7A6' : '#173F35',
     fontWeight: '800',
     textTransform: 'capitalize',
     marginTop: 8,
   },
   heading: {
-    color: '#26342C',
+    color: isDark ? '#E3ECE6' : '#26342C',
     fontSize: 17,
     fontWeight: '800',
   },
@@ -1058,8 +1061,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   notice: {
-    color: '#805600',
-    backgroundColor: '#FFF1D6',
+    color: isDark ? '#E7B66D' : '#805600',
+    backgroundColor: isDark ? '#392D1B' : '#FFF1D6',
     padding: 13,
     margin: 12,
     borderRadius: 10,
@@ -1067,14 +1070,14 @@ const styles = StyleSheet.create({
   },
   error: {
     color: '#A42626',
-    backgroundColor: '#FCE8E6',
+    backgroundColor: isDark ? '#3A211F' : '#FCE8E6',
     padding: 12,
     margin: 12,
     borderRadius: 10,
   },
   success: {
-    color: '#17613D',
-    backgroundColor: '#E4F3E9',
+    color: isDark ? '#8FC7A6' : '#17613D',
+    backgroundColor: isDark ? '#20392B' : '#E4F3E9',
     padding: 12,
     margin: 12,
     borderRadius: 10,
