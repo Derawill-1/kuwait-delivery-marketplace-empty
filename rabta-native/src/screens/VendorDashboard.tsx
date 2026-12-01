@@ -6,7 +6,7 @@ import {
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
 import AddressAutocomplete, { type KuwaitAddressResult } from '../components/AddressAutocomplete';
-import { AccountPreferences } from '../lib/preferences';
+import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
 
 type Section = 'overview' | 'create' | 'orders' | 'alerts' | 'profile' | 'finance';
 type Order = {
@@ -45,9 +45,10 @@ const kuwaitDate = (days = 0) => {
   const y=Number(parts.find(p=>p.type==='year')?.value),m=Number(parts.find(p=>p.type==='month')?.value),d=Number(parts.find(p=>p.type==='day')?.value);
   return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);
 };
-const Field = ({label,value,onChange,placeholder,keyboardType,multiline=false}: {label:string;value:string;onChange:(v:string)=>void;placeholder?:string;keyboardType?:'default'|'phone-pad'|'numeric'|'email-address';multiline?:boolean}) => (
-  <View style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder ?? label} keyboardType={keyboardType ?? 'default'} multiline={multiline} style={[s.input,multiline&&s.multiline]} placeholderTextColor="#89938C"/></View>
-);
+const Field = ({label,value,onChange,placeholder,keyboardType,multiline=false}: {label:string;value:string;onChange:(v:string)=>void;placeholder?:string;keyboardType?:'default'|'phone-pad'|'numeric'|'email-address';multiline?:boolean}) => {
+  const { isRTL } = useRabtaPreferences();
+  return <View style={s.field}><Text style={[s.fieldLabel,isRTL&&{textAlign:'right'}]}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder ?? label} keyboardType={keyboardType ?? 'default'} multiline={multiline} style={[s.input,multiline&&s.multiline,isRTL?{writingDirection:'rtl',textAlign:'right'}:{writingDirection:'ltr',textAlign:'left'}]} placeholderTextColor="#89938C"/></View>;
+};
 function Action({label,onPress,secondary=false,danger=false,disabled=false}: {label:string;onPress:()=>void;secondary?:boolean;danger?:boolean;disabled?:boolean}) {
   return <Pressable disabled={disabled} onPress={onPress} style={[s.action,secondary&&s.secondary,danger&&s.danger,disabled&&s.disabled]}><Text style={[s.actionText,secondary&&s.secondaryText]}>{label}</Text></Pressable>;
 }
