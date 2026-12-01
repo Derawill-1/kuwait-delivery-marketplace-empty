@@ -8,11 +8,12 @@ RABTA is a delivery marketplace connecting businesses with independent riders. T
 
 | Platform | Web | Android | iOS |
 |---|---|---|---|
-| Rider | Legacy web experience; native is the target | Native app | Native app |
-| Vendor | Web portal | Native app | Native app |
-| Admin | Web portal | Not in target scope | Not in target scope |
+| Rider | Legacy/transition experience | Native app | Native app |
+| Vendor | Full vendor portal | Native app | Native app |
+| Admin staff | Full departmental admin portal | No | No |
+| Owner / Super Admin | Owner workspace (web access as authorized) | Dedicated owner app | Dedicated owner app |
 
-**Target architecture:** Rider and Vendor are supported on native Android and iOS. Vendor and Admin also have web portals. Admin is web-only. Do not build or release a native Admin app unless the project owner explicitly changes this requirement.
+**Target architecture:** Rider is native Android/iOS. Vendor is web plus native Android/iOS. Departmental Admin staff use the web portal. The platform Owner/Super Admin also has a separate, owner-only native Android/iOS companion app for monitoring, alerts and essential owner actions. The Super Admin app is not a general staff Admin app; it must enforce owner-level authorization on the server and in the client. The full operational workspace remains on the web.
 
 ## Technology
 
@@ -29,13 +30,13 @@ The web portals and native apps use the shared Supabase backend. Preserve existi
 | Path | Purpose |
 |---|---|
 | `src/` | Web application, including public pages and Vendor/Admin portals |
-| `rabta-native/` | Native mobile application source |
+| `rabta-native/` | Role-configured native mobile apps: Rider, Vendor and Owner/Super Admin |
 | `supabase/` | Supabase configuration and backend resources |
 | `database/` | Database-related project resources, where present |
 | `scripts/` | Development and maintenance scripts |
 | `docs/` | Project documentation and handover notes |
 
-Some folders or resources may evolve. Check the actual repository before assuming a path or implementation exists.
+The native Admin/Super Admin experience is a distinct owner-only mobile product, not the departmental Admin web portal. Some folders or resources may evolve. Check the actual repository before assuming a path or implementation exists.
 
 ## Product and design principles
 
