@@ -60,6 +60,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [resetBusy, setResetBusy] = useState(false);
   const [reviewNote, setReviewNote] = useState('');
   const [vendorReviewNotes, setVendorReviewNotes] = useState<Record<string, string>>({});
+  const [expandedComplianceId, setExpandedComplianceId] = useState<string | null>(null);
   const [settingValues, setSettingValues] = useState({ pickup_handling_minutes: '5', customer_handover_minutes: '5' });
   const [supportValues, setSupportValues] = useState({ support_whatsapp: '', support_email: '', support_message_en: '', support_message_ar: '', support_hours_en: '', support_hours_ar: '' });
   const [newCase, setNewCase] = useState({ category: 'delivery', priority: 'normal', subject: '', description: '' });
@@ -85,6 +86,57 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
     catch { setError('Unable to open the secure document link on this device.'); }
   }
 
+  async function acknowledgeContactCheck(record: Row, kind: 'whatsapp' | 'call') {
+    const userId = String(record.user_id ?? '');
+    const isRider = record._record_type === 'rider_verification';
+    const phone = String(isRider ? record.whatsapp_mobile ?? '' : record.mobile_number ?? '').replace(/[^0-9]/g,'');
+    if (!phone) { setError('No contact number is recorded for this account.'); return; }
+    try {
+      await Linking.openURL(kind === 'whatsapp' ? 'https://wa.me/' + phone : 'tel:' + phone);
+      Alert.alert(kind === 'whatsapp' ? 'WhatsApp check' : 'Local call check','After completing the contact check, confirm it here. Do not acknowledge a check that was not completed.',[
+        {text:'Not completed',style:'cancel'},
+        {text:'Mark checked',onPress:()=>void (async()=>{
+          const note=vendorReviewNotes[userId]||null;
+          const result=isRider
+            ? await supabase.rpc('rabta_admin_update_rider_contact_check',{p_user_id:userId,p_whatsapp_checked:kind==='whatsapp'||Boolean(record.whatsapp_contact_checked),p_call_checked:kind==='call'||Boolean(record.local_call_checked),p_note:note})
+            : await supabase.rpc('rabta_admin_update_vendor_contact_check',{p_user_id:userId,p_whatsapp_checked:kind==='whatsapp'||Boolean(record.whatsapp_contact_checked),p_call_checked:kind==='call'||Boolean(record.local_call_checked),p_status:'pending',p_note:note});
+          if(result.error)setError(result.error.message);else{setNotice((kind==='whatsapp'?'WhatsApp':'Local call')+' check acknowledged.');void load();}
+        })()}
+      ]);
+    } catch { setError(kind==='whatsapp'?'Unable to open WhatsApp on this device.':'Unable to open the phone dialler.'); }
+  }
+
+  function renderComplianceRecord(r: Row, index: number) {
+    const id=String(r.user_id??r.id??index);
+    const type=String(r._record_type??'incident');
+    const expanded=expandedComplianceId===id;
+    const rider=type==='rider_verification';
+    const vendor=type==='vendor_verification';
+    const name=String(rider?r.full_name??'Rider':vendor?r.business_name??'Vendor':r.title??r.category??'Safety incident');
+    const status=String(rider?r.verification_status??'unsubmitted':vendor?r.contact_verification_status??r.account_status??'pending':r.status??'open').replaceAll('_',' ');
+    const wa=Boolean(r.whatsapp_contact_checked);
+    const call=Boolean(r.local_call_checked);
+    const canVerify=rider?can('riders.verify'):can('vendors.manage');
+    const note=vendorReviewNotes[id]??'';
+    return <View key={id} style={st.complianceCard}>
+      <Pressable onPress={()=>setExpandedComplianceId(expanded?null:id)} style={st.complianceHeader}>
+        <View style={{flex:1}}><Text style={st.rowTitle}>{name}</Text><Text style={st.copy}>{rider?'Rider':vendor?'Vendor':'Safety'} · {status} {(rider||vendor)?' · '+(wa?'✓':'○')+' WhatsApp · '+(call?'✓':'○')+' Call':''}</Text><Text style={st.previewLabel}>{expanded?'Hide details ▲':'Review details ▼'}</Text></View>
+      </Pressable>
+      {expanded&&<View style={st.complianceDetails}>
+        <Text style={st.copy}>{rider?'Civil ID: '+String(r.civil_id_number??'Not provided')+' · Mobile: '+String(r.whatsapp_mobile??'Not provided'):vendor?'Vendor no.: '+String(r.vendor_number??'—')+' · Mobile: '+String(r.mobile_number??'Not provided'):'Category: '+String(r.category??'safety')+' · Severity: '+String(r.severity??'—')}</Text>
+        {rider&&<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.civil_id_front_path)}><Text style={st.secondaryText}>Civil ID front</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.civil_id_back_path)}><Text style={st.secondaryText}>Civil ID back</Text></Pressable></View>}
+        {(rider||vendor)&&canVerify&&<View>
+          <View style={st.actions}><Pressable style={[st.smallButton,wa&&st.checkComplete]} onPress={()=>void acknowledgeContactCheck(r,'whatsapp')}><Text style={[st.secondaryText,wa&&st.checkCompleteText]}>{wa?'✓ WhatsApp checked':'WhatsApp'}</Text></Pressable><Pressable style={[st.smallButton,call&&st.checkComplete]} onPress={()=>void acknowledgeContactCheck(r,'call')}><Text style={[st.secondaryText,call&&st.checkCompleteText]}>{call?'✓ Local call checked':'Local call'}</Text></Pressable></View>
+          <TextInput value={note} onChangeText={v=>setVendorReviewNotes(p=>({...p,[id]:v}))} placeholder='Optional review note or update request reason' style={st.input}/>
+          <View style={st.actions}><Pressable disabled={!wa||!call} style={[st.smallButton,(!wa||!call)&&st.disabled]} onPress={()=>void (async()=>{const result=rider?await supabase.rpc('rabta_admin_review_rider_verification',{p_user_id:id,p_decision:'approved',p_note:null}):await supabase.rpc('rabta_admin_update_vendor_contact_check',{p_user_id:id,p_whatsapp_checked:true,p_call_checked:true,p_status:'verified',p_note:note||null});if(result.error)setError(result.error.message);else{setNotice((rider?'Rider':'Vendor')+' verified successfully.');void load();}})()}><Text style={st.secondaryText}>Verify {rider?'rider':'vendor'}</Text></Pressable>
+          <Pressable disabled={!wa||!call} style={[st.smallButton,(!wa||!call)&&st.disabled]} onPress={()=>void (async()=>{const result=rider?await supabase.rpc('rabta_admin_review_rider_verification',{p_user_id:id,p_decision:'request_resubmission',p_note:note.trim()||'Please update your identity/contact details.'}):await supabase.rpc('rabta_admin_update_vendor_contact_check',{p_user_id:id,p_whatsapp_checked:wa,p_call_checked:call,p_status:'update_requested',p_note:note.trim()||'Please update your contact details.'});if(result.error)setError(result.error.message);else{setNotice('Update requested.');void load();}})()}><Text style={st.secondaryText}>Request update</Text></Pressable></View>
+          {(!wa||!call)&&<Text style={st.previewLabel}>Pending · complete both contact checks before verification.</Text>}
+          {!!r.review_note&&<Text style={st.copy}>Review note: {String(r.review_note)}</Text>}{!!r.contact_verification_note&&<Text style={st.copy}>Contact note: {String(r.contact_verification_note)}</Text>}
+        </View>}
+        {type==='incident'&&can('incidents.manage')&&<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_incident',{p_incident_id:String(r.id),p_status:'investigating',p_outcome_note:null,p_assigned_to:null});if(e)setError(e.message);else{setNotice('Incident investigation started.');void load();}})()}><Text style={st.secondaryText}>Investigate</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_incident',{p_incident_id:String(r.id),p_status:'resolved',p_outcome_note:note||null,p_assigned_to:null});if(e)setError(e.message);else{setNotice('Incident resolved.');void load();}})()}><Text style={st.secondaryText}>Resolve</Text></Pressable></View>}
+      </View>}
+    </View>;
+  }
   const load = useCallback(async () => {
     setError('');
     setLoading(true);
@@ -234,7 +286,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
             </View>
           </View>}
           {section==='finance' && can('payment_accounts.manage') && <View style={st.card}><Text style={st.rowTitle}>RABTA receiving account</Text>{(['label','holder','bank','iban','wamd','instructions'] as const).map(k=><TextInput key={k} value={paymentAccount[k]} onChangeText={v=>setPaymentAccount(p=>({...p,[k]:v}))} placeholder={k.replaceAll('_',' ')} style={st.input}/>)}<Pressable style={st.secondaryButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_save_payment_account',{p_account_label:paymentAccount.label,p_account_holder_name:paymentAccount.holder,p_bank_name:paymentAccount.bank,p_iban:paymentAccount.iban,p_wamd_number:paymentAccount.wamd,p_payment_instructions:paymentAccount.instructions,p_is_active:true});if(e)setError(e.message);else setNotice('Receiving account saved.')})()}><Text style={st.secondaryText}>Save receiving account</Text></Pressable></View>}
-          {rows.length===0?<Text style={st.empty}>No records returned.</Text>:rows.map((r,i)=><View key={String(r.id??r.order_id??r.user_id??i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number??r.case_number??r.full_name??r.business_name??r.title??r.event_type??r.setting_key??r.account_label??r.id??'RABTA record')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k,v])=>!['id','user_id','order_id'].includes(k)&&!k.toLowerCase().includes('path')&&v!==null&&typeof v!=='object').slice(0,8).map(([k,v])=>k.replaceAll('_',' ')+': '+String(v)).join(' · ')}</Text>
+          {rows.length===0?<Text style={st.empty}>No records returned.</Text>:rows.map((r,i)=>section==='compliance'?renderComplianceRecord(r,i):<View key={String(r.id??r.order_id??r.user_id??i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number??r.case_number??r.full_name??r.business_name??r.title??r.event_type??r.setting_key??r.account_label??r.id??'RABTA record')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k,v])=>!['id','user_id','order_id'].includes(k)&&!k.toLowerCase().includes('path')&&v!==null&&typeof v!=='object').slice(0,8).map(([k,v])=>k.replaceAll('_',' ')+': '+String(v)).join(' · ')}</Text>
             {section==='support'&&can('support.manage')&&r.id?<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_support_case',{p_case_id:String(r.id),p_status:'in_progress',p_resolution_note:null});if(e)setError(e.message);else{setNotice('Case started.');void load()}})()}><Text style={st.secondaryText}>Start</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_update_support_case',{p_case_id:String(r.id),p_status:'resolved',p_resolution_note:reviewNote||null});if(e)setError(e.message);else{setNotice('Case resolved.');void load()}})()}><Text style={st.secondaryText}>Resolve</Text></Pressable></View>:null}
             {section==='compliance'&&r._record_type==='rider_verification'?<View style={st.actions}>
               <Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.civil_id_front_path)}><Text style={st.secondaryText}>View Civil ID front</Text></Pressable>
