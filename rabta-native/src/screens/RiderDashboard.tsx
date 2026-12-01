@@ -309,10 +309,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       const path = auth.user.id + '/' + kind.replace('_path','') + '-' + Date.now() + '.' + ext;
       const { error: uploadError } = await supabase.storage.from('rider-private-documents').upload(path, bytes, { contentType: asset.mimeType ?? 'image/jpeg', upsert: true });
       if (uploadError) throw uploadError;
-      const { error: updateError } = await supabase.from('rider_profiles').update({ [kind]: path }).eq('user_id', auth.user.id);
-      if (updateError) throw updateError;
       setProfile(p => ({ ...p, [kind]: path }));
-      setNotice(kind === 'profile_photo_path' ? 'Profile photo uploaded.' : 'Civil ID image uploaded securely.');
+      setNotice('Image uploaded. Save the Compliance card to confirm your documents.');
     } catch (e) { setError(errorMessage(e)); }
     finally { setAccountBusy(false); }
   }
@@ -326,35 +324,59 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     ]);
   }
 
-  async function saveAccount() {
+  async function saveProfileDetails() {
     setAccountBusy(true); setError(''); setNotice('');
     try {
-      const { data: auth, error: authError } = await supabase.auth.getUser();
-      if (authError || !auth.user) throw authError ?? new Error('Please sign in again.');
-      const { error: saveError } = await supabase.from('rider_profiles').update({
-        full_name: String(profile.full_name ?? '').trim(),
-        nationality: String(profile.nationality ?? '').trim(),
-        civil_id_number: String(profile.civil_id_number ?? '').trim(),
-        whatsapp_mobile: String(profile.whatsapp_mobile ?? '').trim(),
-        vehicle_type: profile.vehicle_type,
-        vehicle_registration: String(profile.vehicle_registration ?? '').trim(),
-      }).eq('user_id', auth.user.id);
-      if (saveError) throw saveError;
-      if (String(payout.payout_holder ?? payout.account_holder_name ?? '').trim() || String(payout.payout_account ?? payout.wamd_number ?? '').trim() || String(payout.payout_iban ?? payout.iban ?? '').trim()) {
-        const method = payout.payout_method ?? payout.method ?? 'WAMD';
-        const { error: payoutError } = await supabase.rpc('rider_save_payout_destination', {
-          p_method: method,
-          p_account_holder_name: String(payout.payout_holder ?? payout.account_holder_name ?? '').trim(),
-          p_wamd_number: method === 'WAMD' ? String(payout.payout_account ?? payout.wamd_number ?? '').trim() : null,
-          p_bank_name: method === 'IBAN' ? String(payout.payout_bank ?? payout.bank_name ?? '').trim() : null,
-          p_iban: method === 'IBAN' ? String(payout.payout_iban ?? payout.iban ?? '').trim() : null,
-        });
-        if (payoutError) throw payoutError;
-      }
-      setNotice('Profile saved. Any changed payout destination is pending verification.');
+      const {data:auth,error:authError}=await supabase.auth.getUser();
+      if(authError||!auth.user)throw authError??new Error('Please sign in again.');
+      const {error}=await supabase.from('rider_profiles').update({
+        full_name:String(profile.full_name??'').trim(),
+        civil_id_number:String(profile.civil_id_number??'').trim(),
+        nationality:String(profile.nationality??'').trim(),
+        whatsapp_mobile:String(profile.whatsapp_mobile??'').trim(),
+        vehicle_type:profile.vehicle_type,
+        vehicle_registration:String(profile.vehicle_registration??'').trim(),
+      }).eq('user_id',auth.user.id);
+      if(error)throw error;
+      setNotice('Personal and vehicle details saved.');
       await loadAccount();
-    } catch (e) { setError(errorMessage(e)); }
-    finally { setAccountBusy(false); }
+    } catch(e){setError(errorMessage(e));}
+    finally{setAccountBusy(false);}
+  }
+
+  async function saveComplianceDocuments() {
+    setAccountBusy(true); setError(''); setNotice('');
+    try {
+      const {data:auth,error:authError}=await supabase.auth.getUser();
+      if(authError||!auth.user)throw authError??new Error('Please sign in again.');
+      const {error}=await supabase.from('rider_profiles').update({
+        civil_id_front_path:profile.civil_id_front_path??null,
+        civil_id_back_path:profile.civil_id_back_path??null,
+        profile_photo_path:profile.profile_photo_path??null,
+      }).eq('user_id',auth.user.id);
+      if(error)throw error;
+      setNotice('Compliance documents saved securely.');
+      await loadAccount();
+    } catch(e){setError(errorMessage(e));}
+    finally{setAccountBusy(false);}
+  }
+
+  async function savePayoutDetails() {
+    setAccountBusy(true); setError(''); setNotice('');
+    try {
+      const method=payout.payout_method??payout.method??'WAMD';
+      const {error}=await supabase.rpc('rider_save_payout_destination',{
+        p_method:method,
+        p_account_holder_name:String(payout.payout_holder??payout.account_holder_name??'').trim(),
+        p_wamd_number:method==='WAMD'?String(payout.payout_account??payout.wamd_number??'').trim():null,
+        p_bank_name:method==='IBAN'?String(payout.payout_bank??payout.bank_name??'').trim():null,
+        p_iban:method==='IBAN'?String(payout.payout_iban??payout.iban??'').trim():null,
+      });
+      if(error)throw error;
+      setNotice('Payout account details saved. Changes remain subject to verification.');
+      await loadAccount();
+    } catch(e){setError(errorMessage(e));}
+    finally{setAccountBusy(false);}
   }
 
   async function requestPayout() {
@@ -827,6 +849,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>setTab('alerts')} style={styles.headerNotification}>
+          <Text style={styles.headerNotificationIcon}>♧</Text>
+          {notifications.some(n=>!n.read_at)?<View style={styles.notificationDot}/>:null}
+        </Pressable>
       </View>
 
       {!canAcceptTasks && (
@@ -877,36 +903,69 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             </View>
           )}
           {tab === 'profile' && (
-            <View style={styles.card}>
-              <Text style={styles.heading}>Rider profile & compliance</Text>
-              <Text style={styles.muted}>Verification: {String(profile.verification_status ?? profile.account_status ?? 'not submitted').replace(/_/g,' ')}</Text>
-              {(['full_name','nationality','civil_id_number','whatsapp_mobile','vehicle_registration'] as const).map(key => <View key={key} style={{marginTop:10}}><Text style={styles.fieldLabel}>{key.replace(/_/g,' ').toUpperCase()}</Text><TextInput value={String(profile[key] ?? '')} onChangeText={v=>setProfile(p=>({...p,[key]:v}))} style={styles.accountInput} /></View>)}
-              <Text style={styles.fieldLabel}>VEHICLE TYPE</Text>
-              <View style={styles.stopActions}>{(['Car','Bike'] as const).map(v=><Pressable key={v} onPress={()=>setProfile(p=>({...p,vehicle_type:v}))} style={[styles.smallButton,profile.vehicle_type===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
-              <Text style={styles.fieldLabel}>PAYOUT DESTINATION</Text>
-              <View style={styles.stopActions}>{(['WAMD','IBAN'] as const).map(v=><Pressable key={v} onPress={()=>setPayout(p=>({...p,payout_method:v}))} style={[styles.smallButton,(payout.payout_method??payout.method??'WAMD')===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
-              <Text style={styles.fieldLabel}>ACCOUNT HOLDER</Text><TextInput value={String(payout.payout_holder??payout.account_holder_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_holder:v}))} style={styles.accountInput}/>
-              {(payout.payout_method??payout.method??'WAMD')==='WAMD' ? <><Text style={styles.fieldLabel}>WAMD NUMBER</Text><TextInput value={String(payout.payout_account??payout.wamd_number??'')} onChangeText={v=>setPayout(p=>({...p,payout_account:v}))} style={styles.accountInput}/></> : <><Text style={styles.fieldLabel}>BANK NAME</Text><TextInput value={String(payout.payout_bank??payout.bank_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_bank:v}))} style={styles.accountInput}/><Text style={styles.fieldLabel}>IBAN</Text><TextInput value={String(payout.payout_iban??payout.iban??'')} onChangeText={v=>setPayout(p=>({...p,payout_iban:v}))} style={styles.accountInput}/></>}
-              <Text style={styles.fieldLabel}>IDENTITY DOCUMENT IMAGES</Text>
-              {([
-                ['civil_id_front_path','Civil ID front'],
-                ['civil_id_back_path','Civil ID back'],
-                ['profile_photo_path','Rider profile photo'],
-              ] as const).map(([key,label])=><View key={key} style={[styles.stopActions,{alignItems:'center',marginTop:8}]}>
-                <Text style={[styles.muted,{flex:1}]}>{label}: {profile[key] ? 'Uploaded ✓' : 'Not uploaded'}</Text>
-                <Pressable disabled={accountBusy} style={styles.smallButton} onPress={()=>chooseRiderImage(key)}><Text style={styles.smallButtonText}>{profile[key]?'Replace image':'Capture / choose'}</Text></Pressable>
-              </View>)}
-              <Text style={styles.muted}>Your Civil ID images are stored in a private bucket. Only you and authorized compliance reviewers can access them.</Text>
-              <Button label={accountBusy?'Please wait…':'Save profile & payout details'} disabled={accountBusy} onPress={()=>void saveAccount()}/>
-              <Button label="Submit identity for verification" disabled={accountBusy || !String(profile.civil_id_number??'').trim() || !profile.civil_id_front_path || !profile.civil_id_back_path || profile.verification_status==='approved'} onPress={()=>void (async()=>{setAccountBusy(true);setError('');try{const {data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user)throw authError??new Error('Please sign in again.');const {error:saveError}=await supabase.from('rider_profiles').update({civil_id_number:String(profile.civil_id_number??'').trim()}).eq('user_id',auth.user.id);if(saveError)throw saveError;const {error:e}=await supabase.rpc('rider_submit_verification');if(e)throw e;setNotice('Civil ID submitted for RABTA review.');await loadAccount();}catch(e){setError(errorMessage(e));}finally{setAccountBusy(false);}})()}/>
-              <AccountPreferences />
-              <View style={[styles.stopCard,{direction:isRTL?'rtl':'ltr'}]}>
-                <Text style={styles.stopTitle}>{t('Help & Support','المساعدة والدعم')}</Text>
+            <>
+              <View style={styles.card}>
+                <View style={styles.cardHeader}><Text style={styles.cardTitle}>Personal & vehicle profile</Text><Text style={styles.tag}>Profile</Text></View>
+                <Text style={styles.muted}>Keep your personal and vehicle information accurate so RABTA can identify and contact you.</Text>
+                {([
+                  ['full_name','Full name'],['civil_id_number','Civil ID number'],['nationality','Nationality'],
+                  ['whatsapp_mobile','WhatsApp number'],['vehicle_registration','Vehicle registration number'],
+                ] as const).map(([key,label])=><View key={key} style={{marginTop:10}}>
+                  <Text style={styles.fieldLabel}>{label.toUpperCase()}</Text>
+                  <TextInput value={String(profile[key]??'')} onChangeText={v=>setProfile(p=>({...p,[key]:v}))} style={styles.accountInput}/>
+                </View>)}
+                <Text style={styles.fieldLabel}>VEHICLE TYPE</Text>
+                <View style={styles.stopActions}>{(['Car','Bike'] as const).map(v=><Pressable key={v} onPress={()=>setProfile(p=>({...p,vehicle_type:v}))} style={[styles.smallButton,profile.vehicle_type===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
+                <Button label={accountBusy?'Saving…':'Save profile'} disabled={accountBusy} onPress={()=>void saveProfileDetails()}/>
+              </View>
+
+              <View style={styles.card}>
+                <View style={styles.cardHeader}><Text style={styles.cardTitle}>Compliance documents</Text><Text style={styles.tag}>{String(profile.verification_status??'not submitted').replace(/_/g,' ')}</Text></View>
+                <Text style={styles.muted}>Upload clear images of both sides of your Civil ID and a current profile photo. Documents are stored privately for authorized compliance review.</Text>
+                {([
+                  ['civil_id_front_path','Civil ID front'],['civil_id_back_path','Civil ID back'],['profile_photo_path','Rider profile photo'],
+                ] as const).map(([key,label])=><View key={key} style={[styles.stopActions,{alignItems:'center',marginTop:12}]}>
+                  <View style={{flex:1}}><Text style={styles.stopTitle}>{label}</Text><Text style={styles.muted}>{profile[key]?'Uploaded ✓':'Not uploaded'}</Text></View>
+                  <Pressable disabled={accountBusy} style={styles.smallButton} onPress={()=>chooseRiderImage(key)}><Text style={styles.smallButtonText}>{profile[key]?'Replace':'Upload'}</Text></Pressable>
+                </View>)}
+                <Button label={accountBusy?'Saving…':'Save compliance documents'} disabled={accountBusy||(!profile.civil_id_front_path&&!profile.civil_id_back_path&&!profile.profile_photo_path)} onPress={()=>void saveComplianceDocuments()}/>
+                <Button label={accountBusy?'Please wait…':'Submit identity for verification'} disabled={accountBusy||!String(profile.civil_id_number??'').trim()||!profile.civil_id_front_path||!profile.civil_id_back_path||profile.verification_status==='approved'} onPress={()=>void(async()=>{
+                  setAccountBusy(true);setError('');
+                  try{
+                    const {data:auth,error:authError}=await supabase.auth.getUser();
+                    if(authError||!auth.user)throw authError??new Error('Please sign in again.');
+                    const {error:saveError}=await supabase.from('rider_profiles').update({
+                      civil_id_number:String(profile.civil_id_number??'').trim(),
+                      civil_id_front_path:profile.civil_id_front_path,civil_id_back_path:profile.civil_id_back_path,
+                      profile_photo_path:profile.profile_photo_path??null,
+                    }).eq('user_id',auth.user.id);
+                    if(saveError)throw saveError;
+                    const {error}=await supabase.rpc('rider_submit_verification');
+                    if(error)throw error;
+                    setNotice('Civil ID submitted for RABTA review.');
+                    await loadAccount();
+                  }catch(e){setError(errorMessage(e));}
+                  finally{setAccountBusy(false);}
+                })()}/>
+              </View>
+
+              <View style={styles.card}>
+                <View style={styles.cardHeader}><Text style={styles.cardTitle}>Account details</Text><Text style={styles.tag}>Payouts</Text></View>
+                <Text style={styles.muted}>Manage the bank or WAMD destination used for rider payouts.</Text>
+                <Text style={styles.fieldLabel}>PAYOUT METHOD</Text>
+                <View style={styles.stopActions}>{(['WAMD','IBAN'] as const).map(v=><Pressable key={v} onPress={()=>setPayout(p=>({...p,payout_method:v}))} style={[styles.smallButton,(payout.payout_method??payout.method??'WAMD')===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
+                <Text style={styles.fieldLabel}>ACCOUNT HOLDER</Text><TextInput value={String(payout.payout_holder??payout.account_holder_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_holder:v}))} style={styles.accountInput}/>
+                {(payout.payout_method??payout.method??'WAMD')==='WAMD'
+                  ? <><Text style={styles.fieldLabel}>WAMD NUMBER</Text><TextInput value={String(payout.payout_account??payout.wamd_number??'')} onChangeText={v=>setPayout(p=>({...p,payout_account:v}))} style={styles.accountInput}/></>
+                  : <><Text style={styles.fieldLabel}>BANK NAME</Text><TextInput value={String(payout.payout_bank??payout.bank_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_bank:v}))} style={styles.accountInput}/><Text style={styles.fieldLabel}>IBAN</Text><TextInput value={String(payout.payout_iban??payout.iban??'')} onChangeText={v=>setPayout(p=>({...p,payout_iban:v}))} style={styles.accountInput}/>}
+                <Button label={accountBusy?'Saving…':'Save account details'} disabled={accountBusy} onPress={()=>void savePayoutDetails()}/>
+              </View>
+
+              <View style={styles.card}>
+                <View style={styles.cardHeader}><Text style={styles.cardTitle}>{t('Help & Support','المساعدة والدعم')}</Text></View>
                 <Text style={styles.muted}>{t('Get help with your rider account, deliveries, payments or app issues.','احصل على المساعدة بشأن حساب السائق أو التوصيلات أو المدفوعات أو مشكلات التطبيق.')}</Text>
-                <Pressable onPress={()=>setHelpExpanded(v=>!v)} style={styles.smallButton}>
-                  <Text style={styles.smallButtonText}>{helpExpanded ? t('Hide rider guide','إخفاء دليل السائق') : t('Open rider guide','فتح دليل السائق')}</Text>
-                </Pressable>
-                {helpExpanded && <View style={{marginTop:12}}>
+                <Pressable onPress={()=>setHelpExpanded(v=>!v)} style={styles.smallButton}><Text style={styles.smallButtonText}>{helpExpanded?t('Hide rider guide','إخفاء دليل السائق'):t('Open rider guide','فتح دليل السائق')}</Text></Pressable>
+                {helpExpanded&&<View style={{marginTop:12}}>
                   {[
                     ['1. Account approval','Complete your rider profile and submit the required identity documents. You can browse available deliveries while your account is under review, but task acceptance requires approval.'],
                     ['2. Find and accept a job','Open Jobs, review the pickup, route and delivery details, then accept only when you are ready. You can hold one active task at a time.'],
@@ -916,17 +975,18 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                     ['6. App or delivery problem','Refresh using pull-down on the screen. If the issue remains, contact RABTA support and include the order number and a short description. Never share your password or verification codes.'],
                   ].map(([title,body])=><View key={title} style={{marginTop:10}}><Text style={styles.stopTitle}>{title}</Text><Text style={styles.muted}>{body}</Text></View>)}
                 </View>}
-                {!!(language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en) && <Text style={styles.muted}>{language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en}</Text>}
-                {!!(language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en) && <Text style={styles.muted}>{t('Support hours: ','ساعات الدعم: ')}{language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en}</Text>}
+                {!!(language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en)&&<Text style={styles.muted}>{language==='ar'?supportSettings.support_message_ar:supportSettings.support_message_en}</Text>}
+                {!!(language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en)&&<Text style={styles.muted}>{t('Support hours: ','ساعات الدعم: ')}{language==='ar'?supportSettings.support_hours_ar:supportSettings.support_hours_en}</Text>}
                 <View style={styles.stopActions}>
-                  {!!supportSettings.support_whatsapp && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my rider account.')).catch(()=>setError('Could not open WhatsApp on this device.'))}><Text style={styles.smallButtonText}>{t('WhatsApp support','دعم واتساب')}</Text></Pressable>}
-                  {!!supportSettings.support_email && <Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Rider Support')).catch(()=>setError('Could not open your email app.'))}><Text style={styles.smallButtonText}>{t('Email support','دعم البريد الإلكتروني')}</Text></Pressable>}
+                  {!!supportSettings.support_whatsapp&&<Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my rider account.')).catch(()=>setError('Could not open WhatsApp on this device.'))}><Text style={styles.smallButtonText}>{t('WhatsApp support','دعم واتساب')}</Text></Pressable>}
+                  {!!supportSettings.support_email&&<Pressable style={styles.smallButton} onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Rider Support')).catch(()=>setError('Could not open your email app.'))}><Text style={styles.smallButtonText}>{t('Email support','دعم البريد الإلكتروني')}</Text></Pressable>}
                 </View>
-                {!supportSettings.support_whatsapp && !supportSettings.support_email && <Text style={styles.muted}>{t('RABTA support contact details will appear here when configured by an authorized administrator.','ستظهر بيانات الاتصال بدعم RABTA هنا بعد إعدادها من قبل مسؤول مخوّل.')}</Text>}
+                {!supportSettings.support_whatsapp&&!supportSettings.support_email&&<Text style={styles.muted}>{t('RABTA support contact details will appear here when configured by an authorized administrator.','ستظهر بيانات الاتصال بدعم RABTA هنا بعد إعدادها من قبل مسؤول مخوّل.')}</Text>}
               </View>
-              <Button label="Notifications" onPress={() => setTab('alerts')} />
-              {onSignOut ? <Button label="Sign out" onPress={onSignOut} /> : null}
-            </View>
+
+              <AccountPreferences />
+              {onSignOut?<Pressable style={styles.signOutAccount} onPress={onSignOut}><Text style={styles.signOutAccountText}>Sign out</Text></Pressable>:null}
+            </>
           )}
           {tab === 'alerts' && (
             <View style={styles.card}>
@@ -962,6 +1022,9 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
   },
   header: {
     backgroundColor: '#173F35',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingTop: 54,
     paddingBottom: 22,
     paddingHorizontal: 22,
@@ -974,6 +1037,11 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
   },
   signOut: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
   signOutText: { color: '#FFFFFF', fontWeight: '700' },
+  headerNotification: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: '#78978C', alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  headerNotificationIcon: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
+  notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: '#F2B84B', borderWidth: 1, borderColor: '#173F35' },
+  signOutAccount: { borderWidth: 1, borderColor: isDark ? '#805B5B' : '#D9BABA', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 2, marginBottom: 18, backgroundColor: isDark ? '#302020' : '#FFF9F8' },
+  signOutAccountText: { color: isDark ? '#F0B5B5' : '#8B3434', fontWeight: '800', fontSize: 14 },
   accountInput: { borderWidth: 1, borderColor: isDark ? '#40564A' : '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: isDark ? '#E3ECE6' : '#26342C', backgroundColor: isDark ? '#1B2822' : '#FFFFFF' },
   headerSubtitle: {
     color: '#D7E8DF',
@@ -1070,19 +1138,23 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     marginTop: 12,
   },
   smallButton: {
-    backgroundColor: '#173F35',
+    backgroundColor: isDark ? '#202F27' : '#FFFFFF',
+    borderWidth: 1,
+    borderColor: isDark ? '#60796A' : '#B8C9BD',
     paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 9,
+    paddingHorizontal: 13,
+    borderRadius: 11,
   },
   completeButton: {
-    backgroundColor: '#276749',
+    backgroundColor: isDark ? '#263F30' : '#EDF6EF',
+    borderColor: isDark ? '#76A987' : '#78A889',
   },
   skipButton: {
-    backgroundColor: '#8A4B16',
+    backgroundColor: isDark ? '#3A2C1D' : '#FFF7EB',
+    borderColor: isDark ? '#A47A42' : '#D8B783',
   },
   smallButtonText: {
-    color: '#FFFFFF',
+    color: isDark ? '#E3ECE6' : '#294337',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1098,18 +1170,20 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     fontWeight: '800',
   },
   button: {
-    backgroundColor: '#173F35',
-    paddingVertical: 14,
+    backgroundColor: isDark ? '#21352A' : '#F1F6F2',
+    borderWidth: 1,
+    borderColor: isDark ? '#6D957B' : '#91AD99',
+    paddingVertical: 13,
     paddingHorizontal: 18,
-    borderRadius: 11,
+    borderRadius: 12,
     alignItems: 'center',
-    marginTop: 17,
+    marginTop: 16,
   },
   disabled: {
     opacity: 0.4,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: isDark ? '#D5EBDD' : '#173F35',
     fontSize: 14,
     fontWeight: '800',
   },
