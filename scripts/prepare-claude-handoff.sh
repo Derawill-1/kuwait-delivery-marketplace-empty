@@ -11,7 +11,8 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 cd "$ROOT"
 
 BRANCH="$(git branch --show-current)"
-SHORT_SHA="$(git rev-parse --short HEAD)"\nSAFE_BRANCH="${BRANCH//\\//-}"
+SHORT_SHA="$(git rev-parse --short HEAD)"
+SAFE_BRANCH="${BRANCH//\//-}"
 FULL_SHA="$(git rev-parse HEAD)"
 OUT_DIR="$ROOT/claude-handoff"
 mkdir -p "$OUT_DIR"
