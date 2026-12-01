@@ -117,7 +117,7 @@ workflows:
       - rabta-native/android/app/build/outputs/apk/debug/*.apk
 
   rabta-admin-android:
-    name: RABTA Admin Android
+    name: RABTA Super Admin Android
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -379,7 +379,7 @@ workflows:
             exit 1
           fi
           mkdir -p build/artifacts
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-admin-ios-simulator.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-super-admin-ios-simulator.zip"
     artifacts:
       - rabta-native/build/artifacts/*.zip
 
