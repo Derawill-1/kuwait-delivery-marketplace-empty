@@ -8,9 +8,10 @@ RABTA is one delivery marketplace with shared Supabase backend and three role ex
 
 - **Rider:** native Android and iOS apps.
 - **Vendor:** web portal **and** native Android and iOS apps.
-- **Admin:** web portal only.
+- **Departmental Admin staff:** web portal only.
+- **Platform Owner / Super Admin:** dedicated, owner-only native Android and iOS companion app, separate from the departmental Admin web portal.
 
-The root Vite/React application is the web platform (public landing site, Vendor portal, Admin portal, and legacy Rider web experience). The `rabta-native/` Expo/React Native application is the mobile codebase. It currently contains role-based Rider, Vendor and Admin screens, but the **target release architecture is Rider + Vendor native only**. Admin must remain web-only. Do not build, release, or extend a native Admin app unless the product owner explicitly changes this decision. Do not remove the existing native Admin code or old TWA assets without an approved migration plan.
+The root Vite/React application is the web platform (public landing site, Vendor portal, departmental Admin portal, and legacy Rider web experience). The `rabta-native/` Expo/React Native application contains role-configured Rider, Vendor and Owner/Super Admin apps. The Owner/Super Admin mobile app is an approved target, not legacy code. It is restricted to the platform owner (or an explicitly authorized owner-level identity), with server-enforced authorization; ordinary departmental Admin roles must not enter it. The full detailed operational workspace remains on the web. Do not conflate the owner app with the staff Admin portal.
 
 The Vendor native app is an additional channel, not a replacement for the Vendor website. Both channels must use the same Supabase data model and business rules.
 
@@ -30,9 +31,9 @@ Always inspect the current branch head before changing code. The baseline commit
 ## Build and release rules
 
 - **Codemagic is the chosen cloud build service for native apps.** Do not trigger GitHub Actions workflows; they are intentionally manual and GitHub Actions minutes are being conserved for another project.
-- The current `codemagic.yaml` contains Android workflows for Rider, Vendor and legacy Admin. It uses `mac_mini_m2`, Node 22, Java 17, Expo prebuild and Gradle debug APK packaging. Treat this as the current checked-in configuration, not proof that iOS workflows are already configured.
-- iOS builds are a required target for Rider and Vendor, but the checked-in Codemagic YAML at the handoff baseline does not yet define iOS workflows. Plan and implement them deliberately; do not claim iOS is ready until workflow configuration, signing, build and device/TestFlight validation are complete.
-- Admin is web-only in the target architecture. Its web deployment is separate from native Codemagic builds.
+- The current `codemagic.yaml` contains Android workflows for Rider, Vendor and Owner/Super Admin, plus unsigned iOS Simulator workflows for all three native roles. The Admin-labelled native workflow is the dedicated Owner/Super Admin app, not the departmental Admin web portal. Treat the YAML as configured source, not proof that a build has passed.
+- iOS Simulator workflows do not require Apple signing, but they do not produce installable physical-device/TestFlight releases. Those require Apple Developer membership, signing credentials, and separately validated release workflows.
+- The departmental Admin portal is web-only. The owner companion app is native Android/iOS and must remain owner-only.
 - Do not change build machine, workflow scope, signing, bundle identifiers, app versions or deployment configuration without explaining the impact and obtaining approval when it could affect cost, releases or existing users.
 - Root web commands: `npm install`, `npm run build`, `npm run lint`, `npm run test:source-audit`, `npm run test:e2e`.
 - Native project: `cd rabta-native && npm install`; Expo SDK is 58.x, React Native 0.88.x. Use SDK-compatible package versions and verify current official Expo documentation before using or adding Expo APIs.
@@ -50,7 +51,7 @@ Always inspect the current branch head before changing code. The baseline commit
 ## Product and design principles
 
 - Brand: **RABTA**. Tagline: **“Your Business. Your Rider. Connected.”**
-- Use one global, country-neutral master brand. Rider, Vendor and Admin web/mobile experiences have distinct role identities consistent with the master brand. No Kuwait-only landmarks or national symbols in the global logo.
+- Use one global, country-neutral master brand. Rider, Vendor, departmental Admin web, and Owner/Super Admin mobile experiences have distinct role identities consistent with the master brand. No Kuwait-only landmarks or national symbols in the global logo.
 - Material Design 3 principles, 8pt spacing grid, shared design tokens, consistent components, responsive layouts, accessible controls, clear states and feedback.
 - English and Arabic are supported. Arabic must be genuinely RTL, not merely translated text. Dark mode is required and must be tested for contrast and legibility.
 - Preserve workflows and established business rules. Avoid cosmetic rewrites that break existing flows.
@@ -75,7 +76,7 @@ Always inspect the current branch head before changing code. The baseline commit
 ## How to work
 
 1. Read the relevant source files, migrations and existing tests before editing.
-2. State which app/channel is affected: web Vendor, web Admin, native Rider, native Vendor, shared backend, or shared design system.
+2. State which app/channel is affected: public web, web Vendor, web departmental Admin, native Rider, native Vendor, native Owner/Super Admin, shared backend, or shared design system.
 3. Reuse existing Supabase RPCs, schema and security policies. Do not invent table/column/function names; inspect migrations and live definitions where authorized.
 4. Prefer a coherent root-cause correction over repeated patches. Do not create duplicate components or competing business logic between web and native.
 5. Keep web and native Vendor behaviour aligned. Share backend rules through Supabase rather than duplicating authority in the clients.
