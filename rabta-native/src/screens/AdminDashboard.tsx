@@ -262,7 +262,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       <ScrollView contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions'  : section === 'audit' ? 'Audit history' : section === 'account' ? 'Account' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
-        {loading ? <ActivityIndicator color="RABTA_COLORS.primary" style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : notice ? <Text style={st.notice}>{notice}</Text> : null}
+        {loading ? <ActivityIndicator color={RABTA_COLORS.primary} style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : notice ? <Text style={st.notice}>{notice}</Text> : null}
         {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => {
           const key = m.metric_key;
           const target: Section | null = key.includes('order') || key.includes('task') ? ((can('orders.view') || can('tasks.manage')) ? 'operations' : null)
@@ -365,7 +365,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
 
 const createAdminStyles = (isDark: boolean) => StyleSheet.create({
   root: { flex: 1, backgroundColor: isDark ? '#0D1712' : '#F4F6F3' },
-  header: { backgroundColor: 'RABTA_COLORS.primary', paddingHorizontal: 22, paddingTop: 48, paddingBottom: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  header: { backgroundColor: RABTA_COLORS.primary, paddingHorizontal: 22, paddingTop: 48, paddingBottom: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { fontSize: 25, fontWeight: '900', letterSpacing: 3, color: '#fff' },
   sub: { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: '#D5E8DD', marginTop: 3 },
   out: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
@@ -378,17 +378,17 @@ const createAdminStyles = (isDark: boolean) => StyleSheet.create({
   moreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   moreItem: { width: '48%', minHeight: 42, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, backgroundColor: isDark ? '#0D1712' : '#F4F6F3' },
   moreItemText: { color: isDark ? '#D6E2DA' : '#34423A', fontSize: 12, fontWeight: '700' },
-  bottomIndicator: { width: 20, height: 3, borderRadius: 2, backgroundColor: 'RABTA_COLORS.primary', marginTop: 5 },
+  bottomIndicator: { width: 20, height: 3, borderRadius: 2, backgroundColor: RABTA_COLORS.primary, marginTop: 5 },
   tabText: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', fontWeight: '700' },
-  activeText: { color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary' },
+  activeText: { color: isDark ? '#8FC7A6' : RABTA_COLORS.primary },
   content: { padding: 18, paddingBottom: 40 },
   title: { fontSize: 24, fontWeight: '900', color: isDark ? '#F1F5F2' : '#202824' },
   copy: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', marginTop: 5, lineHeight: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 },
   metric: { width: '47%', flexGrow: 1, backgroundColor: isDark ? '#1B2822' : '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1' },
   metricStatic: { opacity: 0.92 },
-  metricHint: { color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary', fontSize: 10, fontWeight: '800', marginTop: 6 },
-  metricValue: { fontSize: 26, fontWeight: '900', color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary' },
+  metricHint: { color: isDark ? '#8FC7A6' : RABTA_COLORS.primary, fontSize: 10, fontWeight: '800', marginTop: 6 },
+  metricValue: { fontSize: 26, fontWeight: '900', color: isDark ? '#8FC7A6' : RABTA_COLORS.primary },
   metricLabel: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', marginTop: 5, textTransform: 'capitalize' },
   complianceCard: { backgroundColor: isDark ? '#1B2822' : '#fff', borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1', borderRadius: 12, marginBottom: 8, overflow: 'hidden' },
   complianceHeader: { paddingHorizontal: 13, paddingVertical: 12, flexDirection: 'row', alignItems: 'center' },
@@ -400,16 +400,16 @@ const createAdminStyles = (isDark: boolean) => StyleSheet.create({
   rowTitle: { fontSize: 15, fontWeight: '800', color: isDark ? '#F1F5F2' : '#202824' },
   input: { backgroundColor: isDark ? '#111D17' : '#F8FAF8', borderWidth: 1, borderColor: isDark ? '#40564A' : '#CBD5CE', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: isDark ? '#F1F5F2' : '#202824', marginTop: 9 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  smallButton: { borderWidth: 1, borderColor: isDark ? '#6BAF88' : 'RABTA_COLORS.primary', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
+  smallButton: { borderWidth: 1, borderColor: isDark ? '#6BAF88' : RABTA_COLORS.primary, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
   empty: { marginTop: 20, color: isDark ? '#AAB9AF' : '#66716B' },
   error: { marginTop: 20, color: '#B42318' },
-  notice: { marginTop: 12, color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary', fontWeight: '700' },
+  notice: { marginTop: 12, color: isDark ? '#8FC7A6' : RABTA_COLORS.primary, fontWeight: '700' },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: isDark ? '#2C3D33' : '#EEF1ED' },
   previewLabel: { fontSize: 13, color: isDark ? '#B5C2B9' : '#56615A', flex: 1 },
-  previewValue: { fontSize: 15, color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary', fontWeight: '900' },
+  previewValue: { fontSize: 15, color: isDark ? '#8FC7A6' : RABTA_COLORS.primary, fontWeight: '900' },
   warning: { fontSize: 12, lineHeight: 18, color: isDark ? '#E7B66D' : '#8A4B10', backgroundColor: isDark ? '#392D1B' : '#FFF4E5', padding: 12, borderRadius: 10, marginTop: 14 },
-  secondaryButton: { alignItems: 'center', borderWidth: 1, borderColor: isDark ? '#6BAF88' : 'RABTA_COLORS.primary', borderRadius: 10, padding: 12, marginTop: 14 },
-  secondaryText: { color: isDark ? '#8FC7A6' : 'RABTA_COLORS.primary', fontWeight: '800' },
+  secondaryButton: { alignItems: 'center', borderWidth: 1, borderColor: isDark ? '#6BAF88' : RABTA_COLORS.primary, borderRadius: 10, padding: 12, marginTop: 14 },
+  secondaryText: { color: isDark ? '#8FC7A6' : RABTA_COLORS.primary, fontWeight: '800' },
   confirmLabel: { fontSize: 12, color: isDark ? '#B5C2B9' : '#56615A', fontWeight: '700', marginTop: 18 },
   phrase: { fontSize: 12, color: isDark ? '#F1F5F2' : '#202824', fontWeight: '900', marginTop: 5 },
   dangerButton: { backgroundColor: '#A62929', borderRadius: 10, alignItems: 'center', padding: 14, marginTop: 12 },
