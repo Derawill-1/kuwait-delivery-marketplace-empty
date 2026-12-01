@@ -24,17 +24,19 @@ The platform uses one shared Supabase backend for identity, data, business rules
 
 The architecture decision changed from the earlier approach. This is the target and must guide future work:
 
-| Role | Web | Native Android | Native iOS |
+| Role / audience | Web | Native Android | Native iOS |
 |---|---:|---:|---:|
-| Rider | Legacy/transition experience only; do not treat as the primary target | Yes | Yes |
-| Vendor | Yes — full vendor website portal | Yes — companion vendor app | Yes — companion vendor app |
-| Admin | Yes — full admin website portal | No | No |
+| Rider | Legacy/transition experience | Yes | Yes |
+| Vendor | Yes — full vendor portal | Yes — companion app | Yes — companion app |
+| Departmental Admin staff | Yes — full operations/admin portal | No | No |
+| Platform Owner / Super Admin | Owner access where authorized | Yes — dedicated owner app | Yes — dedicated owner app |
 
 Clarifications:
 - **Rider is native-first:** Android and iOS.
 - **Vendor is dual-channel:** web portal plus native Android and iOS apps. The website is not being replaced.
-- **Admin is web-only:** do not build or release an Admin native app going forward unless the owner explicitly changes this decision.
-- The current repository still contains an older role-based native Admin implementation and Android Admin workflow. Do not delete it blindly; mark it legacy and propose a safe retirement plan separately.
+- **Departmental Admin staff are web-only.**
+- **The Platform Owner/Super Admin has a separate native Android and iOS app.** This is an approved target architecture, not legacy code. It is owner-only and must enforce owner-level permissions; departmental staff accounts must be denied.
+- The detailed operational Admin workspace remains on the web. The owner app is a focused companion for platform monitoring, alerts, financial/payout oversight, approvals and essential owner actions; it must not become a second unrestricted staff portal.
 - The root web app still includes a Rider web experience. Preserve it for compatibility until the owner approves a migration/removal plan.
 - Old TWA assets and Capacitor dependencies may be transitional/legacy. Do not assume they are the new native architecture.
 
@@ -56,12 +58,12 @@ Clarifications:
 - `rabta-native/app.config.ts`: role-dependent Expo app identity, package ID and icon.
 - `rabta-native/src/screens/RiderDashboard.tsx`: Rider native experience.
 - `rabta-native/src/screens/VendorDashboard.tsx`: Vendor native experience.
-- `rabta-native/src/screens/AdminDashboard.tsx`: legacy native Admin experience; not part of target release architecture.
+- `rabta-native/src/screens/AdminDashboard.tsx`: dedicated Owner/Super Admin mobile dashboard; owner-only, distinct from departmental Admin web.
 - `rabta-native/src/screens/AuthScreen.tsx`: native authentication.
 - `rabta-native/src/components/AddressAutocomplete.tsx`, `RabtaMap.tsx`: native address/map UI.
 - `rabta-native/src/lib/`: Supabase, auth, authorization and preferences.
 - Native dependencies at baseline: Expo ~58.1, React Native 0.88.1, React 19.3, React Navigation 7, Supabase JS 2.119, Expo Notifications, Expo Image Picker, WebView and safe-area/screens packages.
-- Native app is role-configured by `EXPO_PUBLIC_APP_ROLE`. Current config recognises rider, vendor and admin. Future release configuration must focus on rider and vendor.
+- Native app is role-configured by `EXPO_PUBLIC_APP_ROLE`. Current config recognises `rider`, `vendor` and `admin` (`admin` = Owner/Super Admin).
 
 ### Backend / database
 - `supabase/migrations/`: core Rider/vendor workflows, task security, payout workflow, rider stop privacy, admin queue, owner test-data reset, function hardening, support settings and rider/vendor contact verification.
@@ -71,8 +73,8 @@ Clarifications:
 - Inspect all migrations in order and verify live schema/RPC definitions before changing backend code.
 
 ### Build / testing / deployment
-- `codemagic.yaml`: current native Android build workflows. At baseline it defines Rider, Vendor and legacy Admin Android APK workflows, each using `mac_mini_m2`, Node 22, Java 17, Expo prebuild and Gradle debug APK output.
-- iOS workflows are **not present in the baseline Codemagic YAML**. iOS is a required future build target for Rider and Vendor; it must be implemented and validated.
+- `codemagic.yaml`: current native Android workflows for Rider, Vendor and Owner/Super Admin APKs, plus unsigned iOS Simulator workflows for all three roles. Android workflows use Expo prebuild and Gradle debug APK output.
+- iOS Simulator workflows are configured but have not been validated by an actual build. Physical iOS/TestFlight releases require Apple Developer membership and signing credentials.
 - `.github/workflows/`: GitHub Actions workflows exist but are manual-only. Do not trigger them; the owner is preserving GitHub Actions minutes for another project.
 - Root scripts: `npm run build`, `npm run lint`, `npm run test:source-audit`, `npm run test:e2e`.
 - Browser smoke test: `tests/e2e/portal-smoke.spec.ts`.
@@ -145,7 +147,7 @@ Working style:
 At the baseline commit:
 - Rider native app exists and has been built by the owner in earlier iterations. The account screen was recently reorganised into separate Personal & Vehicle, Compliance, Account Details, Help & Support and Preferences cards, with Sign Out last and notifications accessed from a header bell. **The latest account-screen changes at baseline commit still need a fresh Codemagic build and device verification.**
 - The Vendor native screen exists in the shared Expo app, but its completeness and parity with the Vendor web portal must be audited before treating it as release-ready.
-- Admin native screen and Android workflow still exist in source/config but are legacy relative to the target architecture.
+- Owner/Super Admin native screen and Android/iOS Simulator workflows are part of the approved target architecture; they must remain distinct from departmental Admin web access.
 - Vendor web address issues were reported: null address values caused a `trim` error; map default showed Abakaliki rather than Kuwait; typing did not consistently trigger address suggestions. These need a root-cause review in the web Vendor portal and shared location configuration.
 - iOS build pipelines for Rider and Vendor are still to be designed/configured and validated.
 - Do not assume the above bugs are still present without reproducing them on the current branch.
@@ -176,4 +178,4 @@ Do not make code or database changes during this first audit unless explicitly a
 
 ## 9. Suggested first message to Claude
 
-“Read `CLAUDE.md` and this handover document completely. Connect to the repository and inspect branch `rabta/native-suite-consolidated`. Do not code yet. First audit the actual source and report the architecture, current build status, Supabase workflows, missing iOS workflows, Vendor web/native parity, legacy Admin native code, and the safest next step. Our target architecture is Rider native Android/iOS, Vendor web plus native Android/iOS, and Admin web-only. Codemagic is for native builds; do not trigger GitHub Actions. Treat source code and migrations as authoritative where this handover may be outdated.”
+“Read `CLAUDE.md` and this handover document completely. Connect to the repository and inspect branch `rabta/native-suite-consolidated`. Do not code yet. First audit the actual source and report the architecture, current build status, Supabase workflows, missing iOS workflows, Vendor web/native parity, legacy Admin native code, and the safest next step. Our target architecture is Rider native Android/iOS, Vendor web plus native Android/iOS, departmental Admin staff web-only, and a separate owner-only Super Admin native Android/iOS companion app. Codemagic is for native builds; do not trigger GitHub Actions. Treat source code and migrations as authoritative where this handover may be outdated.”
