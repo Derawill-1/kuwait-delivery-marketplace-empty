@@ -54,38 +54,25 @@ export function useRabtaPreferences() {
 }
 
 export function AccountPreferences() {
-  const { theme, language, isDark, setTheme, setLanguage, t } = useRabtaPreferences();
+  const { theme, language, isDark, setTheme, setLanguage } = useRabtaPreferences();
   return (
-    <View style={[styles.panel, isDark && styles.panelDark]}>
-      <Text style={[styles.heading, isDark && styles.textDark]}>{t('Preferences', 'التفضيلات')}</Text>
-      <Text style={[styles.label, isDark && styles.mutedDark]}>{t('Appearance', 'المظهر')}</Text>
-      <View style={styles.options}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: theme === 'light' }} onPress={() => setTheme('light')} style={[styles.option, isDark && styles.optionDark, theme === 'light' && styles.selected]}><Text style={[styles.optionText, isDark && styles.optionTextDark, theme === 'light' && styles.selectedText]}>{t('Light', 'فاتح')}</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: theme === 'dark' }} onPress={() => setTheme('dark')} style={[styles.option, isDark && styles.optionDark, theme === 'dark' && styles.selected]}><Text style={[styles.optionText, isDark && styles.optionTextDark, theme === 'dark' && styles.selectedText]}>{t('Dark', 'داكن')}</Text></Pressable>
-      </View>
-      <Text style={[styles.label, isDark && styles.mutedDark]}>{t('Language', 'اللغة')}</Text>
-      <View style={styles.options}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: language === 'en' }} onPress={() => setLanguage('en')} style={[styles.option, language === 'en' && styles.selected]}><Text style={[styles.optionText, language === 'en' && styles.selectedText]}>English</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: language === 'ar' }} onPress={() => setLanguage('ar')} style={[styles.option, language === 'ar' && styles.selected]}><Text style={[styles.optionText, language === 'ar' && styles.selectedText]}>العربية</Text></Pressable>
-      </View>
-      <Text style={[styles.hint, isDark && styles.mutedDark]}>{t('Your preference is saved on this device.', 'يتم حفظ تفضيلاتك على هذا الجهاز.')}</Text>
+    <View style={[styles.compactPanel, isDark && styles.panelDark]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onPress={() => setTheme(theme === 'dark' ? 'light' : 'dark')} style={[styles.iconControl,isDark&&styles.iconControlDark]}>
+        <Text style={[styles.iconGlyph,isDark&&styles.iconGlyphDark]}>{theme === 'dark' ? '☀' : '☾'}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={language === 'en' ? 'Switch language to Arabic' : 'Switch language to English'} onPress={() => setLanguage(language === 'en' ? 'ar' : 'en')} style={[styles.iconControl,isDark&&styles.iconControlDark]}>
+        <Text style={[styles.languageGlyph,isDark&&styles.iconGlyphDark]}>{language === 'en' ? 'ع' : 'EN'}</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: '#FFFFFF', borderColor: '#E1E7E1', borderWidth: 1, borderRadius: 14, padding: 15, marginTop: 14 },
+  compactPanel: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7, padding: 5, marginTop: 8, marginBottom: 4, borderRadius: 12, borderWidth: 1, borderColor: '#E1E7E1', backgroundColor: '#FFFFFF' },
   panelDark: { backgroundColor: '#1B2822', borderColor: '#34483D' },
-  heading: { color: '#202824', fontSize: 16, fontWeight: '900' },
-  textDark: { color: '#F0F5F1' },
-  label: { color: '#56615A', fontSize: 12, fontWeight: '800', marginTop: 14, marginBottom: 7 },
-  mutedDark: { color: '#B7C5BC' },
-  options: { flexDirection: 'row', gap: 8 },
-  option: { flex: 1, borderRadius: 9, borderWidth: 1, borderColor: '#D5DED7', paddingVertical: 11, alignItems: 'center', backgroundColor: '#F7F9F7' },
-  optionDark: { backgroundColor: '#263B30', borderColor: '#40564A' },
-  optionTextDark: { color: '#D6E2DA' },
-  selected: { backgroundColor: '#173F35', borderColor: '#173F35' },
-  optionText: { color: '#34423A', fontSize: 13, fontWeight: '800' },
-  selectedText: { color: '#FFFFFF' },
-  hint: { color: '#7A867E', fontSize: 11, marginTop: 12 },
+  iconControl: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F0F4F1' },
+  iconControlDark: { backgroundColor: '#263B30' },
+  iconGlyph: { fontSize: 21, fontWeight: '800', color: '#173F35' },
+  iconGlyphDark: { color: '#D6E2DA' },
+  languageGlyph: { fontSize: 15, fontWeight: '900', color: '#173F35' },
 });
