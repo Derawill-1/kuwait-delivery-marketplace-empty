@@ -43,7 +43,7 @@ export default function AddressAutocomplete({ label, value, placeholder, onChang
       setSearchError('');
       try {
         const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=kw&limit=6&q=' + encodeURIComponent(term);
-        const response = await fetch(url, { headers: { Accept: 'application/json' } });
+        const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'RABTA-Mobile/1.0' } });
         if (!response.ok) throw new Error('Address search is temporarily unavailable.');
         const data = await response.json() as Suggestion[];
         if (active) setResults(Array.isArray(data) ? data : []);
@@ -52,7 +52,7 @@ export default function AddressAutocomplete({ label, value, placeholder, onChang
       } finally {
         if (active) setLoading(false);
       }
-    }, 650);
+    }, 1100);
     return () => { active = false; clearTimeout(timer); };
   }, [query]);
 
