@@ -24,8 +24,6 @@ export async function authorizeAccount(
   }
 
   const userId = auth.user.id;
-  const accountType = auth.user.user_metadata?.account_type;
-
   if (role === 'rider') {
     const { data, error } = await supabase
       .from('rider_profiles')
@@ -96,13 +94,8 @@ export async function authorizeAccount(
 
     // A real vendor profile is authoritative for website-created accounts.
     if (!data) {
-      if (accountType !== 'vendor') {
-        return {
-          allowed: false,
-          message: 'A registered Vendor account is required.',
-        };
-      }
-
+      // A missing profile is an onboarding state, not an authorization claim.
+      // Vendor data access remains protected by profile ownership, RLS and RPC checks.
       return {
         allowed: true,
         message: 'Complete your business profile to get started.',
@@ -152,11 +145,22 @@ export async function authorizeAccount(
     return { allowed: false, message: roleError.message };
   }
 
+  const permissions = Array.isArray(roleData.permissions)
+    ? roleData.permissions
+    : [];
+
+  // The native Admin build is the owner-only Super Admin companion.
+  // Departmental staff must continue using their permission-scoped web portal.
+  if (!permissions.includes('*')) {
+    return {
+      allowed: false,
+      message: 'The RABTA Super Admin app is restricted to the platform owner.',
+    };
+  }
+
   return {
     allowed: true,
-    message: 'Administrator access verified.',
-    permissions: Array.isArray(roleData.permissions)
-      ? roleData.permissions
-      : [],
+    message: 'Super Admin access verified.',
+    permissions,
   };
 }
