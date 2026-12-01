@@ -15,6 +15,8 @@ RABTA is a delivery marketplace connecting businesses with independent riders. T
 
 **Target architecture:** Rider is native Android/iOS. Vendor is web plus native Android/iOS. Departmental Admin staff use the web portal. The platform Owner/Super Admin also has a separate, owner-only native Android/iOS companion app for monitoring, alerts and essential owner actions. The Super Admin app is not a general staff Admin app; it must enforce owner-level authorization on the server and in the client. The full operational workspace remains on the web.
 
+See [`docs/PLATFORM_ARCHITECTURE.md`](docs/PLATFORM_ARCHITECTURE.md) for the canonical platform matrix, Owner/Super Admin scope, app identities and release boundaries.
+
 ## Technology
 
 - **Web:** React, TypeScript and Vite
