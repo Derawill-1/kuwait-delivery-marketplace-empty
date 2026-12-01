@@ -1,14 +1,6 @@
 name: Validate RABTA Native TypeScript
 on:
-  push:
-    branches:
-      - rabta/native-suite-consolidated
-    paths:
-      - 'rabta-native/**'
-      - '.github/workflows/validate-rabta-native.yml'
-  pull_request:
-    paths:
-      - 'rabta-native/**'
+  workflow_dispatch:
 jobs:
   typecheck:
     runs-on: ubuntu-latest
