@@ -14,7 +14,13 @@ export function VendorWallet({balance,history,charges,payments,orders}:Props){
  const [expanded,setExpanded]=useState<string|null>(null);
  const [limit,setLimit]=useState(12);
  const items=useMemo(()=>{
-  const orderRows:HistoryItem[]=orders.map((o:any)=>({id:'order:'+o.id,date:String(o.created_at??''),kind:'order',title:'Order '+String(o.vendor_serial?'#'+String(o.vendor_serial).padStart(6,'0'):o.order_number??''),amount:Number(o.rabta_service_fee??0),positive:false,details:{status:o.status,source:o.api_integration_vendor_user_id||o.source_channel==='api'?'E-commerce API':'Manual order',delivery_fee:o.rabta_service_fee,payment_status:o.payment_status,credit_applied:o.credit_applied,paid_at:o.paid_at,external_order_reference:o.external_order_reference}}));
+  const orderRows:HistoryItem[]=orders.map((o:any)=>{
+   const related=history.filter((x:any)=>String(x.order_id??'')===String(o.id));
+   const relatedCharges=charges.filter((x:any)=>String(x.order_id??'')===String(o.id));
+   const refund=related.filter((x:any)=>String(x.transaction_type)==='cancellation_credit').reduce((sum:number,x:any)=>sum+Number(x.amount??0),0);
+   const charge=relatedCharges.reduce((sum:number,x:any)=>sum+Number(x.amount??0),0);
+   return {id:'order:'+o.id,date:String(o.created_at??''),kind:'order',title:'Order '+String(o.vendor_serial?'#'+String(o.vendor_serial).padStart(6,'0'):o.order_number??''),amount:Number(o.rabta_service_fee??0),positive:false,details:{status:o.status,source:o.api_integration_vendor_user_id||o.source_channel==='api'?'E-commerce API':'Manual order',delivery_fee:o.rabta_service_fee,payment_status:o.payment_status,credit_applied:o.credit_applied,paid_at:o.paid_at,external_order_reference:o.external_order_reference,cancellation_charge:charge||undefined,refund_credit:refund||undefined,cancellation_reason:relatedCharges[0]?.reason}};
+  });
   const walletRows:HistoryItem[]=history.map((x:any)=>({id:'wallet:'+x.id,date:String(x.created_at??''),kind:'wallet',title:String(x.description??String(x.transaction_type??'Wallet activity').replace(/_/g,' ')),amount:Number(x.amount??0),positive:x.direction==='credit',details:x}));
   const paymentRows:HistoryItem[]=payments.map((x:any)=>({id:'payment:'+x.id,date:String(x.submitted_at??''),kind:'payment',title:'Manual order payment reference',amount:Number(x.amount??0),positive:false,details:x}));
   const chargeRows:HistoryItem[]=charges.map((x:any)=>({id:'charge:'+x.id,date:String(x.created_at??''),kind:'charge',title:'Cancellation charge · Order '+String(x.order_number??'—'),amount:Number(x.amount??0),positive:false,details:x}));
