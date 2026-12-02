@@ -4,9 +4,10 @@ import {M3Button} from "./components/ui/M3Components";
 type A={vendor_user_id:string;status:string;available_balance:number;reserved_balance:number};
 type V={user_id:string;business_name:string|null;vendor_number:string};
 export default function AdminApiManagement({permissions=[]}:{permissions?:string[]}){
- const can=(p:string)=>permissions.includes("*")||permissions.includes(p);
+ const isOwner=permissions.includes("*");
+ const can=(p:string)=>isOwner||permissions.includes(p);
  const [accounts,setAccounts]=useState<A[]>([]),[vendors,setVendors]=useState<V[]>([]),[globalEnabled,setGlobalEnabled]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const refresh=useCallback(async()=>{setBusy(true);setError("");const [{data,error:e},{data:setting,error:settingError}]=await Promise.all([supabase.functions.invoke("vendor-api",{body:{action:"admin_list"}}),supabase.from("platform_settings").select("setting_value").eq("setting_key","vendor_api_global_enabled").maybeSingle()]);if(e||data?.error||settingError){setError(data?.error?.message??e?.message??settingError?.message??"Unable to load API management.");setBusy(false);return;}setAccounts(data.accounts??[]);setVendors(data.vendors??[]);setGlobalEnabled(Number(setting?.setting_value??0)===1);setBusy(false);},[]);
+ const refresh=useCallback(async()=>{setBusy(true);setError("");const [apiResult,settingResult]=await Promise.all([supabase.functions.invoke("vendor-api",{body:{action:"admin_list"}}),isOwner?supabase.from("platform_settings").select("setting_value").eq("setting_key","vendor_api_global_enabled").maybeSingle():Promise.resolve({data:null,error:null})]);const data=apiResult.data,e=apiResult.error,setting=settingResult.data,settingError=settingResult.error;if(e||data?.error||settingError){setError(data?.error?.message??e?.message??settingError?.message??"Unable to load API management.");setBusy(false);return;}setAccounts(data.accounts??[]);setVendors(data.vendors??[]);if(isOwner)setGlobalEnabled(Number(setting?.setting_value??0)===1);setBusy(false);},[isOwner]);
  useEffect(()=>{void refresh()},[refresh]);
  useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(""),5000);return()=>window.clearTimeout(t);},[notice]);
  useEffect(()=>{if(!error)return;const t=window.setTimeout(()=>setError(""),7000);return()=>window.clearTimeout(t);},[error]);
