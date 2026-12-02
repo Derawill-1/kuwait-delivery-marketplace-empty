@@ -31,8 +31,6 @@ const roleTagline = role === 'admin'
 
 function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
   const progress = useRef(new Animated.Value(0)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.82)).current;
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -44,32 +42,23 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
       if (!mounted) return;
       setReduceMotion(enabled);
       if (enabled) {
-        logoOpacity.setValue(1);
-        logoScale.setValue(1);
-        finishTimer = setTimeout(() => { if (mounted) onFinished(); }, 650);
+        setReduceMotion(true);
+        finishTimer = setTimeout(() => { if (mounted) onFinished(); }, 0);
         return;
       }
 
-      animation = Animated.sequence([
-        Animated.timing(progress, {
-          toValue: 1,
-          duration: 1900,
-          easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: false,
-        }),
-        Animated.parallel([
-          Animated.spring(logoScale, { toValue: 1, speed: 7, bounciness: 4, useNativeDriver: true }),
-          Animated.timing(logoOpacity, { toValue: 1, duration: 480, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        ]),
-        Animated.delay(850),
-        Animated.timing(logoOpacity, { toValue: 0, duration: 220, useNativeDriver: true }),
-      ]);
+      // One concise route reveal; no oversized logo pop or artificial waiting.
+      animation = Animated.timing(progress, {
+        toValue: 1,
+        duration: 760,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      });
       animation.start(({ finished }) => { if (finished && mounted) onFinished(); });
     }).catch(() => {
       if (!mounted) return;
-      logoOpacity.setValue(1);
-      logoScale.setValue(1);
-      finishTimer = setTimeout(() => { if (mounted) onFinished(); }, 650);
+      setReduceMotion(true);
+      finishTimer = setTimeout(() => { if (mounted) onFinished(); }, 0);
     });
 
     return () => {
@@ -77,7 +66,7 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
       animation?.stop();
       if (finishTimer) clearTimeout(finishTimer);
     };
-  }, [logoOpacity, logoScale, onFinished, progress]);
+  }, [onFinished, progress]);
 
   const routeWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   const riderX = progress.interpolate({ inputRange: [0, 1], outputRange: [-104, 104] });
@@ -128,11 +117,6 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
           <Animated.View style={[styles.adminShapeDiamond, { transform: [{ rotate: adminRotate }, { scale: adminScale }] }]} />
         </View>
       )}
-
-      <Animated.View style={[styles.splashFinal, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-        <View style={styles.splashLogoGlow} />
-        <Image source={roleLogo} resizeMode="contain" style={styles.splashLogo} />
-      </Animated.View>
 
       <View style={styles.splashFooter}>
         <View style={styles.splashFooterDot} />
