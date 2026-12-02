@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView,
-  StyleSheet, Text, TextInput, View,
+  StyleSheet, Text as RNText, TextInput as RNTextInput, View,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
@@ -28,7 +28,112 @@ type BulkRow = { customer_name: string; customer_mobile: string; area: string; b
 type Notice = { id: string; title: string; body: string | null; created_at: string; read_at: string | null; link_section: string | null };
 type Row = Record<string, unknown>;
 
-const LIGHT_C = { green: RABTA_COLORS.primary, bg: '#F4F6F3', ink: '#202824', muted: '#66716B', line: '#E1E7E1', white: '#FFFFFF', red: '#A83228' };
+
+const NATIVE_AR:Record<string,string>={
+  "Home": "الرئيسية",
+  "New order": "طلب جديد",
+  "Orders": "الطلبات",
+  "Account": "الحساب",
+  "API": "API",
+  "YOUR BUSINESS": "نشاطك التجاري",
+  "Business overview": "نظرة عامة على النشاط",
+  "Your delivery requests, account status and finance at a glance.": "طلبات التوصيل وحالة الحساب والمالية في لمحة.",
+  "Business verification": "توثيق النشاط",
+  "Your profile verification can continue while you create delivery requests.": "يمكن متابعة توثيق ملف النشاط أثناء إنشاء طلبات التوصيل.",
+  "Manage business profile": "إدارة ملف النشاط",
+  "Available business credit": "الرصيد المتاح للنشاط",
+  "Open wallet and payments": "فتح المحفظة والمدفوعات",
+  "Create a delivery request": "إنشاء طلب توصيل",
+  "Create delivery request": "إنشاء طلب توصيل",
+  "Pickup is taken from your saved business address.": "سيتم الاستلام من عنوان نشاطك المحفوظ.",
+  "Single delivery": "توصيل واحد",
+  "Bulk delivery (2–7)": "توصيلات متعددة (2–7)",
+  "Customer name": "اسم العميل",
+  "Customer mobile": "هاتف العميل",
+  "Delivery area": "منطقة التوصيل",
+  "Block": "قطعة",
+  "Street": "شارع",
+  "Building": "مبنى",
+  "CUSTOMER DELIVERY PIN": "موقع تسليم العميل",
+  "Delivery instructions (optional)": "تعليمات التوصيل (اختياري)",
+  "Delivery schedule": "جدول التوصيل",
+  "Same day": "في نفس اليوم",
+  "Instant": "فوري",
+  "Scheduled": "مجدول",
+  "My orders": "طلباتي",
+  "Review delivery progress, payment and cancellation.": "تابع حالة التوصيل والدفع والإلغاء.",
+  "All": "الكل",
+  "Waiting": "قيد الانتظار",
+  "On the way": "في الطريق",
+  "Delivered": "تم التسليم",
+  "Cancelled": "ملغي",
+  "No orders found for this filter.": "لا توجد طلبات لهذا المرشح.",
+  "Cancel order": "إلغاء الطلب",
+  "Notifications": "الإشعارات",
+  "Updates about your account and deliveries.": "تحديثات حول حسابك وطلبات التوصيل.",
+  "Mark all as read": "تحديد الكل كمقروء",
+  "No alerts yet.": "لا توجد إشعارات بعد.",
+  "Business profile": "ملف النشاط التجاري",
+  "Manage your business details and payment account.": "إدارة بيانات النشاط وحساب الدفع.",
+  "Open wallet & payments": "فتح المحفظة والمدفوعات",
+  "Verification:": "التوثيق:",
+  "Business mobile / WhatsApp": "هاتف النشاط / واتساب",
+  "Business category": "فئة النشاط",
+  "Search pickup address in Kuwait": "ابحث عن عنوان الاستلام في الكويت",
+  "Pickup area": "منطقة الاستلام",
+  "PIN YOUR EXACT PICKUP LOCATION": "حدد موقع الاستلام بدقة",
+  "Pickup instructions": "تعليمات الاستلام",
+  "Save business profile": "حفظ ملف النشاط",
+  "RABTA Support": "دعم RABTA",
+  "WhatsApp support": "دعم واتساب",
+  "Email support": "الدعم عبر البريد الإلكتروني",
+  "Sign out": "تسجيل الخروج",
+  "Wallet": "المحفظة",
+  "Available credit": "الرصيد المتاح",
+  "Cancellation and refund credit is applied automatically to eligible delivery charges.": "يُستخدم رصيد الإلغاء والاسترداد تلقائياً لرسوم التوصيل المؤهلة.",
+  "History": "السجل",
+  "Tap any entry to see the order and financial details. Manual and API order activity appears here.": "اضغط على أي سجل لعرض تفاصيل الطلب والمعاملات. تظهر هنا الطلبات اليدوية وطلبات API.",
+  "No order or financial history yet.": "لا يوجد سجل للطلبات أو المعاملات المالية بعد.",
+  "Manual order": "طلب يدوي",
+  "E-commerce API": "واجهة متجر إلكتروني",
+  "Manual payment reference": "مرجع دفع يدوي",
+  "Cancellation charge": "رسوم الإلغاء",
+  "API Integration": "تكامل API",
+  "Connect your e-commerce website to RABTA. API order intake is not yet activated.": "اربط متجرك الإلكتروني مع RABTA. لم يتم تفعيل استقبال طلبات API بعد.",
+  "Request API access": "طلب الوصول إلى API",
+  "Submit your request for Owner/Admin review.": "أرسل طلبك لمراجعة مالك المنصة والإدارة.",
+  "Integration status:": "حالة التكامل:",
+  "Billing status": "حالة الفوترة",
+  "Not activated": "غير مفعّل",
+  "API credentials": "بيانات اعتماد API",
+  "Integration name": "اسم التكامل",
+  "Generate API key": "إنشاء مفتاح API",
+  "Copy this key now. It will not be shown again.": "انسخ هذا المفتاح الآن، فلن يظهر مرة أخرى.",
+  "Hide key": "إخفاء المفتاح",
+  "Revoke": "إلغاء",
+  "Order status webhooks": "إشعارات حالة الطلب",
+  "HTTPS endpoint": "عنوان HTTPS",
+  "Save webhook for review": "حفظ إشعار الويب للمراجعة",
+  "Webhook submitted for review.": "تم إرسال إشعار الويب للمراجعة.",
+  "The Platform Owner has disabled Vendor API credentials globally.": "قام مالك المنصة بإيقاف بيانات اعتماد API للمتاجر عالمياً.",
+  "No upfront API wallet top-up is required. RABTA will confirm the e-commerce checkout billing and insufficient-balance flow before enabling API order intake.": "لا يلزم شحن محفظة API مسبقاً. ستحدد RABTA آلية الفوترة عبر المتجر عند عدم كفاية الرصيد قبل تفعيل الطلبات."
+};
+function nativeArabic(value:string,language:'en'|'ar'){
+ if(language!=='ar')return value;
+ const trimmed=value.trim();
+ const translated=NATIVE_AR[trimmed];
+ if(translated)return value.replace(trimmed,translated);
+ return value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ');
+}
+function Text(props:React.ComponentProps<typeof RNText>){
+ const {language}=useRabtaPreferences();
+ return <RNText {...props}>{React.Children.map(props.children,child=>typeof child==='string'?nativeArabic(child,language):child)}</RNText>;
+}
+function TextInput(props:React.ComponentProps<typeof RNTextInput>){
+ const {language}=useRabtaPreferences();
+ return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined}/>;
+}
+\nconst LIGHT_C = { green: RABTA_COLORS.primary, bg: '#F4F6F3', ink: '#202824', muted: '#66716B', line: '#E1E7E1', white: '#FFFFFF', red: '#A83228' };
 const DARK_C = { green: '#8FC7A6', bg: '#0D1712', ink: '#F1F5F2', muted: '#AAB9AF', line: '#34483D', white: '#1B2822', red: '#FF8A80' };
 const WINDOWS = [{start:'08:00',end:'11:00',label:'8:00 AM – 11:00 AM'},{start:'11:00',end:'14:00',label:'11:00 AM – 2:00 PM'},{start:'14:00',end:'17:00',label:'2:00 PM – 5:00 PM'},{start:'17:00',end:'20:00',label:'5:00 PM – 8:00 PM'},{start:'21:00',end:'00:00',label:'9:00 PM – 12:00 AM'}];
 const money = (v: unknown) => v == null ? 'Awaiting confirmation' : Number(v).toFixed(3) + ' KWD';
