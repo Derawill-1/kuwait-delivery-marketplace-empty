@@ -189,7 +189,6 @@ const ARABIC_COPY: Record<string, string> = {
   'Delivery task':'مهمة توصيل',
   'Available deliveries':'طلبات التوصيل المتاحة',
   'Please sign in again.':'يرجى تسجيل الدخول مرة أخرى.',
-  'not submitted':'لم يتم التقديم',
   'Ready to save':'جاهز للحفظ',
   'Profile photo':'الصورة الشخصية',
   'Add ':'إضافة ',
@@ -1242,7 +1241,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             <View style={styles.card}>
               <View style={styles.notificationPageHeader}>
                 <Pressable accessibilityRole="button" accessibilityLabel={localizeRiderCopy("Back to previous section", language)} onPress={() => setTab(previousTabRef.current)} style={styles.notificationBackButton}>
-                  <Text style={styles.notificationBackGlyph}>‹</Text>
+                  <Text style={styles.notificationBackGlyph}>{isRTL ? '›' : '‹'}</Text>
                 </Pressable>
                 <Text style={styles.heading}>Notifications</Text>
               </View>
