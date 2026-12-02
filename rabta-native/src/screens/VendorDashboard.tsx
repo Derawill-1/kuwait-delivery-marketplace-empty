@@ -166,8 +166,8 @@ function Action({label,onPress,secondary=false,danger=false,disabled=false}: {la
 function Tabs({value,onPick}:{value:Section;onPick:(v:Section)=>void}) {
   const { isDark, isRTL } = useRabtaPreferences();
   const s = createVendorStyles(isDark, isRTL);
-  const tabs: [Section,string,string][]=[['overview','Home','⌂'],['create','New order','＋'],['orders','Orders','▤'],['api','API','⌘'],['profile','Account','♙']];
-  return <View style={s.tabs}>{tabs.map(([id,label,glyph])=>{const key=id;const selected=key==='profile'?(value==='profile'||value==='finance'||value==='alerts'):value===key;return <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected}} onPress={()=>onPick(key)} style={s.tab}><Text accessible={false} style={[s.tabIcon,selected&&s.tabTextActive]}>{glyph}</Text><Text numberOfLines={1} style={[s.tabText,selected&&s.tabTextActive]}>{label}</Text>{selected?<View style={s.tabIndicator}/>:null}</Pressable>;})}</View>;
+  const tabs: [Section,string,string][]=[['overview','Home','⌂'],['create','New order','＋'],['orders','Orders','▤'],['finance','Wallet','▣'],['api','API','⌘'],['profile','Account','♙']];
+  return <View style={s.tabs}>{tabs.map(([id,label,glyph])=>{const key=id;const selected=value===key;return <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected}} onPress={()=>onPick(key)} style={s.tab}><Text accessible={false} style={[s.tabIcon,selected&&s.tabTextActive]}>{glyph}</Text><Text numberOfLines={1} style={[s.tabText,selected&&s.tabTextActive]}>{label}</Text>{selected?<View style={s.tabIndicator}/>:null}</Pressable>;})}</View>;
 }
 
 export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
