@@ -615,8 +615,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         if (uploadError) throw uploadError;
         updatedPaths[kind] = path;
       }
-      if (Object.keys(updatedPaths).length) {
-        const { error: updateError } = await supabase.from('rider_profiles').update(updatedPaths).eq('user_id',auth.user.id);
+      const profileUpdate: Record<string,string> = { ...updatedPaths };
+      const civilIdNumber = String(profile.civil_id_number ?? '').trim();
+      if (civilIdNumber) profileUpdate.civil_id_number = civilIdNumber;
+      if (Object.keys(profileUpdate).length) {
+        const { error: updateError } = await supabase.from('rider_profiles').update(profileUpdate).eq('user_id',auth.user.id);
         if (updateError) throw updateError;
       }
       const finalPaths = { ...profile, ...updatedPaths };
