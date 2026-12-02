@@ -46,8 +46,8 @@ const labels: Record<string, string> = {
 const RESET_PHRASE = 'RESET VENDOR AND RIDER TEST DATA';
 
 export default function AdminDashboard({ permissions, onSignOut }: { permissions: string[]; onSignOut: () => void }) {
-  const { isDark } = useRabtaPreferences();
-  const st = createAdminStyles(isDark);
+  const { isDark, isRTL } = useRabtaPreferences();
+  const st = createAdminStyles(isDark, isRTL);
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [section, setSection] = useState<Section>('overview');
@@ -121,7 +121,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       </Pressable>
       {expanded&&<View style={st.complianceDetails}>
         <Text style={st.copy}>{rider?'Civil ID: '+String(r.civil_id_number??'Not provided')+' · Mobile: '+String(r.whatsapp_mobile??'Not provided'):vendor?'Vendor no.: '+String(r.vendor_number??'—')+' · Mobile: '+String(r.mobile_number??'Not provided'):'Category: '+String(r.category??'safety')+' · Severity: '+String(r.severity??'—')}</Text>
-        {rider&&<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.civil_id_front_path)}><Text style={st.secondaryText}>Civil ID front</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.civil_id_back_path)}><Text style={st.secondaryText}>Civil ID back</Text></Pressable></View>}
+        {rider&&<View style={st.actions}><Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.civil_id_front_path)}><Text style={st.secondaryText}>Civil ID front</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.civil_id_back_path)}><Text style={st.secondaryText}>Civil ID back</Text></Pressable><Pressable style={st.smallButton} onPress={()=>void openRiderDocument(r.profile_photo_path)}><Text style={st.secondaryText}>Rider photo</Text></Pressable></View>}
         {(rider||vendor)&&canVerify&&<View>
           <View style={st.actions}><Pressable style={[st.smallButton,wa&&st.checkComplete]} onPress={()=>void acknowledgeContactCheck(r,'whatsapp')}><Text style={[st.secondaryText,wa&&st.checkCompleteText]}>{wa?'✓ WhatsApp checked':'WhatsApp'}</Text></Pressable><Pressable style={[st.smallButton,call&&st.checkComplete]} onPress={()=>void acknowledgeContactCheck(r,'call')}><Text style={[st.secondaryText,call&&st.checkCompleteText]}>{call?'✓ Local call checked':'Local call'}</Text></Pressable></View>
           <TextInput value={note} onChangeText={v=>setVendorReviewNotes(p=>({...p,[id]:v}))} placeholder='Optional review note or update request reason' style={st.input}/>
@@ -258,6 +258,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
     <View style={st.root}>
       <View style={st.header}>
         <View><Text style={st.brand}>RABTA</Text><Text style={st.sub}>ADMINISTRATION</Text></View>
+        <AccountPreferences />
       </View>
       <ScrollView contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions'  : section === 'audit' ? 'Audit history' : section === 'account' ? 'Account' : 'Reset test environment'}</Text>
@@ -323,7 +324,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         </View>}
 
         {!loading && !error && section === 'account' && <View style={st.card}><Text style={st.rowTitle}>Administrator account</Text><Text style={st.copy}>Your administrator access is protected by your assigned role and permissions.</Text>
-<AccountPreferences/><Pressable onPress={onSignOut} style={st.dangerButton}><Text style={st.dangerText}>Sign out</Text></Pressable></View>}
+<Pressable onPress={onSignOut} style={st.dangerButton}><Text style={st.dangerText}>Sign out</Text></Pressable></View>}
         {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Financial and linked records: {JSON.stringify(resetResult.financial_and_related_records_removed ?? {})}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
         {!loading && !error && section === 'reset' && resetPreview && !resetResult && <View style={st.card}>
           <Text style={st.rowTitle}>Records scheduled for removal</Text>
@@ -363,9 +364,9 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   );
 }
 
-const createAdminStyles = (isDark: boolean) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: isDark ? '#0D1712' : '#F4F6F3' },
-  header: { backgroundColor: RABTA_COLORS.primary, paddingHorizontal: 22, paddingTop: 48, paddingBottom: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+const createAdminStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create({
+  root: { flex: 1, direction: isRTL ? 'rtl' : 'ltr', backgroundColor: isDark ? '#0D1712' : '#F4F6F3' },
+  header: { backgroundColor: RABTA_COLORS.primary, paddingHorizontal: 22, paddingTop: 48, paddingBottom: 16, flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { fontSize: 25, fontWeight: '900', letterSpacing: 3, color: '#fff' },
   sub: { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: '#D5E8DD', marginTop: 3 },
   out: { borderWidth: 1, borderColor: '#78978C', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 9 },
@@ -381,9 +382,9 @@ const createAdminStyles = (isDark: boolean) => StyleSheet.create({
   bottomIndicator: { width: 20, height: 3, borderRadius: 2, backgroundColor: RABTA_COLORS.primary, marginTop: 5 },
   tabText: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', fontWeight: '700' },
   activeText: { color: isDark ? '#8FC7A6' : RABTA_COLORS.primary },
-  content: { padding: 18, paddingBottom: 40 },
-  title: { fontSize: 24, fontWeight: '900', color: isDark ? '#F1F5F2' : '#202824' },
-  copy: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', marginTop: 5, lineHeight: 18 },
+  content: { padding: 18, paddingBottom: 40, direction: isRTL ? 'rtl' : 'ltr' },
+  title: { fontSize: 24, fontWeight: '900', color: isDark ? '#F1F5F2' : '#202824', textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
+  copy: { fontSize: 12, color: isDark ? '#AAB9AF' : '#66716B', marginTop: 5, lineHeight: 18, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 },
   metric: { width: '47%', flexGrow: 1, backgroundColor: isDark ? '#1B2822' : '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1' },
   metricStatic: { opacity: 0.92 },
@@ -397,14 +398,14 @@ const createAdminStyles = (isDark: boolean) => StyleSheet.create({
   checkCompleteText: { color: isDark ? '#A6E2B6' : '#17613D' },
   card: { backgroundColor: isDark ? '#1B2822' : '#fff', borderRadius: 13, padding: 15, marginTop: 12, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1' },
   successCard: { backgroundColor: isDark ? '#20392B' : '#EAF4EC', borderRadius: 13, padding: 16, marginTop: 16, borderWidth: 1, borderColor: '#B7D7C0' },
-  rowTitle: { fontSize: 15, fontWeight: '800', color: isDark ? '#F1F5F2' : '#202824' },
-  input: { backgroundColor: isDark ? '#111D17' : '#F8FAF8', borderWidth: 1, borderColor: isDark ? '#40564A' : '#CBD5CE', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: isDark ? '#F1F5F2' : '#202824', marginTop: 9 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  rowTitle: { fontSize: 15, fontWeight: '800', color: isDark ? '#F1F5F2' : '#202824', textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
+  input: { backgroundColor: isDark ? '#111D17' : '#F8FAF8', borderWidth: 1, borderColor: isDark ? '#40564A' : '#CBD5CE', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: isDark ? '#F1F5F2' : '#202824', marginTop: 9, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
+  actions: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   smallButton: { borderWidth: 1, borderColor: isDark ? '#6BAF88' : RABTA_COLORS.primary, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 9 },
   empty: { marginTop: 20, color: isDark ? '#AAB9AF' : '#66716B' },
   error: { marginTop: 20, color: '#B42318' },
   notice: { marginTop: 12, color: isDark ? '#8FC7A6' : RABTA_COLORS.primary, fontWeight: '700' },
-  previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: isDark ? '#2C3D33' : '#EEF1ED' },
+  previewRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: isDark ? '#2C3D33' : '#EEF1ED' },
   previewLabel: { fontSize: 13, color: isDark ? '#B5C2B9' : '#56615A', flex: 1 },
   previewValue: { fontSize: 15, color: isDark ? '#8FC7A6' : RABTA_COLORS.primary, fontWeight: '900' },
   warning: { fontSize: 12, lineHeight: 18, color: isDark ? '#E7B66D' : '#8A4B10', backgroundColor: isDark ? '#392D1B' : '#FFF4E5', padding: 12, borderRadius: 10, marginTop: 14 },
