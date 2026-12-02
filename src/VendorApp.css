@@ -1112,14 +1112,14 @@
 .vendor-app[dir="rtl"] .vendor-placeholder { text-align: right; }
 .vendor-app[dir="rtl"] .vendor-nav-item { text-align: right; }
 .vendor-app[dir="rtl"] .vendor-welcome { flex-direction: row-reverse; }
-.vendor-app[dir="rtl"] .vendor-app form,
+ .vendor-app[dir="rtl"] form,
 .vendor-app[dir="rtl"] .vendor-field { direction: rtl; text-align: right; }
-.vendor-app[dir="rtl"] .vendor-app input,
-.vendor-app[dir="rtl"] .vendor-app textarea,
-.vendor-app[dir="rtl"] .vendor-app select { direction: rtl; text-align: right; }
-.vendor-app[dir="rtl"] .vendor-app input[type="email"],
-.vendor-app[dir="rtl"] .vendor-app input[type="tel"],
-.vendor-app[dir="rtl"] .vendor-app input[type="number"] { direction: ltr; text-align: left; }
+ .vendor-app[dir="rtl"] input,
+.vendor-app[dir="rtl"] textarea,
+.vendor-app[dir="rtl"] select { direction: rtl; text-align: right; }
+ .vendor-app[dir="rtl"] input[type="email"],
+.vendor-app[dir="rtl"] input[type="tel"],
+.vendor-app[dir="rtl"] input[type="number"] { direction: ltr; text-align: left; }
 .vendor-app[dir="rtl"] .vendor-wallet__credit,
 .vendor-app[dir="rtl"] .vendor-wallet__history,
 .vendor-app[dir="rtl"] .vendor-wallet__pay { text-align: right; }
