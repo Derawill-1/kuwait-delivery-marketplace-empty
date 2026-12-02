@@ -167,7 +167,7 @@ Deno.serve(async (req: Request) => {
         await adminForAny(user.id, ["vendors.view","vendors.manage","finance.view","finance.manage"]);
         const { data: accounts, error: accountsError } = await adminDb.from("vendor_api_accounts").select("vendor_user_id,status,billing_mode,approved_by,approved_at,created_at").order("created_at", { ascending: false });
         if (accountsError) throw accountsError;
-        const ids = [...new Set((accounts.data ?? []).map(x => x.vendor_user_id))];
+        const ids = [...new Set((accounts ?? []).map(x => x.vendor_user_id))];
         const vendors = ids.length ? await adminDb.from("vendor_profiles").select("user_id,business_name,vendor_number,account_status").in("user_id", ids) : { data: [], error: null };
         if (vendors.error) throw vendors.error;
         return json({ accounts: accounts??[], vendors: vendors.data, order_intake_enabled: false, billing_mode: "checkout_based_pending" });
