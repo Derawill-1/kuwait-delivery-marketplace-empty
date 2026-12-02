@@ -522,7 +522,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               const { data, error: contactError } = await supabase.rpc('rider_order_contact', { p_order_id: stop.order_id });
               return contactError || !data ? null : [stop.order_id, data as { name: string; mobile: string }] as const;
             }));
-          setCustomerContacts(Object.fromEntries(contactRows.filter(Boolean) as [string, { name: string; mobile: string }][]));
+          const nextContacts: Record<string, { name: string; mobile: string }> = {};
+          for (const row of contactRows) {
+            if (row) nextContacts[row[0]] = row[1];
+          }
+          setCustomerContacts(nextContacts);
         } else {
           setCustomerContacts({});
         }
