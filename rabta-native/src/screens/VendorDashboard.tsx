@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView,
-  StyleSheet, Text as RNText, TextInput as RNTextInput, View,
-} from 'react-native';
+  StyleSheet, Text as RNText, TextInput as RNTextInput, View, type AlertButton, type AlertOptions } from 'react-native';
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
 import AddressAutocomplete, { type KuwaitAddressResult } from '../components/AddressAutocomplete';
-import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
+import { AccountPreferences, getCurrentLanguage, useRabtaPreferences } from '../lib/preferences';
 import { RABTA_COLORS } from '../lib/designTokens';
+import { createArabicMatcher } from '../lib/arabicMatch';
 
 type Section = 'overview' | 'create' | 'orders' | 'alerts' | 'profile' | 'finance' | 'api';
 type Order = {
@@ -131,23 +131,111 @@ const NATIVE_AR:Record<string,string>={
   "Save webhook for review": "حفظ إشعار الويب للمراجعة",
   "Complete order payment": "إتمام دفع الطلب",
   "Payment remains pending until RABTA verifies the transfer.": "يبقى الدفع قيد الانتظار حتى تتحقق RABTA من التحويل.",
-  "No upfront API wallet top-up is required. Checkout-based billing and insufficient-balance handling will be enabled only after the e-commerce payment integration is verified.": "لا يلزم شحن محفظة API مسبقاً. سيتم تفعيل الفوترة عبر المتجر ومعالجة عدم كفاية الرصيد بعد التحقق من تكامل الدفع الإلكتروني."
-
+  "No upfront API wallet top-up is required. Checkout-based billing and insufficient-balance handling will be enabled only after the e-commerce payment integration is verified.": "لا يلزم شحن محفظة API مسبقاً. سيتم تفعيل الفوترة عبر المتجر ومعالجة عدم كفاية الرصيد بعد التحقق من تكامل الدفع الإلكتروني.",
+  "A bulk batch must contain between 2 and 7 deliveries.": "يجب أن تحتوي الدفعة الجماعية على 2 إلى 7 توصيلات.",
+  "A rider has accepted this order; a cancellation charge may apply.": "قبل سائق هذا الطلب؛ قد تُطبّق رسوم إلغاء.",
+  "API access request submitted.": "تم إرسال طلب الوصول إلى API.",
+  "API action failed.": "فشل إجراء API.",
+  "API credential revoked.": "تم إلغاء بيانات اعتماد API.",
+  "API key generated.": "تم إنشاء مفتاح API.",
+  "Add another delivery": "إضافة توصيل آخر",
+  "All orders": "كل الطلبات",
+  "Amount": "المبلغ",
+  "Area": "المنطقة",
+  "Awaiting confirmation": "بانتظار التأكيد",
+  "Back to Account": "العودة إلى الحساب",
+  "Batch submission confirmation was incomplete. Check Orders before retrying.": "لم يكتمل تأكيد إرسال الدفعة. تحقق من الطلبات قبل إعادة المحاولة.",
+  "Billing status: Not activated": "حالة الفوترة: غير مفعّلة",
+  "Bulk request created. Available credit could not be applied automatically: ": "تم إنشاء الطلب الجماعي. تعذر تطبيق الرصيد المتاح تلقائيًا: ",
+  "Bulk request sent · ": "تم إرسال الطلب الجماعي · ",
+  "Bulk request was created, but its payment batch could not be loaded. Open Orders and retry payment.": "تم إنشاء الطلب الجماعي لكن تعذر تحميل دفعة السداد. افتح الطلبات وأعد محاولة الدفع.",
+  "Bulk request was created, but its payment details could not be loaded. Open Orders and retry payment.": "تم إنشاء الطلب الجماعي لكن تعذر تحميل بيانات الدفع. افتح الطلبات وأعد محاولة الدفع.",
+  "Business name": "اسم النشاط",
+  "Business pickup": "الاستلام من النشاط",
+  "Business profile saved. Verification status: ": "تم حفظ ملف النشاط. حالة التحقق: ",
+  "Complete all required customer and delivery address fields.": "أكمل جميع حقول بيانات العميل وعنوان التوصيل المطلوبة.",
+  "Complete all required details for delivery ": "أكمل جميع البيانات المطلوبة للتوصيل ",
+  "Complete your business name, mobile number and pickup address.": "أكمل اسم النشاط ورقم الهاتف وعنوان الاستلام.",
+  "Confirm cancellation": "تأكيد الإلغاء",
+  "Contact RABTA if you need assistance with your business account, orders or payments.": "تواصل مع RABTA إذا احتجت إلى مساعدة بشأن حساب نشاطك أو الطلبات أو المدفوعات.",
+  "Create bulk delivery batch": "إنشاء دفعة توصيل جماعية",
+  "Customer": "العميل",
+  "Customer delivery": "توصيل العميل",
+  "Delivery date (YYYY-MM-DD)": "تاريخ التوصيل (YYYY-MM-DD)",
+  "Delivery request created · ": "تم إنشاء طلب التوصيل · ",
+  "Enter a cancellation reason of at least 5 characters.": "أدخل سبب إلغاء لا يقل عن 5 أحرف.",
+  "Enter the payment amount and transaction reference.": "أدخل مبلغ الدفع ومرجع التحويل.",
+  "Instant · ": "فوري · ",
+  "Instructions (optional)": "تعليمات (اختياري)",
+  "Keep order": "الإبقاء على الطلب",
+  "My online store": "متجري الإلكتروني",
+  "No exact map pin selected yet": "لم يتم اختيار موقع دقيق على الخريطة بعد",
+  "No mobile": "لا يوجد رقم هاتف",
+  "No rider has accepted it yet, so there may be no charge.": "لم يقبله أي سائق بعد، لذا قد لا تُطبّق رسوم.",
+  "Optional: tap the map to pin the customer location": "اختياري: اضغط على الخريطة لتحديد موقع العميل",
+  "Optional: tap to pin this delivery": "اختياري: اضغط لتحديد موقع هذا التوصيل",
+  "Order": "الطلب",
+  "Order cancelled. Refund: ": "تم إلغاء الطلب. المبلغ المسترد: ",
+  "Order created. Credit application can be retried from the order list: ": "تم إنشاء الطلب. يمكنك إعادة تطبيق الرصيد من قائمة الطلبات: ",
+  "Order payment covered by available credit.": "تم تغطية دفع الطلب بالرصيد المتاح.",
+  "Pay / apply available credit": "الدفع / تطبيق الرصيد المتاح",
+  "Pay later": "الدفع لاحقًا",
+  "Payment details submitted. RABTA must verify the transfer before it is confirmed.": "تم إرسال بيانات الدفع. يجب أن تتحقق RABTA من التحويل قبل تأكيده.",
+  "Pinned: ": "تم التحديد: ",
+  "Please check that WhatsApp is installed.": "يرجى التأكد من تثبيت واتساب.",
+  "Please check your email app.": "يرجى التحقق من تطبيق البريد الإلكتروني.",
+  "Please sign in again.": "يرجى تسجيل الدخول مرة أخرى.",
+  "RABTA Vendor Support": "دعم متاجر RABTA",
+  "Reason (at least 5 characters)": "السبب (5 أحرف على الأقل)",
+  "Remove": "إزالة",
+  "Same day · ": "اليوم نفسه · ",
+  "Save your business pickup address in Profile first.": "احفظ عنوان استلام نشاطك في الملف الشخصي أولًا.",
+  "Saving…": "جارٍ الحفظ…",
+  "Scheduled delivery must use a future Kuwait date.": "يجب أن يكون تاريخ التوصيل المجدول في المستقبل بتوقيت الكويت.",
+  "Search customer address in Kuwait": "ابحث عن عنوان العميل في الكويت",
+  "Search delivery address in Kuwait": "ابحث عن عنوان التوصيل في الكويت",
+  "Select a delivery date.": "اختر تاريخ التوصيل.",
+  "Select a valid business category.": "اختر فئة نشاط صالحة.",
+  "Select a valid delivery window.": "اختر فترة توصيل صالحة.",
+  "Send payment details": "إرسال بيانات الدفع",
+  "Submitting…": "جارٍ الإرسال…",
+  "Tap the map to place or adjust your business pickup pin. Save your profile to keep the coordinates.": "اضغط على الخريطة لتحديد أو تعديل موقع استلام نشاطك. احفظ ملفك للاحتفاظ بالإحداثيات.",
+  "The request could not be completed.": "تعذر إكمال الطلب.",
+  "This order is already paid.": "هذا الطلب مدفوع بالفعل.",
+  "This same-day delivery window has expired.": "انتهت فترة التوصيل لهذا اليوم.",
+  "Transaction reference": "مرجع التحويل",
+  "Type area, street or landmark": "اكتب المنطقة أو الشارع أو معلمًا بارزًا",
+  "Unable to load API settings.": "تعذر تحميل إعدادات API.",
+  "Unable to open WhatsApp": "تعذر فتح واتساب",
+  "Unable to open email": "تعذر فتح البريد الإلكتروني",
+  "Wallet activity": "نشاط المحفظة",
+  "KWD": "د.ك",
+  "deliveries": "توصيلات",
+  "orders": "طلبات",
+  "Charge:": "الرسوم:",
+  "paid from available credit": "مدفوع من الرصيد المتاح",
+  "Covered by available credit.": "مغطى بالرصيد المتاح.",
 };
+const matchNativeArabic=createArabicMatcher(NATIVE_AR);
 function nativeArabic(value:string,language:'en'|'ar'){
  if(language!=='ar')return value;
  const trimmed=value.trim();
  const translated=NATIVE_AR[trimmed];
  if(translated)return value.replace(trimmed,translated);
- return value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bPending\b/g,'قيد الانتظار').replace(/\bActive\b/g,'نشط').replace(/\bDelivered\b/g,'تم التسليم').replace(/\bCancelled\b/g,'ملغي').replace(/\bAssigned\b/g,'تم التعيين').replace(/\bUnassigned\b/g,'غير معيّن').replace(/\bApproved\b/g,'موافق عليه').replace(/\bRejected\b/g,'مرفوض').replace(/\bSuspended\b/g,'معلّق').replace(/\bRevoked\b/g,'ملغى').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ').replace(/\bVendor API\b/g,'API المتاجر').replace(/\bKWD\b/g,'د.ك');
+ return matchNativeArabic(value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bPending\b/g,'قيد الانتظار').replace(/\bActive\b/g,'نشط').replace(/\bDelivered\b/g,'تم التسليم').replace(/\bCancelled\b/g,'ملغي').replace(/\bAssigned\b/g,'تم التعيين').replace(/\bUnassigned\b/g,'غير معيّن').replace(/\bApproved\b/g,'موافق عليه').replace(/\bRejected\b/g,'مرفوض').replace(/\bSuspended\b/g,'معلّق').replace(/\bRevoked\b/g,'ملغى').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ').replace(/\bVendor API\b/g,'API المتاجر').replace(/\bKWD\b/g,'د.ك'));
+}
+function alertAr(title:string,message?:string,buttons?:AlertButton[],options?:AlertOptions){
+ const l=getCurrentLanguage();
+ Alert.alert(nativeArabic(title,l),message?nativeArabic(message,l):message,buttons?.map(b=>b.text?{...b,text:nativeArabic(b.text,l)}:b),options);
 }
 function Text(props:React.ComponentProps<typeof RNText>){
- const {language}=useRabtaPreferences();
- return <RNText {...props}>{React.Children.map(props.children,child=>typeof child==='string'?nativeArabic(child,language):child)}</RNText>;
+ const {language,isRTL}=useRabtaPreferences();
+ return <RNText {...props} style={[{writingDirection:isRTL?'rtl':'ltr',textAlign:isRTL?'right':'left'},props.style]}>{React.Children.map(props.children,child=>typeof child==='string'?nativeArabic(child,language):child)}</RNText>;
 }
 function TextInput(props:React.ComponentProps<typeof RNTextInput>){
- const {language}=useRabtaPreferences();
- return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined}/>;
+ const {language,isRTL}=useRabtaPreferences();
+ const ltrField=props.keyboardType==='email-address'||props.keyboardType==='phone-pad'||props.keyboardType==='number-pad'||props.keyboardType==='decimal-pad'||props.secureTextEntry||props.autoCapitalize==='none';
+ return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined} style={[{writingDirection:ltrField?'ltr':isRTL?'rtl':'ltr',textAlign:ltrField?'left':isRTL?'right':'left'},props.style]}/>;
 }
 
 const LIGHT_C = { green: RABTA_COLORS.primary, bg: '#F4F6F3', ink: '#202824', muted: '#66716B', line: '#E1E7E1', white: '#FFFFFF', red: '#A83228' };
@@ -493,7 +581,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       </>}
       {section==='alerts'&&<><Action label="Back to Account" secondary onPress={()=>setSection('profile')}/><Text style={s.title}>Notifications</Text><Text style={s.copy}>Updates about your account and deliveries.</Text>{alerts.some(a=>!a.read_at)&&<Action label="Mark all as read" secondary onPress={()=>void markRead(null)} disabled={busy}/>}{alerts.length===0?<View style={s.card}><Text style={s.copy}>No alerts yet.</Text></View>:alerts.map(a=><Pressable key={a.id} onPress={()=>{if(!a.read_at)void markRead([a.id]);if(a.link_section&&['overview','create','orders','profile','finance','alerts'].includes(a.link_section))setSection(a.link_section as Section);}} style={[s.card,!a.read_at&&s.unread]}><Text style={s.cardTitle}>{a.title}</Text>{!!a.body&&<Text style={s.copy}>{a.body}</Text>}<Text style={s.meta}>{new Date(a.created_at).toLocaleString()}</Text></Pressable>)}</>}
       {section==='profile'&&<><Text style={s.title}>Business profile</Text><Text style={s.copy}>Manage your business details and delivery settings.</Text><Action label="Open wallet & payments" secondary onPress={()=>setSection('finance')}/><View style={s.card}><Text style={s.status}>Verification: {(profile.contact_verification_status||profile.account_status||'pending').replace(/_/g,' ')}</Text>{!!profile.contact_verification_note&&<Text style={s.copy}>RABTA review note: {profile.contact_verification_note}</Text>}<Field label="Business name" value={profile.business_name} onChange={v=>updateProfile('business_name',v)}/><Field label="Business mobile / WhatsApp" value={profile.mobile_number} onChange={v=>updateProfile('mobile_number',v)} keyboardType="phone-pad"/><View style={s.field}><Text style={s.fieldLabel}>Business category</Text><Pressable accessibilityRole="button" accessibilityState={{expanded:categoryOpen}} onPress={()=>setCategoryOpen(v=>!v)} style={s.input}><Text style={s.copy}>{profile.business_category||'Select business category'}</Text></Pressable>{categoryOpen&&<View style={s.card}>{BUSINESS_CATEGORIES.map(category=><Pressable key={category} onPress={()=>{setProfile(p=>({...p,business_category:category}));setCategoryOpen(false);}} style={s.historyRow}><Text style={s.copy}>{category}</Text></Pressable>)}</View>}</View><AddressAutocomplete label="Search pickup address in Kuwait" value={profile.location_address??''} placeholder="Type area, street or landmark" onChange={v=>setProfile(p=>({...p,location_address:v}))} onSelect={(result:KuwaitAddressResult)=>setProfile(p=>({...p,location_address:result.label,location_area:result.area||p.location_area,location_street:result.street||p.location_street,location_building:result.building||p.location_building,location_lat:result.lat,location_lng:result.lng}))}/><Field label="Pickup area" value={profile.location_area??''} onChange={v=>updateProfile('location_area',v)}/><Field label="Block" value={profile.location_block} onChange={v=>updateProfile('location_block',v)}/><Field label="Street" value={profile.location_street} onChange={v=>updateProfile('location_street',v)}/><Field label="Building" value={profile.location_building} onChange={v=>updateProfile('location_building',v)}/><Text style={s.fieldLabel}>PIN YOUR EXACT PICKUP LOCATION</Text><Text style={s.copy}>Tap the map to place or adjust your business pickup pin. Save your profile to keep the coordinates.</Text><RabtaMap selectable height={230} points={profile.location_lat!=null&&profile.location_lng!=null?[{lat:profile.location_lat,lng:profile.location_lng,label:'Business pickup'}]:[]} onSelect={(lat,lng)=>setProfile(p=>({...p,location_lat:lat,location_lng:lng}))}/><Text style={s.meta}>{profile.location_lat!=null&&profile.location_lng!=null?'Pinned: '+profile.location_lat.toFixed(6)+', '+profile.location_lng.toFixed(6):'No exact map pin selected yet'}</Text><Field label="Pickup instructions" value={profile.pickup_instructions} onChange={v=>updateProfile('pickup_instructions',v)} multiline/><Action label={busy?'Saving…':'Save business profile'} onPress={()=>void saveProfile()} disabled={busy}/><Action label="Notifications" secondary onPress={()=>setSection('alerts')}/>
-<AccountPreferences/><View style={s.card}><Text style={s.cardTitle}>RABTA Support</Text><Text style={s.copy}>{supportSettings.support_message_en||'Contact RABTA if you need assistance with your business account, orders or payments.'}</Text>{!!supportSettings.support_hours_en&&<Text style={s.copy}>Support hours: {supportSettings.support_hours_en}</Text>}<View style={s.row}>{!!supportSettings.support_whatsapp&&<Action label="WhatsApp support" secondary onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my vendor account.')).catch(()=>Alert.alert('Unable to open WhatsApp','Please check that WhatsApp is installed.'))}/>}{!!supportSettings.support_email&&<Action label="Email support" secondary onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Vendor Support')).catch(()=>Alert.alert('Unable to open email','Please check your email app.'))}/>}</View>{!supportSettings.support_whatsapp&&!supportSettings.support_email&&<Text style={s.copy}>Support contact details will appear here when configured by an authorized administrator.</Text>}</View><Action label="Sign out" danger onPress={onSignOut}/></View></>}
+<AccountPreferences/><View style={s.card}><Text style={s.cardTitle}>RABTA Support</Text><Text style={s.copy}>{supportSettings.support_message_en||'Contact RABTA if you need assistance with your business account, orders or payments.'}</Text>{!!supportSettings.support_hours_en&&<Text style={s.copy}>Support hours: {supportSettings.support_hours_en}</Text>}<View style={s.row}>{!!supportSettings.support_whatsapp&&<Action label="WhatsApp support" secondary onPress={()=>void Linking.openURL('https://wa.me/'+supportSettings.support_whatsapp+'?text='+encodeURIComponent('Hello RABTA Support, I need help with my vendor account.')).catch(()=>alertAr('Unable to open WhatsApp','Please check that WhatsApp is installed.'))}/>}{!!supportSettings.support_email&&<Action label="Email support" secondary onPress={()=>void Linking.openURL('mailto:'+supportSettings.support_email+'?subject='+encodeURIComponent('RABTA Vendor Support')).catch(()=>alertAr('Unable to open email','Please check your email app.'))}/>}</View>{!supportSettings.support_whatsapp&&!supportSettings.support_email&&<Text style={s.copy}>Support contact details will appear here when configured by an authorized administrator.</Text>}</View><Action label="Sign out" danger onPress={onSignOut}/></View></>}
       {section==='finance'&&<><Text style={s.title}>Wallet</Text><View style={s.card}><Text style={s.copy}>Available credit</Text><Text style={s.balance}>{walletBalance.toFixed(3)} KWD</Text><Text style={s.copy}>Cancellation and refund credit is applied automatically to eligible delivery charges.</Text></View>
         <View style={s.card}><Text style={s.cardTitle}>History</Text><Text style={s.copy}>Tap any entry to see the order and financial details. Manual and API order activity appears here.</Text>
         {(()=>{const items=[...orders.map(o=>{const related=walletHistory.filter(x=>String(x.order_id??'')===String(o.id));const relatedCharges=charges.filter(x=>String(x.order_id??'')===String(o.id));const refund=related.filter(x=>String(x.transaction_type)==='cancellation_credit').reduce((sum,x)=>sum+Number(x.amount??0),0);const charge=relatedCharges.reduce((sum,x)=>sum+Number(x.amount??0),0);return {id:'o:'+o.id,date:o.created_at,title:'Order '+(o.vendor_serial?'#'+String(o.vendor_serial).padStart(6,'0'):o.order_number),amount:Number(o.rabta_service_fee??0),kind:'order',details:{status:o.status,source:o.api_integration_vendor_user_id||o.source_channel==='api'?'E-commerce API':'Manual order',service_fee:o.rabta_service_fee,payment_status:o.payment_status,credit_applied:o.credit_applied,paid_at:o.paid_at,external_order_reference:o.external_order_reference,cancellation_charge:charge||undefined,refund_credit:refund||undefined,cancellation_reason:relatedCharges[0]?.reason}};}),...walletHistory.map(x=>({id:'w:'+String(x.id),date:x.created_at,title:String(x.description??x.transaction_type??'Wallet activity'),amount:Number(x.amount??0),kind:'wallet',details:x})),...payments.map(x=>({id:'p:'+String(x.id),date:x.submitted_at,title:'Manual payment reference',amount:Number(x.amount??0),kind:'payment',details:x})),...charges.map(x=>({id:'c:'+String(x.id),date:x.created_at,title:'Cancellation charge',amount:Number(x.amount??0),kind:'charge',details:x}))].sort((a,b)=>new Date(String(b.date??0)).getTime()-new Date(String(a.date??0)).getTime());return items.length?items.map(item=><Pressable key={item.id} onPress={()=>setExpandedHistory(expandedHistory===item.id?null:item.id)} style={s.historyRow}><View style={{flex:1}}><Text style={s.copy}>{item.title}</Text><Text style={s.meta}>{item.kind.toUpperCase()} · {item.date?new Date(String(item.date)).toLocaleString():''}</Text>{expandedHistory===item.id&&<View style={{marginTop:8}}>{Object.entries(item.details).filter(([k,v])=>!['id','vendor_user_id','order_id'].includes(k)&&v!=null&&v!=='').slice(0,12).map(([k,v])=><Text key={k} style={s.meta}>{k.replace(/_/g,' ')}: {typeof v==='object'?JSON.stringify(v):String(v)}</Text>)}</View>}</View><Text style={s.fee}>{item.amount.toFixed(3)} KWD</Text></Pressable>):<Text style={s.copy}>No order or financial history yet.</Text>;})()}        </View>

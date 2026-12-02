@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput as RNTextInput, View } from 'react-native';
+import { Alert, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput as RNTextInput, View, type AlertButton, type AlertOptions } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
+import { AccountPreferences, getCurrentLanguage, useRabtaPreferences } from '../lib/preferences';
 import { RABTA_COLORS } from '../lib/designTokens';
+import { createArabicMatcher } from '../lib/arabicMatch';
 
 type Metric = { metric_key: string; metric_value: number | string };
 type Row = Record<string, unknown>;
@@ -102,23 +103,184 @@ const NATIVE_AR:Record<string,string>={
   "Only the Platform Owner can manage global Vendor API settings.": "يمكن لمالك المنصة فقط إدارة إعدادات API العامة للمتاجر.",
   "Vendor API enabled globally.": "تم تفعيل API للمتاجر على مستوى المنصة.",
   "Vendor API disabled globally.": "تم إيقاف API للمتاجر على مستوى المنصة.",
-  "API order intake and signed webhook delivery are still staged and must not be treated as live.": "استقبال طلبات API وإرسال إشعارات الويب الموقعة لا يزالان قيد التجهيز ولم يتم تفعيلهما."
-
+  "API order intake and signed webhook delivery are still staged and must not be treated as live.": "استقبال طلبات API وإرسال إشعارات الويب الموقعة لا يزالان قيد التجهيز ولم يتم تفعيلهما.",
+  "A secure document link could not be created.": "تعذر إنشاء رابط آمن للمستند.",
+  "API accounts": "حسابات API",
+  "API credentials": "بيانات اعتماد API",
+  "API ledger": "سجل API المالي",
+  "API top-ups": "شحنات API",
+  "API webhooks": "Webhooks الخاصة بـ API",
+  "Access is restricted by your assigned administrator permissions.": "الوصول مقيّد بصلاحيات المسؤول المسندة إليك.",
+  "Active deliveries": "التوصيلات النشطة",
+  "Address change distance and approval tier are included in the case details. Select one explicit decision.": "تتضمن تفاصيل الحالة مسافة تغيير العنوان ومستوى الموافقة. اختر قرارًا واحدًا صريحًا.",
+  "Address change request rejected.": "تم رفض طلب تغيير العنوان.",
+  "Approve new address": "الموافقة على العنوان الجديد",
+  "Authorize one-time action": "اعتماد إجراء لمرة واحدة",
+  "Authorize return": "اعتماد الإرجاع",
+  "Cancel": "إلغاء",
+  "Case resolved.": "تم حل الحالة.",
+  "Case started.": "بدأت معالجة الحالة.",
+  "Category: ": "الفئة: ",
+  "Civil ID back": "الهوية المدنية (الخلف)",
+  "Civil ID front": "الهوية المدنية (الأمام)",
+  "Civil ID: ": "الرقم المدني: ",
+  "Continue with reset": "متابعة إعادة الضبط",
+  "Customer Care approved the proposed delivery address.": "وافقت خدمة العملاء على عنوان التوصيل المقترح.",
+  "Customer Care authorized one critical action without GPS verification.": "اعتمدت خدمة العملاء إجراءً حرجًا واحدًا دون التحقق من GPS.",
+  "Customer Care authorized return to vendor.": "اعتمدت خدمة العملاء الإرجاع إلى المتجر.",
+  "Customer Care rejected return request.": "رفضت خدمة العملاء طلب الإرجاع.",
+  "Customer Care rejected the address change request.": "رفضت خدمة العملاء طلب تغيير العنوان.",
+  "Customer Care rejected the location exception.": "رفضت خدمة العملاء استثناء الموقع.",
+  "Delivered orders": "الطلبات المسلّمة",
+  "Delivery batches": "دفعات التوصيل",
+  "Delivery orders": "طلبات التوصيل",
+  "Did you complete and pass this contact check? Confirm only after speaking with the rider or vendor.": "هل أكملت فحص التواصل هذا واجتزته؟ أكّد فقط بعد التحدث مع السائق أو المتجر.",
+  "Enter a note before requesting an update.": "أدخل ملاحظة قبل طلب التحديث.",
+  "Enter a rejection reason first.": "أدخل سبب الرفض أولًا.",
+  "Enter a review note first.": "أدخل ملاحظة المراجعة أولًا.",
+  "Enter a whole number from 0 to 60.": "أدخل عددًا صحيحًا من 0 إلى 60.",
+  "Enter confirmation phrase": "أدخل عبارة التأكيد",
+  "Environment reset failed.": "فشلت إعادة ضبط البيئة.",
+  "Final confirmation required": "مطلوب تأكيد نهائي",
+  "Hide details ▲": "إخفاء التفاصيل ▲",
+  "Incident investigation started.": "بدأ التحقيق في الحادثة.",
+  "Incident recorded.": "تم تسجيل الحادثة.",
+  "Incident resolved.": "تم حل الحادثة.",
+  "Investigate": "تحقيق",
+  "Local call": "مكالمة محلية",
+  "Local call check": "فحص المكالمة المحلية",
+  "Local call check saved.": "تم حفظ فحص المكالمة المحلية.",
+  "Local call checked": "تم فحص المكالمة المحلية",
+  "✓ Local call checked": "✓ تم فحص المكالمة المحلية",
+  "Location exception rejected.": "تم رفض استثناء الموقع.",
+  "Mark WhatsApp checked": "تحديد فحص واتساب كمكتمل",
+  "Mark local call checked": "تحديد فحص المكالمة المحلية كمكتمل",
+  "More": "المزيد",
+  "More workspaces": "مساحات عمل أخرى",
+  "New delivery address approved.": "تمت الموافقة على عنوان التوصيل الجديد.",
+  "No contact number is recorded for this account.": "لا يوجد رقم تواصل مسجل لهذا الحساب.",
+  "Not completed / failed": "لم يكتمل / فشل",
+  "Not provided": "غير متوفر",
+  "One-time location exception authorized.": "تم اعتماد استثناء موقع لمرة واحدة.",
+  "Only the RABTA owner can access the test-data reset.": "يمكن لمالك RABTA فقط الوصول إلى إعادة ضبط بيانات الاختبار.",
+  "Open support cases": "حالات الدعم المفتوحة",
+  "Optional review note or update request reason": "ملاحظة مراجعة أو سبب طلب التحديث (اختياري)",
+  "Other Admin staff to remove": "موظفو الإدارة الآخرون المطلوب حذفهم",
+  "Owner-only maintenance. Review the exact record counts before confirming any deletion.": "صيانة خاصة بالمالك فقط. راجع أعداد السجلات بدقة قبل تأكيد أي حذف.",
+  "Pending": "قيد الانتظار",
+  "Pending orders": "الطلبات قيد الانتظار",
+  "Pending · complete both contact checks before verification.": "قيد الانتظار · أكمل فحصي التواصل قبل التحقق.",
+  "People": "الأشخاص",
+  "Please update your contact details.": "يرجى تحديث بيانات التواصل الخاصة بك.",
+  "Please update your identity/contact details.": "يرجى تحديث بيانات الهوية/التواصل الخاصة بك.",
+  "Private rider documents": "مستندات السائقين الخاصة",
+  "RABTA account": "حساب RABTA",
+  "RABTA record": "سجل RABTA",
+  "Receiving account saved.": "تم حفظ حساب الاستقبال.",
+  "Reject exception": "رفض الاستثناء",
+  "Reject request": "رفض الطلب",
+  "Reject return": "رفض الإرجاع",
+  "Request update": "طلب تحديث",
+  "Reset test environment": "إعادة ضبط بيئة الاختبار",
+  "Resetting…": "جارٍ إعادة الضبط…",
+  "Resolve": "حل",
+  "Resubmission requested.": "تم طلب إعادة التقديم.",
+  "Return authorized. Rider must return package to vendor.": "تم اعتماد الإرجاع. يجب على السائق إعادة الطرد إلى المتجر.",
+  "Return request rejected.": "تم رفض طلب الإرجاع.",
+  "Review details ▼": "عرض التفاصيل ▼",
+  "Review note / reason for update request": "ملاحظة المراجعة / سبب طلب التحديث",
+  "Review the rider's reason and contact-attempt evidence before deciding. A return still requires the rider to reach the vendor geofence.": "راجع سبب السائق وأدلة محاولات التواصل قبل اتخاذ القرار. لا يزال الإرجاع يتطلب وصول السائق إلى النطاق الجغرافي للمتجر.",
+  "Rider": "السائق",
+  "Rider address-change requests": "طلبات تغيير عنوان السائقين",
+  "Rider approved.": "تمت الموافقة على السائق.",
+  "Rider customer address change request": "طلب السائق تغيير عنوان العميل",
+  "Rider earnings": "أرباح السائقين",
+  "Rider location exceptions": "استثناءات موقع السائقين",
+  "Rider location verification requires Customer Care": "التحقق من موقع السائق يتطلب خدمة العملاء",
+  "Rider payouts": "مدفوعات السائقين",
+  "Rider photo": "صورة السائق",
+  "Rider profiles": "ملفات السائقين",
+  "Rider return request requires Customer Care": "طلب إرجاع السائق يتطلب خدمة العملاء",
+  "Rider return requests": "طلبات إرجاع السائقين",
+  "Rider tasks": "مهام السائقين",
+  "Rider verification rejected.": "تم رفض التحقق من السائق.",
+  "Riders awaiting review": "سائقون بانتظار المراجعة",
+  "Safety": "السلامة",
+  "Safety incident": "حادثة سلامة",
+  "Staff and permissions": "الموظفون والصلاحيات",
+  "Staff role assigned.": "تم تعيين دور الموظف.",
+  "Support WhatsApp (international digits only)": "واتساب الدعم (أرقام دولية فقط)",
+  "Support availability (Arabic)": "ساعات توفر الدعم (بالعربية)",
+  "Support availability (English)": "ساعات توفر الدعم (بالإنجليزية)",
+  "Support case created.": "تم إنشاء حالة الدعم.",
+  "Support email": "البريد الإلكتروني للدعم",
+  "Support introduction (Arabic)": "رسالة الدعم التمهيدية (بالعربية)",
+  "Support introduction (English)": "رسالة الدعم التمهيدية (بالإنجليزية)",
+  "The rider is paused. Authorize only this one critical action after reviewing the GPS failure evidence.": "السائق متوقف مؤقتًا. اعتمد هذا الإجراء الحرج الواحد فقط بعد مراجعة أدلة فشل GPS.",
+  "These contact details and guidance messages are shared from the central platform settings across RABTA apps. Leave a channel blank to hide it from users.": "تُشارك بيانات التواصل ورسائل الإرشاد هذه من إعدادات المنصة المركزية عبر تطبيقات RABTA. اترك القناة فارغة لإخفائها عن المستخدمين.",
+  "This rider has not uploaded this document.": "لم يرفع هذا السائق هذا المستند.",
+  "Unable to open WhatsApp on this device.": "تعذر فتح واتساب على هذا الجهاز.",
+  "Unable to open the phone dialler.": "تعذر فتح تطبيق الاتصال.",
+  "Unable to open the secure document link on this device.": "تعذر فتح رابط المستند الآمن على هذا الجهاز.",
+  "Unable to update API account.": "تعذر تحديث حساب API.",
+  "Unassigned": "غير معيّن",
+  "Update requested.": "تم طلب التحديث.",
+  "Vendor": "المتجر",
+  "Vendor API account": "حساب API للمتجر",
+  "Vendor contact verified successfully.": "تم التحقق من تواصل المتجر بنجاح.",
+  "Vendor contact verified.": "تم التحقق من تواصل المتجر.",
+  "Vendor no.: ": "رقم المتجر: ",
+  "Vendor payment records": "سجلات مدفوعات المتاجر",
+  "Vendor profiles": "ملفات المتاجر",
+  "Vendor status requests": "طلبات حالة المتاجر",
+  "Vendor update requested.": "تم طلب تحديث المتجر.",
+  "Vendor wallets": "محافظ المتاجر",
+  "Vendors awaiting review": "متاجر بانتظار المراجعة",
+  "Wallet transactions": "معاملات المحافظ",
+  "WhatsApp check": "فحص واتساب",
+  "WhatsApp checked": "تم فحص واتساب",
+  "✓ WhatsApp checked": "✓ تم فحص واتساب",
+  "WhatsApp contact check saved.": "تم حفظ فحص تواصل واتساب.",
+  "Yes, passed": "نعم، تم الاجتياز",
+  "Your role does not have audit access.": "ليس لدورك صلاحية الوصول إلى التدقيق.",
+  "Your role does not have automation access.": "ليس لدورك صلاحية الوصول إلى الأتمتة.",
+  "Your role does not have compliance access.": "ليس لدورك صلاحية الوصول إلى الامتثال.",
+  "Your role does not have customer-care access.": "ليس لدورك صلاحية الوصول إلى خدمة العملاء.",
+  "Your role does not have directory access.": "ليس لدورك صلاحية الوصول إلى الدليل.",
+  "Your role does not have operations access.": "ليس لدورك صلاحية الوصول إلى العمليات.",
+  "Your role does not have settings access.": "ليس لدورك صلاحية الوصول إلى الإعدادات.",
+  "Your role does not have staff access.": "ليس لدورك صلاحية الوصول إلى الموظفين.",
+  "Mobile:": "الهاتف:",
+  "Severity:": "الخطورة:",
+  "Call": "اتصال",
+  "check passed and acknowledged.": "تم اجتياز الفحص والإقرار به.",
+  "updated and audited.": "تم التحديث والتدقيق.",
+  "saved for all RABTA apps.": "تم الحفظ لجميع تطبيقات RABTA.",
+  "must be a whole number from": "يجب أن يكون عددًا صحيحًا من",
+  "Only the Platform Owner login and role remain. Platform settings, payment account configuration, pricing configuration, payout settings, admin roles and rider help content were preserved.": "يبقى فقط تسجيل دخول مالك المنصة ودوره. تم الحفاظ على إعدادات المنصة وإعداد حساب الدفع وإعدادات التسعير وإعدادات الدفعات وأدوار المسؤولين ومحتوى مساعدة السائقين.",
+  "The Platform Owner login and role will be preserved. All other Auth logins, vendor/rider accounts, orders, financial records, compliance/operations records, automation history and private rider documents will be deleted. Complete admin/security audit history will be preserved. Platform settings, payment receiving-account configuration, pricing/payout settings, admin roles and rider help content will remain.": "سيتم الاحتفاظ بتسجيل دخول مالك المنصة ودوره. سيتم حذف جميع حسابات تسجيل الدخول الأخرى وحسابات المتاجر/السائقين والطلبات والسجلات المالية وسجلات الامتثال/العمليات وسجل الأتمتة ومستندات السائقين الخاصة. سيتم الاحتفاظ بسجل التدقيق الإداري/الأمني كاملًا. ستبقى إعدادات المنصة وإعداد حساب استقبال المدفوعات وإعدادات التسعير/الدفعات وأدوار المسؤولين ومحتوى مساعدة السائقين.",
+  "This permanently removes all non-Owner Auth accounts, Vendor and Rider profiles, orders, financial records, operations, compliance records, automation history and private rider documents. Complete admin/security audit history will be preserved, along with the active Platform Owner login and role, admin role definitions, platform settings, payment accounts, pricing and payout configuration, and rider help content. Continue only if this is the intended fresh start.": "يؤدي هذا إلى حذف جميع حسابات المصادقة غير الخاصة بالمالك وملفات المتاجر والسائقين والطلبات والسجلات المالية والعمليات وسجلات الامتثال وسجل الأتمتة ومستندات السائقين الخاصة بشكل نهائي. سيتم الاحتفاظ بسجل التدقيق الإداري/الأمني كاملًا، إضافة إلى تسجيل دخول مالك المنصة النشط ودوره وتعريفات أدوار المسؤولين وإعدادات المنصة وحسابات الدفع وإعدادات التسعير والدفعات ومحتوى مساعدة السائقين. تابع فقط إذا كانت هذه هي البداية الجديدة المقصودة.",
 };
+const matchNativeArabic=createArabicMatcher(NATIVE_AR);
 function nativeArabic(value:string,language:'en'|'ar'){
  if(language!=='ar')return value;
  const trimmed=value.trim();
  const translated=NATIVE_AR[trimmed];
  if(translated)return value.replace(trimmed,translated);
- return value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bPending\b/g,'قيد الانتظار').replace(/\bActive\b/g,'نشط').replace(/\bDelivered\b/g,'تم التسليم').replace(/\bCancelled\b/g,'ملغي').replace(/\bAssigned\b/g,'تم التعيين').replace(/\bUnassigned\b/g,'غير معيّن').replace(/\bApproved\b/g,'موافق عليه').replace(/\bRejected\b/g,'مرفوض').replace(/\bSuspended\b/g,'معلّق').replace(/\bRevoked\b/g,'ملغى').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ').replace(/\bVendor API\b/g,'API المتاجر').replace(/\bKWD\b/g,'د.ك');
+ return matchNativeArabic(value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bPending\b/g,'قيد الانتظار').replace(/\bActive\b/g,'نشط').replace(/\bDelivered\b/g,'تم التسليم').replace(/\bCancelled\b/g,'ملغي').replace(/\bAssigned\b/g,'تم التعيين').replace(/\bUnassigned\b/g,'غير معيّن').replace(/\bApproved\b/g,'موافق عليه').replace(/\bRejected\b/g,'مرفوض').replace(/\bSuspended\b/g,'معلّق').replace(/\bRevoked\b/g,'ملغى').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ').replace(/\bVendor API\b/g,'API المتاجر').replace(/\bKWD\b/g,'د.ك'));
+}
+function alertAr(title:string,message?:string,buttons?:AlertButton[],options?:AlertOptions){
+ const l=getCurrentLanguage();
+ Alert.alert(nativeArabic(title,l),message?nativeArabic(message,l):message,buttons?.map(b=>b.text?{...b,text:nativeArabic(b.text,l)}:b),options);
 }
 function Text(props:React.ComponentProps<typeof RNText>){
- const {language}=useRabtaPreferences();
- return <RNText {...props}>{React.Children.map(props.children,child=>typeof child==='string'?nativeArabic(child,language):child)}</RNText>;
+ const {language,isRTL}=useRabtaPreferences();
+ return <RNText {...props} style={[{writingDirection:isRTL?'rtl':'ltr',textAlign:isRTL?'right':'left'},props.style]}>{React.Children.map(props.children,child=>typeof child==='string'?nativeArabic(child,language):child)}</RNText>;
 }
 function TextInput(props:React.ComponentProps<typeof RNTextInput>){
- const {language}=useRabtaPreferences();
- return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined}/>;
+ const {language,isRTL}=useRabtaPreferences();
+ const ltrField=props.keyboardType==='email-address'||props.keyboardType==='phone-pad'||props.keyboardType==='number-pad'||props.keyboardType==='decimal-pad'||props.secureTextEntry||props.autoCapitalize==='none';
+ return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined} style={[{writingDirection:ltrField?'ltr':isRTL?'rtl':'ltr',textAlign:ltrField?'left':isRTL?'right':'left'},props.style]}/>;
 }
 
 const labels: Record<string, string> = {
@@ -303,7 +465,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       setPendingContactCheck(null);
       const userId = String(pending.record.user_id ?? '');
       const isRider = pending.record._record_type === 'rider_verification';
-      Alert.alert(pending.kind === 'whatsapp' ? 'WhatsApp check' : 'Local call check',
+      alertAr(pending.kind === 'whatsapp' ? 'WhatsApp check' : 'Local call check',
         'Did you complete and pass this contact check? Confirm only after speaking with the rider or vendor.',
         [{text:'Not completed / failed',style:'cancel'}, {text:'Yes, passed',onPress:()=>void (async()=>{
           const note=vendorReviewNotes[userId]||null;
@@ -344,7 +506,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   }
 
   function confirmReset() {
-    Alert.alert(
+    alertAr(
       'Final confirmation required',
       'This permanently removes all non-Owner Auth accounts, Vendor and Rider profiles, orders, financial records, operations, compliance records, automation history and private rider documents. Complete admin/security audit history will be preserved, along with the active Platform Owner login and role, admin role definitions, platform settings, payment accounts, pricing and payout configuration, and rider help content. Continue only if this is the intended fresh start.',
       [{ text: 'Cancel', style: 'cancel' }, { text: 'Continue with reset', style: 'destructive', onPress: () => { void executeReset(); } }],

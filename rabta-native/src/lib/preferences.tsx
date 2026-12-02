@@ -16,6 +16,9 @@ type Preferences = {
 };
 const STORAGE_KEY = 'rabta.native.preferences.v1';
 const Context = createContext<Preferences | null>(null);
+// Latest selected language, readable outside React components (for example in Alert dialogs).
+let currentLanguage: Language = 'en';
+export function getCurrentLanguage(): Language { return currentLanguage; }
 
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>('light');
@@ -40,6 +43,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     setLanguageState(value);
     void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, language: value })).catch(() => undefined);
   };
+  currentLanguage = language;
   const value = useMemo<Preferences>(() => ({
     theme, language, isDark: theme === 'dark', isRTL: language === 'ar',
     setTheme, setLanguage,

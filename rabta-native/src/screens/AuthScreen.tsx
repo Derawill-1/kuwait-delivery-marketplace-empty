@@ -33,6 +33,23 @@ const AUTH_ARABIC: Record<string,string> = {
   'Something went wrong.':'حدث خطأ ما.','Public administrator registration is disabled.':'تسجيل حسابات المسؤولين غير متاح للعامة.',
   'Clothing/Fashion':'الملابس والأزياء','Footwear':'الأحذية','Beauty':'الجمال والعناية',
   'Books':'الكتب','Food':'الطعام','Other':'أخرى',
+  "Business account created successfully.": "تم إنشاء حساب النشاط بنجاح.",
+  "Business category": "فئة النشاط",
+  "Business mobile number": "رقم هاتف النشاط",
+  "Business name": "اسم النشاط",
+  "Enter your business name": "أدخل اسم نشاطك",
+  "Enter your business name and mobile number.": "أدخل اسم نشاطك ورقم هاتفك.",
+  "Hide password": "إخفاء كلمة المرور",
+  "Show password": "إظهار كلمة المرور",
+  "Manage your business orders.": "أدر طلبات نشاطك.",
+  "RABTA BUSINESS": "أعمال ربط",
+  "RABTA MANAGEMENT": "إدارة ربط",
+  "Registration received. Check your email to confirm your account, then sign in.": "تم استلام التسجيل. تحقق من بريدك الإلكتروني لتأكيد حسابك ثم سجّل الدخول.",
+  "Secure access for authorized administrators.": "دخول آمن للمسؤولين المخوّلين.",
+  "Select business category": "اختر فئة النشاط",
+  "Select your business category.": "اختر فئة نشاطك.",
+  "Switch language to Arabic": "التبديل إلى العربية",
+  "Switch language to English": "التبديل إلى الإنجليزية",
 };
 function authCopy(value:string, language:'en'|'ar') {
   if(language!=='ar') return value;
