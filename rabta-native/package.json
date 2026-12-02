@@ -33,7 +33,8 @@
     "verify": "npm run typecheck",
     "verify:release": "npm run typecheck",
     "verify:final": "npm run typecheck",
-    "verify:expo": "npx expo-doctor"
+    "verify:expo": "npx expo-doctor",
+    "verify:android-prebuild": "expo prebuild --platform android --clean"
   },
   "private": true
 }
