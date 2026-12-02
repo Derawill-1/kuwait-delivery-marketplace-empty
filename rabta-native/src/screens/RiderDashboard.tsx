@@ -1193,16 +1193,28 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             </View>
             {currentStatus === 'picked_up' ? (
               <>
-                <Button label="Drop off" disabled={busy || deliveryChangeStates[currentStop.order_id]?.status === 'return_authorized'} onPress={() => completeStop(currentStop)} />
+                <Button label="Drop off" disabled={busy || deliveryChangeStates[currentStop.order_id]?.status === 'return_authorized' || deliveryChangeStates[currentStop.order_id]?.return_status === 'authorized'} onPress={() => completeStop(currentStop)} />
                 <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => {
                   setAddressChangeOpenFor(addressChangeOpenFor === currentStop.order_id ? null : currentStop.order_id);
                   setAddressChangeAddress(''); setAddressChangeLat(null); setAddressChangeLng(null);
                 }}><Text style={styles.smallButtonText}>Request address change</Text></Pressable>
+                <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => showRiderAlert(
+                  'Request return to vendor',
+                  'Choose the reason. Customer unavailability requires a phone call and WhatsApp attempt within the last 30 minutes.',
+                  [
+                    { text: 'Customer unavailable', onPress: () => void requestReturn(currentStop, 'customer_unavailable') },
+                    { text: 'Customer requested return', onPress: () => void requestReturn(currentStop, 'customer_requested_return') },
+                    { text: 'Customer refused delivery', onPress: () => void requestReturn(currentStop, 'customer_refused_delivery') },
+                    { text: 'Unsafe delivery location', onPress: () => void requestReturn(currentStop, 'unsafe_delivery_location') },
+                    { text: 'Other', onPress: () => void requestReturn(currentStop, 'other') },
+                    { text: 'Cancel', style: 'cancel' },
+                  ],
+                )}><Text style={styles.smallButtonText}>Request return to vendor</Text></Pressable>
               </>
             ) : (
               <Text style={styles.success}>{currentStatus.replace(/_/g, ' ')}</Text>
             )}
-            {deliveryChangeStates[currentStop.order_id]?.status === 'return_authorized' ? (
+            {(deliveryChangeStates[currentStop.order_id]?.status === 'return_authorized' || deliveryChangeStates[currentStop.order_id]?.return_status === 'authorized') ? (
               <View style={styles.stopCard}>
                 <Text style={styles.notice}>Customer Care has authorized a return. Return this package to the vendor location.</Text>
                 <Button label="Confirm return at vendor" disabled={busy} onPress={() => void performVerifiedStopAction(currentStop, 'return', 'Customer Care authorized return')} />
@@ -1349,6 +1361,22 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function requestReturn(stop: TaskStop, reason: 'customer_unavailable' | 'customer_requested_return' | 'customer_refused_delivery' | 'unsafe_delivery_location' | 'other') {
+    if (!active) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { data, error: requestError } = await supabase.rpc('rider_request_return', {
+        p_task_id: active.id,
+        p_order_id: stop.order_id,
+        p_reason: reason,
+      });
+      if (requestError) throw requestError;
+      setNotice('Return request sent to Customer Care. Reference: ' + String(data?.case_number ?? 'submitted'));
+      await refresh();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
   }
 
   async function submitAddressChange(stop: TaskStop) {
