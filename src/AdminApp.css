@@ -1017,3 +1017,28 @@
 .admin-help-support-settings{margin-top:20px;padding-top:20px;border-top:1px solid var(--md3-legacy-color-dce5df,#dce5df);}
 .admin-help-support-settings h3,.admin-help-support-settings>p{grid-column:1/-1;margin-top:0;}
 .admin-app.dark-mode .admin-help-support-settings{border-color:#405448;}
+
+
+/* Admin portal RTL layout: keep navigation, content, forms and tables aligned in Arabic */
+.admin-app[dir="rtl"] { direction: rtl; text-align: right; }
+.admin-app[dir="rtl"] .admin-layout { direction: rtl; }
+.admin-app[dir="rtl"] .admin-sidebar,
+.admin-app[dir="rtl"] .admin-content,
+.admin-app[dir="rtl"] .admin-panel,
+.admin-app[dir="rtl"] .admin-toolbar,
+.admin-app[dir="rtl"] .admin-form-grid { direction: rtl; text-align: right; }
+.admin-app[dir="rtl"] .admin-nav-item,
+.admin-app[dir="rtl"] .admin-table-wrap th,
+.admin-app[dir="rtl"] .admin-table-wrap td { text-align: right; }
+.admin-app[dir="rtl"] .admin-header { direction: rtl; }
+.admin-app[dir="rtl"] input,
+.admin-app[dir="rtl"] select,
+.admin-app[dir="rtl"] textarea { direction: rtl; text-align: right; }
+.admin-app[dir="rtl"] input[type="email"],
+.admin-app[dir="rtl"] input[type="number"] { direction: ltr; text-align: left; }
+.admin-app[dir="rtl"] .admin-actions,
+.admin-app[dir="rtl"] .admin-panel-heading { flex-direction: row-reverse; }
+@media(max-width:850px) {
+ .admin-app[dir="rtl"] .admin-layout { direction: rtl; }
+ .admin-app[dir="rtl"] .admin-sidebar { flex-direction: row; }
+}
