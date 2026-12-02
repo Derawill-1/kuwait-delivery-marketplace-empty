@@ -61,8 +61,6 @@ const NATIVE_AR:Record<string,string>={
   "Saving…": "جارٍ الحفظ…",
   "API access approved.": "تمت الموافقة على وصول API.",
   "BUSINESS APP": "تطبيق الأعمال",
-  "Loading your business workspace…": "جارٍ تحميل مساحة عمل نشاطك التجاري…",
-  "Loading administrator workspace…": "جارٍ تحميل مساحة عمل الإدارة…",
   "Open workspace →": "فتح مساحة العمل ←",
   "Create customer-care case": "إنشاء حالة لخدمة العملاء",
   "Case subject": "موضوع الحالة",
