@@ -6,9 +6,41 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: rabta-android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  web-portal-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install website dependencies and reconcile the web lockfile
+        run: npm install --no-audit --no-fund
+      - name: Run RABTA source regression checks
+        run: npm run test:source-audit
+      - name: Build website and all portal bundles
+        run: npm run build
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Run portal browser smoke tests
+        run: npm run test:e2e
+      - name: Lint diagnostics (existing backlog; non-blocking)
+        run: npm run lint
+        continue-on-error: true
+
+  build:
+    needs: web-portal-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -59,15 +91,28 @@ jobs:
         working-directory: rabta-native
         run: npm ci
 
+      - name: TypeScript validation
+        working-directory: rabta-native
+        run: npx tsc --noEmit
+
       - name: Generate native Android project
         working-directory: rabta-native
         run: npx expo prebuild --platform android --clean
+
+      - name: Configure Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Print Android build environment
+        working-directory: rabta-native/android
+        run: |
+          java -version
+          ./gradlew --version
 
       - name: Build APK
         working-directory: rabta-native/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew --no-daemon --stacktrace --console=plain assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

@@ -1364,3 +1364,5 @@ button:disabled {
     font-size: 12px !important;
   }
 }
+
+.brand-mark-image{width:42px;height:42px;display:block;object-fit:contain;border-radius:12px;}

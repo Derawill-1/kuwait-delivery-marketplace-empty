@@ -1082,3 +1082,52 @@
     font-size: 12px !important;
   }
 }
+
+/* Account preferences and consistent top-left theme control */
+.vendor-header{position:relative;}
+.vendor-theme-left{position:absolute!important;left:16px;top:50%;transform:translateY(-50%);z-index:2;min-width:42px;min-height:42px;}
+.vendor-account-controls{margin-top:24px;padding:20px;border:1px solid var(--md3-legacy-color-e6eee8,#e3eff0);border-radius:14px;background:var(--md3-legacy-color-fff,#fff);}
+.vendor-account-controls h3{margin:0 0 12px;}
+.vendor-account-control{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--md3-legacy-color-e6eee8,#e3eff0);}
+.vendor-signout{min-height:44px;margin-top:16px;padding:10px 16px;border:1px solid #b42318;border-radius:9px;background:transparent;color:#b42318;font-weight:700;}
+
+.vendor-brand{margin-left:52px;}.vendor-brand-icon{width:40px;height:40px;object-fit:contain;border-radius:10px;}
+
+/* Correct RTL flow for the complete Vendor portal and wallet/history workspace */
+.vendor-app[dir="rtl"] { direction: rtl; text-align: right; }
+.vendor-app[dir="rtl"] .vendor-header,
+.vendor-app[dir="rtl"] .vendor-welcome,
+.vendor-app[dir="rtl"] .vendor-wallet,
+.vendor-app[dir="rtl"] .vendor-ledger__row,
+.vendor-app[dir="rtl"] .vendor-acct > div,
+.vendor-app[dir="rtl"] .vendor-history-detail > summary { direction: rtl; }
+.vendor-app[dir="rtl"] .vendor-dashboard { direction: rtl; }
+.vendor-app[dir="rtl"] .vendor-nav-item,
+.vendor-app[dir="rtl"] .vendor-sidebar,
+.vendor-app[dir="rtl"] .vendor-section,
+.vendor-app[dir="rtl"] .vendor-settings-card,
+.vendor-app[dir="rtl"] .vendor-wallet,
+.vendor-app[dir="rtl"] .vendor-card,
+.vendor-app[dir="rtl"] .vendor-overview-panel,
+.vendor-app[dir="rtl"] .vendor-placeholder { text-align: right; }
+.vendor-app[dir="rtl"] .vendor-nav-item { text-align: right; }
+.vendor-app[dir="rtl"] .vendor-welcome { flex-direction: row-reverse; }
+ .vendor-app[dir="rtl"] form,
+.vendor-app[dir="rtl"] .vendor-field { direction: rtl; text-align: right; }
+ .vendor-app[dir="rtl"] input,
+.vendor-app[dir="rtl"] textarea,
+.vendor-app[dir="rtl"] select { direction: rtl; text-align: right; }
+ .vendor-app[dir="rtl"] input[type="email"],
+.vendor-app[dir="rtl"] input[type="tel"],
+.vendor-app[dir="rtl"] input[type="number"] { direction: ltr; text-align: left; }
+.vendor-app[dir="rtl"] .vendor-wallet__credit,
+.vendor-app[dir="rtl"] .vendor-wallet__history,
+.vendor-app[dir="rtl"] .vendor-wallet__pay { text-align: right; }
+.vendor-app[dir="rtl"] .vendor-ledger__row { flex-direction: row-reverse; }
+.vendor-app[dir="rtl"] .vendor-acct > div { flex-direction: row-reverse; }
+.vendor-app[dir="rtl"] .vendor-menu-panel { right: auto; left: 7%; }
+@media(max-width:760px) {
+ .vendor-app[dir="rtl"] .vendor-dashboard { direction: rtl; }
+ .vendor-app[dir="rtl"] .vendor-welcome { flex-direction: column; align-items: flex-start; }
+ .vendor-app[dir="rtl"] .vendor-menu-panel { left: 16px; right: auto; }
+}

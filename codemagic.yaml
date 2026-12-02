@@ -1,0 +1,385 @@
+# RABTA native Android builds for Codemagic.
+# Select the workflow matching the APK you want to build.
+# Configure EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
+# as secure environment variables in Codemagic before starting a build.
+
+workflows:
+  rabta-rider-android:
+    name: RABTA Rider Android
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      java: 17
+      vars:
+        EXPO_PUBLIC_APP_ROLE: rider
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
+      - name: Generate Android project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform android --no-install
+      - name: Package JavaScript bundle in debug APK
+        script: |
+          cd rabta-native
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text()
+          if "debuggableVariants = []" not in source:
+              if "react {" not in source:
+                  raise SystemExit("Could not find React Native Gradle react block")
+              source = source.replace("react {", "react {\n    debuggableVariants = []", 1)
+              gradle_file.write_text(source)
+          PY
+      - name: Build Rider APK
+        script: |
+          cd rabta-native/android
+          ./gradlew --no-daemon assembleDebug
+    artifacts:
+      - rabta-native/android/app/build/outputs/apk/debug/*.apk
+
+  rabta-vendor-android:
+    name: RABTA Vendor Android
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      java: 17
+      vars:
+        EXPO_PUBLIC_APP_ROLE: vendor
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
+      - name: Generate Android project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform android --no-install
+      - name: Package JavaScript bundle in debug APK
+        script: |
+          cd rabta-native
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text()
+          if "debuggableVariants = []" not in source:
+              if "react {" not in source:
+                  raise SystemExit("Could not find React Native Gradle react block")
+              source = source.replace("react {", "react {\n    debuggableVariants = []", 1)
+              gradle_file.write_text(source)
+          PY
+      - name: Build Vendor APK
+        script: |
+          cd rabta-native/android
+          ./gradlew --no-daemon assembleDebug
+    artifacts:
+      - rabta-native/android/app/build/outputs/apk/debug/*.apk
+
+  rabta-admin-android:
+    name: RABTA Super Admin Android
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      java: 17
+      vars:
+        EXPO_PUBLIC_APP_ROLE: admin
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
+      - name: Generate Android project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform android --no-install
+      - name: Package JavaScript bundle in debug APK
+        script: |
+          cd rabta-native
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text()
+          if "debuggableVariants = []" not in source:
+              if "react {" not in source:
+                  raise SystemExit("Could not find React Native Gradle react block")
+              source = source.replace("react {", "react {\n    debuggableVariants = []", 1)
+              gradle_file.write_text(source)
+          PY
+      - name: Build Admin APK
+        script: |
+          cd rabta-native/android
+          ./gradlew --no-daemon assembleDebug
+    artifacts:
+      - rabta-native/android/app/build/outputs/apk/debug/*.apk
+
+  # iOS Simulator builds validate the native iOS projects without Apple signing.
+  # These artifacts run in the iOS Simulator; physical-device/TestFlight builds
+  # require Apple Developer signing credentials and a separate release workflow.
+
+  rabta-rider-ios-simulator:
+    name: RABTA Rider iOS Simulator
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        EXPO_PUBLIC_APP_ROLE: rider
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
+      - name: Generate iOS project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods dependencies
+        script: |
+          cd rabta-native/ios
+          pod install
+      - name: Build unsigned iOS Simulator app
+        script: |
+          cd rabta-native
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          if [ -z "$WORKSPACE" ]; then
+            echo "Expo did not generate an iOS workspace"
+            exit 1
+          fi
+          PROJECT=$(find ios -maxdepth 1 -name '*.xcodeproj' -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "Expo did not generate an iOS project"
+            exit 1
+          fi
+          SCHEME=$(basename "$PROJECT" .xcodeproj)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator artifact
+        script: |
+          cd rabta-native
+          APP_PATH=$(find build/ios/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "iOS Simulator app artifact was not produced"
+            exit 1
+          fi
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-rider-ios-simulator.zip"
+    artifacts:
+      - rabta-native/build/artifacts/*.zip
+
+  rabta-vendor-ios-simulator:
+    name: RABTA Vendor iOS Simulator
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        EXPO_PUBLIC_APP_ROLE: vendor
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
+      - name: Generate iOS project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods dependencies
+        script: |
+          cd rabta-native/ios
+          pod install
+      - name: Build unsigned iOS Simulator app
+        script: |
+          cd rabta-native
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          if [ -z "$WORKSPACE" ]; then
+            echo "Expo did not generate an iOS workspace"
+            exit 1
+          fi
+          PROJECT=$(find ios -maxdepth 1 -name '*.xcodeproj' -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "Expo did not generate an iOS project"
+            exit 1
+          fi
+          SCHEME=$(basename "$PROJECT" .xcodeproj)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator artifact
+        script: |
+          cd rabta-native
+          APP_PATH=$(find build/ios/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "iOS Simulator app artifact was not produced"
+            exit 1
+          fi
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-vendor-ios-simulator.zip"
+    artifacts:
+      - rabta-native/build/artifacts/*.zip
+
+  rabta-admin-ios-simulator:
+    name: RABTA Super Admin iOS Simulator
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - RABTA_SUPABASE
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        EXPO_PUBLIC_APP_ROLE: admin
+    scripts:
+      - name: Install native dependencies
+        script: |
+          cd rabta-native
+          npm ci
+      - name: Validate role-specific Expo app identity
+        script: |
+          cd rabta-native
+          npx expo config --json > /tmp/rabta-expo-config.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('/tmp/rabta-expo-config.json', 'utf8'));
+          const expected = {
+            rider: 'com.rabta.rider',
+            vendor: 'com.rabta.vendor',
+            admin: 'com.rabta.admin',
+          }[process.env.EXPO_PUBLIC_APP_ROLE];
+          if (!expected || config.ios?.bundleIdentifier !== expected || config.android?.package !== expected) {
+            throw new Error('Expo app identity does not match EXPO_PUBLIC_APP_ROLE=' + process.env.EXPO_PUBLIC_APP_ROLE);
+          }
+          NODE
+      - name: Generate iOS project
+        script: |
+          cd rabta-native
+          npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods dependencies
+        script: |
+          cd rabta-native/ios
+          pod install
+      - name: Build unsigned iOS Simulator app
+        script: |
+          cd rabta-native
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          if [ -z "$WORKSPACE" ]; then
+            echo "Expo did not generate an iOS workspace"
+            exit 1
+          fi
+          PROJECT=$(find ios -maxdepth 1 -name '*.xcodeproj' -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "Expo did not generate an iOS project"
+            exit 1
+          fi
+          SCHEME=$(basename "$PROJECT" .xcodeproj)
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator artifact
+        script: |
+          cd rabta-native
+          APP_PATH=$(find build/ios/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "iOS Simulator app artifact was not produced"
+            exit 1
+          fi
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "build/artifacts/rabta-super-admin-ios-simulator.zip"
+    artifacts:
+      - rabta-native/build/artifacts/*.zip
+

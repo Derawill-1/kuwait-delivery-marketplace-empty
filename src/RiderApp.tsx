@@ -20,6 +20,7 @@ import { supabase } from "./lib/supabase";
 import "leaflet/dist/leaflet.css";
 import "./RiderApp.css";
 import { getPortalInfoContent } from "./App";
+import { useAutoTranslate } from "./lib/autoTranslate";
 import LanguageToggle from "./LanguageToggle";
 import RiderPayouts from "./RiderPayouts";
 
@@ -361,6 +362,7 @@ export default function RiderApp() {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   }, [language]);
+  useAutoTranslate(language);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -387,7 +389,7 @@ export default function RiderApp() {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
   const posRef = useRef(position);
-  posRef.current = position;
+  useEffect(() => { posRef.current = position; }, [position]);
   useEffect(() => {
     if (!activeTask) return;
     const send = () => {
@@ -981,8 +983,8 @@ void currentTaskCard;
       <main className={`rider-app ${portalInfo ? "rider-info-open" : ""}${darkMode ? " dark-mode" : ""}`} dir={language === "ar" ? "rtl" : "ltr"}>
         <header className="rider-header">
           {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => goBackInfo()}>←</M3Button>}
-          <a className="rider-brand" href="/">RABTA <span>RIDER</span></a>
-          <div className="rider-header-tools"><M3Button className="rider-theme-btn" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "\u2600" : "\u263E"}</M3Button><LanguageToggle language={language} onChange={setLanguage} /></div>
+          <a className="rider-brand" href="/"><img className="rider-brand-icon" src="/icons/rabta-master.svg" alt="" />RABTA <span>RIDER</span></a>
+          <div className="rider-header-tools"><M3Button className="rider-theme-btn rider-theme-btn--left" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</M3Button></div>
 
                 </header>
         
@@ -1057,8 +1059,8 @@ void currentTaskCard;
       <RiderTabs page={page} onPick={(id: string) => setPage(id as Page)} />
       <header className="rider-header">
         {portalInfo && <M3Button className="rider-back-icon" type="button" aria-label="Back to Rider Portal" onClick={() => setPortalInfo(null)}>←</M3Button>}
-        <a className="rider-brand" href="/">RABTA <span>RIDER</span></a>
-          <div className="rider-header-tools"><M3Button className="rider-theme-btn" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "\u2600" : "\u263E"}</M3Button><LanguageToggle language={language} onChange={setLanguage} /></div>
+        <a className="rider-brand" href="/"><img className="rider-brand-icon" src="/icons/rabta-master.svg" alt="" />RABTA <span>RIDER</span></a>
+          <div className="rider-header-tools"><M3Button className="rider-theme-btn rider-theme-btn--left" type="button" aria-label="Switch light or dark mode" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "☀" : "☾"}</M3Button></div>
               </header>
       
         {portalInfo && (
@@ -1120,7 +1122,7 @@ void currentTaskCard;
           {page === "payouts" && <RiderBackBar title="Earnings" onBack={() => setPage("profile")} />}
       {page === "payouts" && <><RiderEarnings /><RiderPayouts /></>}
       {page === "profile" && (acctEdit ? (<><RiderBackBar title="Profile and documents" onBack={() => setAcctEdit(false)} />{(<>
-<div className="racct__bar"><M3Button type="button" className="rider-outline small" onClick={() => void logout()}>Log out</M3Button></div>
+
             <>
               <div className="rider-page-heading"><div><div className="rider-eyebrow">YOUR ACCOUNT</div><h1>Rider profile</h1><p className="rider-muted">Keep your identity and vehicle details up to date.</p></div></div>
               <section className="rider-panel">
@@ -1169,12 +1171,13 @@ void currentTaskCard;
               <section className="rider-panel">
                 <h2>Account</h2>
                 <p className="rider-muted">For account deletion, contact RABTA support so active tasks and records can be reviewed safely.</p>
+                <div className="rider-account-preference"><span>Language</span><LanguageToggle language={language} onChange={setLanguage} /></div>
                 <M3Button className="rider-danger" onClick={() => void logout()}>Log out</M3Button>
               </section>
             </>
-          </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} />))}
+          </>)}</>) : (<RiderAccountScreen profile={profile} onEdit={() => setAcctEdit(true)} onEarnings={() => setPage("payouts")} onLogout={() => void logout()} language={language} onLanguageChange={setLanguage} />))}
 
-          {page === "support" && <RiderHelpScreen onInfo={(k: any) => setPortalInfo(k)} />}
+          {page === "support" && <RiderHelpScreen onInfo={(k: any) => setPortalInfo(k)} language={language} />}
         </section>
       </div>
       <footer className="rider-footer">RABTA · Rider Portal · Kuwait</footer>

@@ -1,0 +1,26 @@
+name: Validate RABTA Native TypeScript
+on:
+  workflow_dispatch:
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rabta-native/package-lock.json
+      - name: Install dependencies
+        working-directory: rabta-native
+        run: npm install
+      - name: TypeScript validation
+        working-directory: rabta-native
+        run: npx tsc --noEmit
+      - name: Expo configuration validation
+        working-directory: rabta-native
+        env:
+          EXPO_PUBLIC_APP_ROLE: rider
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: validation-placeholder
+        run: npx expo config --type public

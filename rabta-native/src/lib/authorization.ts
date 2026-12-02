@@ -24,19 +24,6 @@ export async function authorizeAccount(
   }
 
   const userId = auth.user.id;
-  const accountType = auth.user.user_metadata?.account_type;
-
-  if (
-    role !== 'admin' &&
-    accountType &&
-    accountType !== role
-  ) {
-    return {
-      allowed: false,
-      message: 'This account is not registered for this RABTA app.',
-    };
-  }
-
   if (role === 'rider') {
     const { data, error } = await supabase
       .from('rider_profiles')
@@ -48,14 +35,13 @@ export async function authorizeAccount(
       return { allowed: false, message: error.message };
     }
 
+    // A real rider profile is authoritative for legacy website-created
+    // accounts whose auth metadata may be missing or outdated.
     if (!data) {
-      if (accountType !== 'rider') {
-        return {
-          allowed: false,
-          message: 'A registered Rider account is required.',
-        };
-      }
-
+      // Match the existing Rider web portal: restore a missing profile for
+      // an authenticated account after an operational data reset. RLS limits
+      // insertion to this user's own profile, and the new profile remains
+      // unsubmitted, so this never grants task-acceptance privileges.
       const metadata = auth.user.user_metadata ?? {};
 
       const { data: created, error: createError } = await supabase
@@ -63,7 +49,7 @@ export async function authorizeAccount(
         .insert({
           user_id: userId,
           full_name: String(metadata.full_name ?? ''),
-          whatsapp_mobile: String(metadata.whatsapp_mobile ?? ''),
+          whatsapp_mobile: String(metadata.whatsapp_mobile ?? auth.user.phone ?? ''),
           verification_status: 'unsubmitted',
         })
         .select('verification_status')
@@ -106,14 +92,10 @@ export async function authorizeAccount(
       return { allowed: false, message: error.message };
     }
 
+    // A real vendor profile is authoritative for website-created accounts.
     if (!data) {
-      if (accountType !== 'vendor') {
-        return {
-          allowed: false,
-          message: 'A registered Vendor account is required.',
-        };
-      }
-
+      // A missing profile is an onboarding state, not an authorization claim.
+      // Vendor data access remains protected by profile ownership, RLS and RPC checks.
       return {
         allowed: true,
         message: 'Complete your business profile to get started.',
@@ -163,11 +145,22 @@ export async function authorizeAccount(
     return { allowed: false, message: roleError.message };
   }
 
+  const permissions = Array.isArray(roleData.permissions)
+    ? roleData.permissions
+    : [];
+
+  // The native Admin build is the owner-only Super Admin companion.
+  // Departmental staff must continue using their permission-scoped web portal.
+  if (!permissions.includes('*')) {
+    return {
+      allowed: false,
+      message: 'The RABTA Super Admin app is restricted to the platform owner.',
+    };
+  }
+
   return {
     allowed: true,
-    message: 'Administrator access verified.',
-    permissions: Array.isArray(roleData.permissions)
-      ? roleData.permissions
-      : [],
+    message: 'Super Admin access verified.',
+    permissions,
   };
 }

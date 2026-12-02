@@ -986,3 +986,59 @@
 .admin-pricing-editor input{width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid var(--md3-legacy-color-dce5df,#dce5df);border-radius:8px;background:white}
 .admin-pricing-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
 @media(max-width:560px){.admin-pricing-row{align-items:stretch;flex-direction:column}.admin-pricing-editor{grid-template-columns:1fr}.admin-pricing-actions{grid-column:auto}}
+
+/* Admin account controls, theme placement and dark appearance */
+.admin-header{position:relative;}
+.admin-theme-left{position:absolute!important;left:16px;top:50%;transform:translateY(-50%);z-index:2;min-width:42px;min-height:42px;}
+.admin-account-panel{max-width:760px;}
+.admin-account-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--md3-legacy-color-e2eae5,#e2eae5);}
+.admin-app.dark-mode{background:#101a15;color:#e8f0eb;}
+.admin-app.dark-mode .admin-header,.admin-app.dark-mode .admin-sidebar,.admin-app.dark-mode .admin-panel,.admin-app.dark-mode .admin-summary-card,.admin-app.dark-mode .admin-auth-card,.admin-app.dark-mode .admin-table-wrap{background:#18251e;color:#e8f0eb;border-color:#34463a;}
+.admin-app.dark-mode .admin-muted,.admin-app.dark-mode .admin-footnote,.admin-app.dark-mode .admin-eyebrow{color:#b5c5ba;}
+.admin-app.dark-mode input,.admin-app.dark-mode select,.admin-app.dark-mode textarea{background:#101a15;color:#f2f6f3;border-color:#405448;}
+.admin-app.dark-mode th{background:#203128;color:#e8f0eb;}
+.admin-app.dark-mode td{border-color:#34463a;color:#e8f0eb;}
+.admin-app.dark-mode .admin-secondary{background:#26392e;color:#e8f0eb;border-color:#405448;}
+
+.admin-brand{margin-left:52px;}.admin-brand-icon{width:43px;height:43px;object-fit:contain;border-radius:12px;}.admin-summary-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;font:inherit;cursor:pointer;}.admin-summary-card:hover,.admin-summary-card:focus-visible{outline:2px solid var(--md3-legacy-color-23865a,#23865a);outline-offset:2px;transform:translateY(-1px);}
+
+/* Centrally managed Rider help and training editor */
+.admin-help-article-list{display:grid;gap:8px;margin:16px 0;}
+.admin-help-article{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:14px 16px;border:1px solid var(--md3-legacy-color-dce5df,#dce5df);border-radius:12px;background:var(--md3-legacy-color-f8faf8,#f8faf8);color:inherit;text-align:start;font:inherit;cursor:pointer;}
+.admin-help-article strong,.admin-help-article small{display:block;}
+.admin-help-article small{margin-top:5px;color:var(--md3-legacy-color-68766e,#68766e);font-size:12px;}
+.admin-help-article.is-selected{border-color:#0A6C74;box-shadow:0 0 0 1px #0A6C74;}
+.admin-help-editor{margin-top:20px;}
+.admin-help-editor h3{grid-column:1/-1;margin:0;}
+.admin-help-editor textarea{width:100%;min-height:130px;resize:vertical;}
+.admin-app.dark-mode .admin-help-article{background:#101a15;border-color:#405448;color:#e8f0eb;}
+.admin-app.dark-mode .admin-help-article small{color:#b5c5ba;}
+
+.admin-help-support-settings{margin-top:20px;padding-top:20px;border-top:1px solid var(--md3-legacy-color-dce5df,#dce5df);}
+.admin-help-support-settings h3,.admin-help-support-settings>p{grid-column:1/-1;margin-top:0;}
+.admin-app.dark-mode .admin-help-support-settings{border-color:#405448;}
+
+
+/* Admin portal RTL layout: keep navigation, content, forms and tables aligned in Arabic */
+.admin-app[dir="rtl"] { direction: rtl; text-align: right; }
+.admin-app[dir="rtl"] .admin-layout { direction: rtl; }
+.admin-app[dir="rtl"] .admin-sidebar,
+.admin-app[dir="rtl"] .admin-content,
+.admin-app[dir="rtl"] .admin-panel,
+.admin-app[dir="rtl"] .admin-toolbar,
+.admin-app[dir="rtl"] .admin-form-grid { direction: rtl; text-align: right; }
+.admin-app[dir="rtl"] .admin-nav-item,
+.admin-app[dir="rtl"] .admin-table-wrap th,
+.admin-app[dir="rtl"] .admin-table-wrap td { text-align: right; }
+.admin-app[dir="rtl"] .admin-header { direction: rtl; }
+.admin-app[dir="rtl"] input,
+.admin-app[dir="rtl"] select,
+.admin-app[dir="rtl"] textarea { direction: rtl; text-align: right; }
+.admin-app[dir="rtl"] input[type="email"],
+.admin-app[dir="rtl"] input[type="number"] { direction: ltr; text-align: left; }
+.admin-app[dir="rtl"] .admin-actions,
+.admin-app[dir="rtl"] .admin-panel-heading { flex-direction: row-reverse; }
+@media(max-width:850px) {
+ .admin-app[dir="rtl"] .admin-layout { direction: rtl; }
+ .admin-app[dir="rtl"] .admin-sidebar { flex-direction: row; }
+}

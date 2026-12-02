@@ -139,6 +139,9 @@ type DeliveryOrder = {
   payment_status?: string;
   credit_applied?: number | null;
   paid_at?: string | null;
+  source_channel?: string | null;
+  api_integration_vendor_user_id?: string | null;
+  external_order_reference?: string | null;
   schedule_type: string;
   scheduled_date: string | null;
   delivery_window_start: string | null;
@@ -156,7 +159,7 @@ type BulkDelivery = {
   lng: number | null;
 };
 
-type Section = "overview" | "create" | "orders" | "notifications" | "settings" | "finance";
+type Section = "overview" | "create" | "orders" | "notifications" | "settings" | "finance" | "api";
 
 function formatScheduleDate(value: string): string {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
@@ -228,10 +231,12 @@ function createEmptyBulkDelivery(): BulkDelivery {
 }
 
 const categories = [
-  "Clothing and Fashion", "Footwear", "Bags and Accessories",
-  "Cosmetics and Beauty", "Perfumes", "Jewellery", "Electronics",
-  "Books and Stationery", "Food and Restaurants", "Cakes and Bakeries",
-  "Flowers and Gifts", "Groceries", "Home and Living", "Other",
+  "Clothing/Fashion",
+  "Footwear",
+  "Beauty",
+  "Books",
+  "Food",
+  "Other",
 ];
 
 function vendorErrorText(e: unknown, fallback: string): string {
@@ -245,8 +250,9 @@ const navigation: { id: Section; label: string }[] = [
   { id: "create", label: "Request a rider" },
   { id: "orders", label: "Orders" },
   { id: "notifications", label: "Alerts" },
-  { id: "settings", label: "Profile" },
+  { id: "settings", label: "Account" },
   { id: "finance", label: "Wallet" },
+  { id: "api", label: "API Integration" },
 ];
 
 export default function VendorApp() {
@@ -339,8 +345,6 @@ export default function VendorApp() {
   const [walletHistory, setWalletHistory] = useState<Array<Record<string, unknown>>>([]);
   const [cancellationCharges, setCancellationCharges] = useState<Array<Record<string, unknown>>>([]);
   const [rabtaPaymentAccount, setRabtaPaymentAccount] = useState<Record<string, unknown> | null>(null);
-  const [paymentAmount, setPaymentAmount] = useState("");
-  const [paymentReference, setPaymentReference] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerMobile, setCustomerMobile] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState<AddressValue>({
@@ -369,12 +373,6 @@ export default function VendorApp() {
       /* the payments list is optional */
     }
   }
-  useEffect(() => {
-    if (!profile) return;
-    void loadVendorFinance();
-    void loadMyPayments();
-  }, [!!profile]);
-
   async function startPayment(ids: string[]): Promise<string> {
     try {
       const r = await supabase.rpc("vendor_pay_orders_with_credit", { p_order_ids: ids });
@@ -525,7 +523,7 @@ export default function VendorApp() {
     setError("");
     const { data, error: readError } = await supabase
       .from("delivery_orders")
-      .select("id, order_number, vendor_serial, rabta_service_fee, payment_status, credit_applied, paid_at, customer_name, customer_mobile, delivery_address, status, created_at, schedule_type, scheduled_date, delivery_window_start, delivery_window_end, batch_id, batch:delivery_batches(batch_number)")
+      .select("id, order_number, vendor_serial, rabta_service_fee, payment_status, credit_applied, paid_at, source_channel, api_integration_vendor_user_id, external_order_reference, customer_name, customer_mobile, delivery_address, status, created_at, schedule_type, scheduled_date, delivery_window_start, delivery_window_end, batch_id, batch:delivery_batches(batch_number)")
       .order("created_at", { ascending: false });
 
     if (readError) {
@@ -915,8 +913,17 @@ export default function VendorApp() {
       setMessage("Bulk request sent · " + result.batch_number + " · " + preparedOrders.length + " deliveries" + bulkNote);
       setToastOrders(true);
       void (async () => {
-        const ids = await supabase.from("delivery_orders").select("id").eq("order_number", result.batch_number);
-        const list = ((ids.data || []) as { id: string }[]).map((x) => x.id);
+        const batch = await supabase.from("delivery_batches").select("id").eq("batch_number", result.batch_number).maybeSingle();
+        if (batch.error || !batch.data) {
+          setError("Bulk request was created, but its payment batch could not be loaded. Open Orders and use Pay on the batch.");
+          return;
+        }
+        const batchOrders = await supabase.from("delivery_orders").select("id").eq("batch_id", batch.data.id);
+        if (batchOrders.error) {
+          setError("Bulk request was created, but its payment details could not be loaded. Open Orders and retry payment.");
+          return;
+        }
+        const list = ((batchOrders.data || []) as { id: string }[]).map((x) => x.id);
         if (list.length) void startPayment(list);
       })();
 
@@ -990,16 +997,11 @@ export default function VendorApp() {
     setRabtaPaymentAccount((accountRow ?? null) as Record<string, unknown> | null);
   }
 
-  async function submitVendorPayment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(""); setMessage("");
-    const { error: paymentError } = await supabase.rpc("vendor_submit_payment", {
-      p_amount: Number(paymentAmount), p_payment_reference: paymentReference.trim(), p_receipt_path: null,
-    });
-    if (paymentError) { setError(paymentError.message); return; }
-    setMessage("Payment details sent. We will confirm as soon as RABTA verifies the transfer.");
-    setPaymentAmount(""); setPaymentReference(""); void loadMyPayments();
-  }
+  useEffect(() => {
+    if (!profile) return;
+    void loadVendorFinance();
+    void loadMyPayments();
+  }, [!!profile]);
 
   const orderGroups = Array.from(
     orders.reduce((groups, order) => {
@@ -1033,14 +1035,14 @@ export default function VendorApp() {
       <header className="vendor-header">
         {portalInfo && <M3Button className="vendor-back-icon" type="button" aria-label="Back to Vendor Portal" onClick={() => goBackInfo()}>←</M3Button>}
         <a className="vendor-brand" href="/" aria-label="RABTA home">
-          <span className="vendor-brand-mark">R</span>
+          <img className="vendor-brand-icon" src="/icons/rabta-master.svg" alt="" />
           <span>RABTA</span>
         </a>
 
         <div className="vendor-header-actions">
           <span className="vendor-header-label">VENDOR PORTAL</span>
           <M3Button
-            className="vendor-header-control"
+            className="vendor-header-control vendor-theme-left"
             type="button"
             aria-label={darkMode ? vendorText.light : vendorText.dark}
             title={darkMode ? vendorText.light : vendorText.dark}
@@ -1048,7 +1050,7 @@ export default function VendorApp() {
           >
             {darkMode ? "☀" : "☾"}
           </M3Button>
-          <LanguageToggle language={language} onChange={setLanguage} />
+          
           <M3Button
             className="vendor-header-control"
             type="button"
@@ -1105,22 +1107,22 @@ export default function VendorApp() {
             <form onSubmit={handleSubmit}>
               {mode === "register" && (
                 <>
-                  <label>Business name</label>
-                  <input value={businessName} onChange={(e) => setBusinessName(e.target.value)} required />
-                  <label>Business mobile number</label>
-                  <input type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
-                  <label>Business category</label>
-                  <select className="vendor-category-select" value={category} onChange={(e) => setCategory(e.target.value)} required>
+                  <label htmlFor="vendor-business-name">Business name</label>
+                  <input id="vendor-business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} required />
+                  <label htmlFor="vendor-business-mobile">Business mobile number</label>
+                  <input id="vendor-business-mobile" type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
+                  <label htmlFor="vendor-business-category">Business category</label>
+                  <select id="vendor-business-category" className="vendor-category-select" value={category} onChange={(e) => setCategory(e.target.value)} required>
                     <option value="" disabled>Select business category</option>
                     {categories.map((item) => <option key={item} value={item}>{item}</option>)}
                   </select>
                 </>
               )}
 
-              <label>Email address</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <label>Password</label>
-              <M3PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
+              <label htmlFor="vendor-login-email">Email address</label>
+              <input id="vendor-login-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label htmlFor="vendor-login-password">Password</label>
+              <M3PasswordInput id="vendor-login-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
 
               {error && <div className="vendor-error">{error}</div>}
               {message && <div className="vendor-message">{message}</div>}
@@ -1154,9 +1156,6 @@ export default function VendorApp() {
                   {item.label}{item.id === "notifications" && unreadAlerts > 0 ? <span className="vendor-badge">{unreadAlerts}</span> : null}
                 </M3Button>
               ))}
-              <M3Button className="vendor-nav-item vendor-signout" onClick={logout}>
-                Sign out
-              </M3Button>
             </aside>
 
             <section className="vendor-dashboard-content">
@@ -1409,23 +1408,19 @@ export default function VendorApp() {
               {section === "finance" && (
                 <VendorWallet
                   balance={walletBalance}
-                  account={rabtaPaymentAccount}
                   history={walletHistory}
                   charges={cancellationCharges}
                   payments={myPayments}
                   orders={orders}
-                  amount={paymentAmount}
-                  setAmount={setPaymentAmount}
-                  reference={paymentReference}
-                  setReference={setPaymentReference}
-                  onSubmit={submitVendorPayment}
                 />
               )}
 
+              {section === "api" && <VendorApiIntegration />}
+
               {section === "settings" && (
                 <div className="vendor-section">
-                  <h2>Profile</h2>
-                  <p className="vendor-section-description">Keep your business details up to date.</p>
+                  <h2>Account</h2>
+                  <p className="vendor-section-description">Manage your business profile and account preferences.</p>
                   <div className="vendor-settings-card">
                     <div className="vendor-id">
                       <span>Your vendor ID</span>
@@ -1493,6 +1488,11 @@ export default function VendorApp() {
                         {loading ? "Saving..." : "Save changes"}
                       </M3Button>
                     </form>
+                    <section className="vendor-account-controls">
+                      <h3>Account preferences</h3>
+                      <div className="vendor-account-control"><span>Language</span><LanguageToggle language={language} onChange={setLanguage} /></div>
+                      <M3Button type="button" className="vendor-signout" onClick={logout}>Sign out</M3Button>
+                    </section>
                   </div>
                 </div>
               )}

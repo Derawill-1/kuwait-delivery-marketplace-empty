@@ -23,3 +23,17 @@
   .rsplash__route{stroke-dashoffset:0}
   .rsplash__rider{opacity:1}
 }
+
+.rsplash__icon{width:52px;height:52px;object-fit:contain;border-radius:14px;filter:drop-shadow(0 5px 12px rgba(0,0,0,.12));}
+.rsplash__brand{gap:10px;}
+.rsplash--vendor .rsplash__route{stroke-dasharray:8 7;animation:rsp-fade .6s .2s both;}
+.rsplash--vendor .rsplash__from{fill:none;stroke:var(--s-primary);stroke-width:3;}
+.rsplash--vendor .rsplash__to{fill:var(--s-accent);stroke:var(--s-primary);stroke-width:2;}
+.rsplash__package{stroke:var(--s-primary);stroke-width:2;}
+.rsplash--admin .rsplash__route{stroke-dasharray:5 6;animation:rsp-draw 1.2s .2s ease-in-out forwards;}
+.rsplash__node{animation:rsp-pulse 1s ease-in-out infinite alternate;}
+.rsplash__node:nth-of-type(2){animation-delay:.15s;}
+.rsplash__node:nth-of-type(3){animation-delay:.3s;}
+.rsplash__node:nth-of-type(4){animation-delay:.45s;}
+@keyframes rsp-pulse{from{opacity:.45;transform:scale(.86);transform-origin:center}to{opacity:1;transform:scale(1.08);transform-origin:center}}
+@media(prefers-reduced-motion:reduce){.rsplash__node{animation:none!important;opacity:1;}}

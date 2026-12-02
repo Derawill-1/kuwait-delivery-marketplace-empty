@@ -9,7 +9,7 @@ type ToastProps = {
 };
 
 export function M3Toast({ message, kind = 'info', onClose, duration, action }: ToastProps) {
-  const ms = duration ?? (kind === 'error' ? 0 : action ? 8000 : 5000);
+  const ms = duration ?? (kind === 'error' ? 7000 : action ? 8000 : 5000);
   useEffect(() => {
     if (!message || !ms) return;
     const t = window.setTimeout(onClose, ms);

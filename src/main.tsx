@@ -33,11 +33,11 @@ const isVendorPage = path === '/vendor' || path.startsWith('/vendor/')
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {isAdminPage
-      ? <AdminApp />
+      ? <><RiderSplash role="admin" /><AdminApp /></>
       : isRiderAppPage
-        ? <><RiderSplash /><RiderApp /></>
+        ? <><RiderSplash role="rider" /><RiderApp /></>
         : isVendorPage
-          ? <VendorApp />
+          ? <><RiderSplash role="vendor" /><VendorApp /></>
           : isPublicRiderPage
             ? <App initialPage="signup" />
             : <App />}

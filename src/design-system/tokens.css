@@ -8,7 +8,22 @@
   /* M3 COLOR ROLES — LIGHT */
   color-scheme: light;
 
-  --md-sys-color-primary: var(--md3-legacy-color-176b45, #0A6C74);
+  /* RABTA BRAND IDENTITY — ROUTE LINE */
+  --rabta-color-primary: #0A6C74;
+  --rabta-color-primary-strong: #07565D;
+  --rabta-color-accent: #F5A524;
+  --rabta-color-accent-strong: #D98C08;
+  --rabta-color-on-accent: #352300;
+  --rabta-color-accent-container: #FFF1D2;
+  --rabta-color-route-line: #0A6C74;
+  --rabta-color-route-start: #F5A524;
+  --rabta-color-route-end: #0A6C74;
+  --rabta-color-success: #23865A;
+  --rabta-color-warning: #A86B08;
+  --rabta-color-danger: #B3261E;
+  --rabta-color-info: #2457A6;
+
+  --md-sys-color-primary: var(--rabta-color-primary);
   --md-sys-color-on-primary: var(--md3-legacy-color-ffffff, #FFFFFF);
   --md-sys-color-primary-container: var(--md3-legacy-color-c5f0d0, #C5F0D0);
   --md-sys-color-on-primary-container: var(--md3-legacy-color-00210f, #00210F);
@@ -46,7 +61,7 @@
 
   /* LEGACY COMPATIBILITY ALIASES */
   --green: var(--md-sys-color-primary);
-  --green-dark: var(--md3-legacy-color-105536, #105536);
+  --green-dark: var(--rabta-color-primary-strong);
   --green-light: var(--md-sys-color-secondary-container);
   --ink: var(--md-sys-color-on-surface);
   --muted: var(--md3-legacy-color-626b63, #626B63);
@@ -131,7 +146,22 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --md-sys-color-primary: var(--md3-legacy-color-9dd5ad, #5FD3C8);
+  /* RABTA BRAND IDENTITY — DARK */
+  --rabta-color-primary: #5FD3C8;
+  --rabta-color-primary-strong: #0A6C74;
+  --rabta-color-accent: #FFC15C;
+  --rabta-color-accent-strong: #F5A524;
+  --rabta-color-on-accent: #2B1C00;
+  --rabta-color-accent-container: #4B360F;
+  --rabta-color-route-line: #5FD3C8;
+  --rabta-color-route-start: #FFC15C;
+  --rabta-color-route-end: #5FD3C8;
+  --rabta-color-success: #7BD6A1;
+  --rabta-color-warning: #FFC15C;
+  --rabta-color-danger: #FFB4AB;
+  --rabta-color-info: #9FC4FF;
+
+  --md-sys-color-primary: var(--rabta-color-primary);
   --md-sys-color-on-primary: var(--md3-legacy-color-00391c, #00391C);
   --md-sys-color-primary-container: var(--md3-legacy-color-00522c, #00522C);
   --md-sys-color-on-primary-container: var(--md3-legacy-color-baf1c7, #BAF1C7);
