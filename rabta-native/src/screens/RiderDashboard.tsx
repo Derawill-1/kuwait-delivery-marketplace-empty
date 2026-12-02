@@ -304,9 +304,12 @@ function Text(props: React.ComponentProps<typeof NativeText>) {
 }
 function TextInput(props: React.ComponentProps<typeof NativeTextInput>) {
   const { language, isRTL } = useRabtaPreferences();
+  const ltrField = props.keyboardType === 'email-address' || props.keyboardType === 'phone-pad' ||
+    props.keyboardType === 'number-pad' || props.keyboardType === 'decimal-pad' ||
+    props.secureTextEntry || props.autoCapitalize === 'none' || props.autoCapitalize === 'characters';
   return <NativeTextInput {...props}
     placeholder={typeof props.placeholder === 'string' ? localizeRiderCopy(props.placeholder, language) : props.placeholder}
-    style={[{ writingDirection: isRTL ? 'rtl' : 'ltr', textAlign: isRTL ? 'right' : 'left' }, props.style]}
+    style={[{ writingDirection: ltrField ? 'ltr' : isRTL ? 'rtl' : 'ltr', textAlign: ltrField ? 'left' : isRTL ? 'right' : 'left' }, props.style]}
   />;
 }
 
@@ -1213,7 +1216,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                   ['whatsapp_mobile','WhatsApp number'],['vehicle_registration','Vehicle registration number'],
                 ] as const).map(([key,label])=><View key={key} style={{marginTop:10}}>
                   <Text style={styles.fieldLabel}>{label.toUpperCase()}</Text>
-                  <TextInput value={String(profile[key]??'')} onChangeText={v=>setProfile(p=>({...p,[key]:v}))} style={styles.accountInput}/>
+                  <TextInput value={String(profile[key]??'')} onChangeText={v=>setProfile(p=>({...p,[key]:v}))} keyboardType={key==='civil_id_number'?'number-pad':key==='whatsapp_mobile'?'phone-pad':'default'} style={styles.accountInput}/>
                 </View>)}
                 <Text style={styles.fieldLabel}>VEHICLE TYPE</Text>
                 <View style={styles.stopActions}>{(['Car','Bike'] as const).map(v=><Pressable key={v} onPress={()=>setProfile(p=>({...p,vehicle_type:v}))} style={[styles.smallButton,profile.vehicle_type===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
@@ -1239,8 +1242,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 <View style={styles.stopActions}>{(['WAMD','IBAN'] as const).map(v=><Pressable key={v} onPress={()=>setPayout(p=>({...p,payout_method:v}))} style={[styles.smallButton,(payout.payout_method??payout.method??'WAMD')===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
                 <Text style={styles.fieldLabel}>ACCOUNT HOLDER</Text><TextInput value={String(payout.payout_holder??payout.account_holder_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_holder:v}))} style={styles.accountInput}/>
                 {(payout.payout_method??payout.method??'WAMD')==='WAMD'
-                  ? <><Text style={styles.fieldLabel}>WAMD NUMBER</Text><TextInput value={String(payout.payout_account??payout.wamd_number??'')} onChangeText={v=>setPayout(p=>({...p,payout_account:v}))} style={styles.accountInput}/></>
-                  : <><Text style={styles.fieldLabel}>BANK NAME</Text><TextInput value={String(payout.payout_bank??payout.bank_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_bank:v}))} style={styles.accountInput}/><Text style={styles.fieldLabel}>IBAN</Text><TextInput value={String(payout.payout_iban??payout.iban??'')} onChangeText={v=>setPayout(p=>({...p,payout_iban:v}))} style={styles.accountInput}/></>}
+                  ? <><Text style={styles.fieldLabel}>WAMD NUMBER</Text><TextInput value={String(payout.payout_account??payout.wamd_number??'')} onChangeText={v=>setPayout(p=>({...p,payout_account:v}))} keyboardType="phone-pad" style={styles.accountInput}/></>
+                  : <><Text style={styles.fieldLabel}>BANK NAME</Text><TextInput value={String(payout.payout_bank??payout.bank_name??'')} onChangeText={v=>setPayout(p=>({...p,payout_bank:v}))} style={styles.accountInput}/><Text style={styles.fieldLabel}>IBAN</Text><TextInput value={String(payout.payout_iban??payout.iban??'')} onChangeText={v=>setPayout(p=>({...p,payout_iban:v}))} autoCapitalize="characters" style={styles.accountInput}/></>}
                 <Button label={accountBusy?'Saving…':'Save account details'} disabled={accountBusy} onPress={()=>void savePayoutDetails()}/>
               </View>
 
