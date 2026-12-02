@@ -119,13 +119,12 @@ Deno.serve(async (req: Request) => {
       if (action === "vendor_summary" && !account) return json({ account: null, credentials: [], topups: [], ledger: [], webhooks: [] });
       if (!account) throw new Error("Request API access before managing your integration.");
       if (action === "vendor_summary") {
-        const [credentials, ledger, webhooks] = await Promise.all([
+        const [credentials, webhooks] = await Promise.all([
           adminDb.from("vendor_api_credentials").select("id,label,key_prefix,status,last_used_at,expires_at,created_at").eq("vendor_user_id", user.id).order("created_at", { ascending: false }),
-          adminDb.from("vendor_api_ledger").select("id,entry_type,amount,balance_effect,available_balance_after,reserved_balance_after,description,created_at").eq("vendor_user_id", user.id).order("created_at", { ascending: false }).limit(30),
           adminDb.from("vendor_api_webhooks").select("id,endpoint_url,subscribed_events,status,created_at").eq("vendor_user_id", user.id).order("created_at", { ascending: false }),
         ]);
-        for (const result of [credentials, ledger, webhooks]) if (result.error) throw result.error;
-        return json({ account, global_enabled: await apiGloballyEnabled(), credentials: credentials.data, ledger: ledger.data, webhooks: webhooks.data, billing_mode: "checkout_based_pending", order_intake_enabled: false });
+        for (const result of [credentials, webhooks]) if (result.error) throw result.error;
+        return json({ account: { status: account.status, billing_mode: "checkout_based_pending", created_at: account.created_at }, global_enabled: await apiGloballyEnabled(), credentials: credentials.data, webhooks: webhooks.data, order_intake_enabled: false });
       }
       if (action === "vendor_issue_credential") {
         if (!await apiGloballyEnabled()) throw new Error("RABTA Vendor API access is not globally enabled.");
