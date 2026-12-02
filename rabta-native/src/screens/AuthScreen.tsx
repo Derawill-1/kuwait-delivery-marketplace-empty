@@ -99,6 +99,7 @@ export default function AuthScreen({ role, onAuthenticated }: Props) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [mobile, setMobile] = useState('');
   const [category, setCategory] = useState('');
   const [showCategories, setShowCategories] = useState(false);
@@ -297,15 +298,28 @@ export default function AuthScreen({ role, onAuthenticated }: Props) {
           />
 
           <Text style={styles.label}>Password</Text>
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            placeholder={registering ? 'Minimum 8 characters' : 'Enter your password'}
-            placeholderTextColor="#858585"
-            secureTextEntry
-            autoCapitalize="none"
-          />
+          <View style={styles.passwordField}>
+            <TextInput
+              style={[styles.input, styles.passwordInput]}
+              value={password}
+              onChangeText={setPassword}
+              placeholder={registering ? 'Minimum 8 characters' : 'Enter your password'}
+              placeholderTextColor="#858585"
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? (language === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (language === 'ar' ? 'إظهار كلمة المرور' : 'Show password')}
+              accessibilityState={{ expanded: showPassword }}
+              onPress={() => setShowPassword(value => !value)}
+              style={styles.passwordToggle}
+              hitSlop={10}
+            >
+              <Text style={styles.passwordToggleText}>{showPassword ? '◉' : '◎'}</Text>
+            </Pressable>
+          </View>
 
           {!!error && <Text style={styles.error}>{error}</Text>}
           {!!notice && <Text style={styles.notice}>{notice}</Text>}
@@ -427,6 +441,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     fontSize: 15,
   },
+  passwordField: { position: 'relative', justifyContent: 'center' },
+  passwordInput: { paddingRight: 54 },
+  passwordToggle: { position: 'absolute', right: 8, top: 0, bottom: 0, width: 42, alignItems: 'center', justifyContent: 'center' },
+  passwordToggleText: { color: '#52635A', fontSize: 21, fontWeight: '700' },
   selectedText: {
     color: '#202820',
     fontSize: 15,
