@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
     if (path.endsWith("/v1/account") || path.endsWith("/v1/orders")) {
       const { credential, account } = await apiCredential(req);
       if (path.endsWith("/v1/account")) return json({ vendor_user_id: credential.vendor_user_id, currency: "KWD", billing_mode: "checkout_based_pending", order_intake_enabled: false });
-      return fail("API order intake is not enabled until server-side route verification and atomic prepaid reservation are deployed.", 503, "ORDER_INTAKE_NOT_ENABLED");
+      return fail("API order intake is not enabled until server-side route verification, verified e-commerce checkout billing, idempotency and signed webhook processing are deployed.", 503, "ORDER_INTAKE_NOT_ENABLED");
     }
 
     const { user } = await signedIn(req);
