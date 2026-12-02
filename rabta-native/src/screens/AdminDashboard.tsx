@@ -80,7 +80,8 @@ function TextInput(props:React.ComponentProps<typeof RNTextInput>){
  const {language}=useRabtaPreferences();
  return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined}/>;
 }
-\nconst labels: Record<string, string> = {
+
+const labels: Record<string, string> = {
   orders_pending: 'Pending orders',
   orders_active: 'Active deliveries',
   orders_delivered: 'Delivered orders',
