@@ -77,6 +77,12 @@ const NATIVE_AR:Record<string,string>={
   "Department role": "الدور الوظيفي",
   "Assign staff role": "تعيين دور الموظف",
   "Delivery handling allowances": "مدد معالجة التوصيل",
+  "Rider location verification": "التحقق من موقع السائق",
+  "These controls apply to GPS checks before pickup, delivery and return. Geofence radius: 25–500 metres. Maximum accepted GPS accuracy: 5–100 metres. Every change is audited.": "تُطبق هذه الإعدادات على التحقق من GPS قبل الاستلام والتسليم والإرجاع. نطاق الموقع من 25 إلى 500 متر. أقصى دقة GPS مقبولة من 5 إلى 100 متر. يتم تسجيل كل تغيير في سجل التدقيق.",
+  "Pickup geofence (metres)": "نطاق موقع الاستلام (متر)",
+  "Delivery geofence (metres)": "نطاق موقع التسليم (متر)",
+  "Maximum GPS accuracy (metres)": "أقصى دقة GPS (متر)",
+
   "Save setting": "حفظ الإعداد",
   "Global support contact": "بيانات الاتصال العامة للدعم",
   "RABTA receiving account": "حساب استقبال مدفوعات RABTA",
