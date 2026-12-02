@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
     if (action.startsWith("vendor_")) {
       // Pending vendors may submit an access request for Admin review.
       // Credential generation, webhooks and other API management remain active-vendor-only.
-      await vendorFor(user.id, action !== "vendor_request_access");
+      await vendorFor(user.id, !["vendor_request_access", "vendor_summary"].includes(action));
       if (action === "vendor_request_access") {
         const existing = await vendorAccount(user.id);
         if (existing) return json({ account: existing });
