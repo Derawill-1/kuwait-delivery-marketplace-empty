@@ -142,7 +142,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [vendorReviewNotes, setVendorReviewNotes] = useState<Record<string, string>>({});
   const [expandedComplianceId, setExpandedComplianceId] = useState<string | null>(null);
   const [pendingContactCheck, setPendingContactCheck] = useState<{record:Row;kind:'whatsapp'|'call'}|null>(null);
-  const [settingValues, setSettingValues] = useState({ pickup_handling_minutes: '5', customer_handover_minutes: '5' });
+  const [settingValues, setSettingValues] = useState({ pickup_handling_minutes: '5', customer_handover_minutes: '5', rider_pickup_geofence_m: '100', rider_delivery_geofence_m: '100', rider_location_max_accuracy_m: '50' });
   const [supportValues, setSupportValues] = useState({ support_whatsapp: '', support_email: '', support_message_en: '', support_message_ar: '', support_hours_en: '', support_hours_ar: '' });
   const [newCase, setNewCase] = useState({ category: 'delivery', priority: 'normal', subject: '', description: '' });
   const [newIncident, setNewIncident] = useState({ category: 'safety', severity: 'medium', description: '' });
@@ -266,7 +266,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         if(!can('settings.view')&&!can('settings.manage')&&!can('pricing.view')&&!can('pricing.manage'))throw new Error('Your role does not have settings access.');
         const {data,error:e}=await supabase.from('platform_settings').select('setting_key,setting_value,description,updated_at').order('setting_key');if(e)throw e;setRows((data??[]) as Row[]);
         const values=Object.fromEntries((data??[]).map((x:any)=>[x.setting_key,x.setting_value]));
-        setSettingValues(v=>({...v,pickup_handling_minutes:String(values.pickup_handling_minutes??v.pickup_handling_minutes),customer_handover_minutes:String(values.customer_handover_minutes??v.customer_handover_minutes)}));
+        setSettingValues(v=>({...v,pickup_handling_minutes:String(values.pickup_handling_minutes??v.pickup_handling_minutes),customer_handover_minutes:String(values.customer_handover_minutes??v.customer_handover_minutes),rider_pickup_geofence_m:String(values.rider_pickup_geofence_m??v.rider_pickup_geofence_m),rider_delivery_geofence_m:String(values.rider_delivery_geofence_m??v.rider_delivery_geofence_m),rider_location_max_accuracy_m:String(values.rider_location_max_accuracy_m??v.rider_location_max_accuracy_m)}));
         setSupportValues(v=>({...v,support_whatsapp:String(values.support_whatsapp??''),support_email:String(values.support_email??''),support_message_en:String(values.support_message_en??''),support_message_ar:String(values.support_message_ar??''),support_hours_en:String(values.support_hours_en??''),support_hours_ar:String(values.support_hours_ar??'')}));
       } else if (section === 'api') {
         if(!isOwner) throw new Error('Only the Platform Owner can manage global Vendor API settings.');
@@ -382,6 +382,24 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
             <Pressable style={st.secondaryButton} onPress={()=>void (async()=>{const {error:e}=await supabase.rpc('rabta_admin_assign_existing_staff',{p_user_id:newStaff.user_id,p_full_name:newStaff.full_name,p_role_key:newStaff.role_key,p_is_active:true});if(e)setError(e.message);else{setNotice('Staff role assigned.');void load()}})()}><Text style={st.secondaryText}>Assign staff role</Text></Pressable></View>}
           {section==='settings' && <View>
             <View style={st.card}><Text style={st.rowTitle}>Delivery handling allowances</Text>{(['pickup_handling_minutes','customer_handover_minutes'] as const).map(k=><View key={k}><Text style={st.previewLabel}>{k.replaceAll('_',' ')}</Text><TextInput value={settingValues[k]} onChangeText={v=>setSettingValues(p=>({...p,[k]:v}))} keyboardType="numeric" style={st.input}/><Pressable disabled={!can('settings.manage')} style={st.secondaryButton} onPress={()=>void (async()=>{const n=Number(settingValues[k]);if(!Number.isInteger(n)||n<0||n>60){setError('Enter a whole number from 0 to 60.');return;}const {error:e}=await supabase.rpc('rabta_admin_update_setting',{p_key:k,p_value:n});if(e)setError(e.message);else setNotice(k+' updated and audited.')})()}><Text style={st.secondaryText}>Save setting</Text></Pressable></View>)}</View>
+            <View style={st.card}>
+              <Text style={st.rowTitle}>Rider location verification</Text>
+              <Text style={st.copy}>These controls apply to GPS checks before pickup, delivery and return. Geofence radius: 25–500 metres. Maximum accepted GPS accuracy: 5–100 metres. Every change is audited.</Text>
+              {([
+                ['rider_pickup_geofence_m','Pickup geofence (metres)',25,500],
+                ['rider_delivery_geofence_m','Delivery geofence (metres)',25,500],
+                ['rider_location_max_accuracy_m','Maximum GPS accuracy (metres)',5,100],
+              ] as const).map(([k,label,min,max])=><View key={k}>
+                <Text style={st.previewLabel}>{label}</Text>
+                <TextInput value={settingValues[k]} onChangeText={v=>setSettingValues(p=>({...p,[k]:v}))} keyboardType="numeric" style={st.input}/>
+                <Pressable disabled={!can('settings.manage')} style={st.secondaryButton} onPress={()=>void (async()=>{
+                  const n=Number(settingValues[k]);
+                  if(!Number.isInteger(n)||n<min||n>max){setError(label+' must be a whole number from '+min+' to '+max+'.');return;}
+                  const {error:e}=await supabase.rpc('rabta_admin_update_setting',{p_key:k,p_value:n});
+                  if(e)setError(e.message);else setNotice(label+' updated and audited.');
+                })()}><Text style={st.secondaryText}>Save {label}</Text></Pressable>
+              </View>)}
+            </View>
             <View style={st.card}><Text style={st.rowTitle}>Global support contact</Text><Text style={st.copy}>These contact details and guidance messages are shared from the central platform settings across RABTA apps. Leave a channel blank to hide it from users.</Text>
               {([
                 ['support_whatsapp','Support WhatsApp (international digits only)'],
