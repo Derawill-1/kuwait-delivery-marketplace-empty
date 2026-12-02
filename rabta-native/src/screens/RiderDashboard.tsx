@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -10,8 +10,8 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
+  Text as NativeText,
+  TextInput as NativeTextInput,
   View,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
@@ -93,6 +93,59 @@ type HistoryTask = {
 
 type Tab = 'available' | 'active' | 'history' | 'earnings' | 'help' | 'profile' | 'alerts';
 
+
+const ARABIC_COPY: Record<string, string> = {
+  'RIDER APP':'تطبيق السائق','ROUTE MAP':'خريطة المسار','PICKUP':'الاستلام','DELIVERY':'التوصيل',
+  'No active delivery':'لا توجد مهمة توصيل نشطة','Your active delivery':'مهمة التوصيل الحالية','DELIVERY STOPS':'محطات التوصيل',
+  'Confirm pickup':'تأكيد الاستلام','Mark delivered':'تأكيد التسليم','Skip pickup':'تخطي الاستلام',
+  'ACTIVE DELIVERY · CONTINUE':'التوصيل النشط · متابعة','Return to delivery workflow →':'العودة إلى سير التوصيل ←',
+  'Loading your deliveries...':'جارٍ تحميل مهام التوصيل...','No available deliveries':'لا توجد طلبات توصيل متاحة',
+  'New delivery opportunities will appear here.':'ستظهر فرص التوصيل الجديدة هنا.',
+  'My earnings & payouts':'أرباحي والمدفوعات','REQUEST A WITHDRAWAL':'طلب سحب','PAYOUT HISTORY':'سجل المدفوعات',
+  'No payout records yet.':'لا توجد سجلات مدفوعات بعد.','Personal & vehicle profile':'الملف الشخصي والمركبة',
+  'Profile':'الملف الشخصي','Keep your personal and vehicle information accurate so RABTA can identify and contact you.':'يرجى التأكد من دقة بياناتك الشخصية وبيانات المركبة حتى تتمكن ربط من التحقق من هويتك والتواصل معك.',
+  'VEHICLE TYPE':'نوع المركبة','Compliance documents':'مستندات التحقق',
+  'Upload clear images of both sides of your Civil ID and a current profile photo. Documents are stored privately for authorized compliance review.':'ارفع صورًا واضحة لوجهي البطاقة المدنية وصورة شخصية حديثة. تُحفظ المستندات بشكل خاص لمراجعتها من فريق الامتثال المخوّل.',
+  'Account details':'تفاصيل الحساب','Payouts':'المدفوعات',
+  'Manage the bank or WAMD destination used for rider payouts.':'إدارة الحساب البنكي أو وجهة وامض المستخدمة لتحويل مستحقات السائق.',
+  'PAYOUT METHOD':'طريقة الدفع','ACCOUNT HOLDER':'صاحب الحساب','WAMD NUMBER':'رقم وامض','BANK NAME':'اسم البنك','IBAN':'الآيبان',
+  'Sign out':'تسجيل الخروج','Notifications':'الإشعارات','Mark all as read':'تحديد الكل كمقروء','No notifications yet.':'لا توجد إشعارات حتى الآن.',
+  'Home':'الرئيسية','Jobs':'المهام','History':'السجل','Earnings':'الأرباح','Help':'المساعدة','Account':'الحساب',
+  'Available balance:':'الرصيد المتاح:','Reserved / processing:':'محجوز / قيد المعالجة:','Total paid:':'إجمالي المدفوع:',
+  'REQUEST A WITHDRAWAL':'طلب سحب','Amount in KWD':'المبلغ بالدينار الكويتي','Submit withdrawal request':'إرسال طلب السحب',
+  'Full name':'الاسم الكامل','CIVIL ID NUMBER':'رقم البطاقة المدنية','NATIONALITY':'الجنسية',
+  'WHATSAPP NUMBER':'رقم واتساب','VEHICLE REGISTRATION NUMBER':'رقم تسجيل المركبة','Car':'سيارة','Bike':'دراجة',
+  'Uploaded ✓':'تم الرفع ✓','Not uploaded':'لم يتم الرفع','Replace':'استبدال','Upload':'رفع',
+  'Civil ID front':'الوجه الأمامي للبطاقة المدنية','Civil ID back':'الوجه الخلفي للبطاقة المدنية','Rider profile photo':'الصورة الشخصية للسائق',
+  'Save profile':'حفظ الملف الشخصي','Save account details':'حفظ تفاصيل الحساب','Save':'حفظ','Saving…':'جارٍ الحفظ…',
+  'Please wait…':'يرجى الانتظار…','Account preferences':'تفضيلات الحساب','Back':'رجوع',
+  'pending':'قيد الانتظار','approved':'معتمد','rejected':'مرفوض','unsubmitted':'لم يتم التقديم',
+  'submitted':'تم التقديم','accepted':'مقبول','picked_up':'تم الاستلام','in_progress':'قيد التنفيذ',
+  'review_required':'يتطلب المراجعة','delivered':'تم التسليم','returned':'تم الإرجاع','cancelled':'ملغي',
+  'Task accepted successfully.':'تم قبول المهمة بنجاح.','Task updated successfully.':'تم تحديث المهمة بنجاح.',
+  'No completed task history yet.':'لا يوجد سجل للمهام المكتملة بعد.','Completed deliveries will appear below.':'ستظهر عمليات التوصيل المكتملة أدناه.',
+  'Active task':'مهمة نشطة','Bulk delivery':'توصيل جماعي','Delivery task':'مهمة توصيل',
+  'Available deliveries':'طلبات التوصيل المتاحة','Please sign in again.':'يرجى تسجيل الدخول مرة أخرى.',
+};
+function localizeRiderCopy(value: string, language: 'en' | 'ar') {
+  if (language !== 'ar') return value;
+  return ARABIC_COPY[value] ?? value;
+}
+function Text(props: React.ComponentProps<typeof NativeText>) {
+  const { language, isRTL } = useRabtaPreferences();
+  const children = React.Children.map(props.children, child =>
+    typeof child === 'string' ? localizeRiderCopy(child, language) : child
+  );
+  return <NativeText {...props} style={[{ writingDirection: isRTL ? 'rtl' : 'ltr', textAlign: isRTL ? 'right' : 'left' }, props.style]}>{children}</NativeText>;
+}
+function TextInput(props: React.ComponentProps<typeof NativeTextInput>) {
+  const { language, isRTL } = useRabtaPreferences();
+  return <NativeTextInput {...props}
+    placeholder={typeof props.placeholder === 'string' ? localizeRiderCopy(props.placeholder, language) : props.placeholder}
+    style={[{ writingDirection: isRTL ? 'rtl' : 'ltr', textAlign: isRTL ? 'right' : 'left' }, props.style]}
+  />;
+}
+
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -121,8 +174,10 @@ function Button({
 
 export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const { language, isRTL, t, isDark } = useRabtaPreferences();
-  const styles = createRiderStyles(isDark);
+  const styles = createRiderStyles(isDark, isRTL);
   const [tab, setTab] = useState<Tab>('available');
+  const previousTabRef = useRef<Tab>('available');
+  const [pendingDocuments, setPendingDocuments] = useState<Partial<Record<'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path', { base64: string; mimeType: string }>>>({});
   const [expandedTaskKey, setExpandedTaskKey] = useState<string | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
   const [active, setActive] = useState<ActiveTask | null>(null);
@@ -144,6 +199,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [helpArticles, setHelpArticles] = useState<Record<string, any>[]>([]);
   const [expandedHelpArticle, setExpandedHelpArticle] = useState<string | null>(null);
   const riderApproved = canAcceptTasks || profile.verification_status === 'approved';
+  const complianceKinds = ['civil_id_front_path','civil_id_back_path','profile_photo_path'] as const;
+  const hasAllComplianceImages = complianceKinds.every(kind => Boolean(pendingDocuments[kind] || profile[kind]));
+  const hasPendingComplianceChanges = complianceKinds.some(kind => Boolean(pendingDocuments[kind]));
+  const needsInitialVerificationSubmission = !profile.civil_id_submitted_at && profile.verification_status !== 'approved' && Boolean(String(profile.civil_id_number ?? '').trim());
+  const canSaveCompliance = hasAllComplianceImages && (hasPendingComplianceChanges || needsInitialVerificationSubmission);
 
   useEffect(() => {
     if (!notice) return;
@@ -315,8 +375,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   async function uploadRiderImage(kind: 'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path', camera: boolean) {
     setAccountBusy(true); setError('');
     try {
-      const { data: auth, error: authError } = await supabase.auth.getUser();
-      if (authError || !auth.user) throw authError ?? new Error('Please sign in again.');
       if (camera) {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) throw new Error('Camera permission is required to take this photo.');
@@ -329,13 +387,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       if (!asset.base64) throw new Error('The selected image could not be read. Please try again.');
-      const bytes = Uint8Array.from(atob(asset.base64), ch => ch.charCodeAt(0));
-      const ext = asset.mimeType?.includes('png') ? 'png' : 'jpg';
-      const path = auth.user.id + '/' + kind.replace('_path','') + '-' + Date.now() + '.' + ext;
-      const { error: uploadError } = await supabase.storage.from('rider-private-documents').upload(path, bytes, { contentType: asset.mimeType ?? 'image/jpeg', upsert: true });
-      if (uploadError) throw uploadError;
-      setProfile(p => ({ ...p, [kind]: path }));
-      setNotice('Image uploaded. Save the Compliance card to confirm your documents.');
+      setPendingDocuments(p => ({ ...p, [kind]: { base64: asset.base64!, mimeType: asset.mimeType ?? 'image/jpeg' } }));
+      setNotice('Image selected. Press Save to securely update your compliance documents.');
     } catch (e) { setError(errorMessage(e)); }
     finally { setAccountBusy(false); }
   }
@@ -374,12 +427,33 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     try {
       const {data:auth,error:authError}=await supabase.auth.getUser();
       if(authError||!auth.user)throw authError??new Error('Please sign in again.');
-      const {error}=await supabase.from('rider_profiles').update({
-        civil_id_front_path:profile.civil_id_front_path??null,
-        civil_id_back_path:profile.civil_id_back_path??null,
-        profile_photo_path:profile.profile_photo_path??null,
-      }).eq('user_id',auth.user.id);
-      if(error)throw error;
+      const kinds = ['civil_id_front_path','civil_id_back_path','profile_photo_path'] as const;
+      const updatedPaths: Partial<Record<typeof kinds[number], string>> = {};
+      for (const kind of kinds) {
+        const pending = pendingDocuments[kind];
+        if (!pending) continue;
+        const bytes = Uint8Array.from(atob(pending.base64), ch => ch.charCodeAt(0));
+        const extension = pending.mimeType.includes('png') ? 'png' : 'jpg';
+        // Reuse the existing object path when replacing a document. New documents
+        // receive a stable per-user path, so retries overwrite instead of duplicating.
+        const path = String(profile[kind] ?? '') || auth.user.id + '/' + kind.replace('_path','') + '.' + extension;
+        const { error: uploadError } = await supabase.storage.from('rider-private-documents').upload(
+          path, bytes, { contentType: pending.mimeType, upsert: true }
+        );
+        if (uploadError) throw uploadError;
+        updatedPaths[kind] = path;
+      }
+      if (Object.keys(updatedPaths).length) {
+        const { error: updateError } = await supabase.from('rider_profiles').update(updatedPaths).eq('user_id',auth.user.id);
+        if (updateError) throw updateError;
+      }
+      const finalPaths = { ...profile, ...updatedPaths };
+      const allDocumentsPresent = kinds.every(kind => Boolean(finalPaths[kind]));
+      if (allDocumentsPresent && String(profile.civil_id_number ?? '').trim() && profile.verification_status !== 'approved') {
+        const { error: submitError } = await supabase.rpc('rider_submit_verification');
+        if (submitError) throw submitError;
+      }
+      setPendingDocuments({});
       setNotice('Compliance documents saved securely.');
       await loadAccount();
     } catch(e){setError(errorMessage(e));}
@@ -881,7 +955,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>setTab('alerts')} style={styles.headerNotification}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>{ if (tab !== 'alerts') previousTabRef.current = tab; setTab('alerts'); }} style={styles.headerNotification}>
           <Text style={styles.headerNotificationIcon}>🔔</Text>
           {notifications.some(n=>!n.read_at)?<View style={styles.notificationDot}/>:null}
         </Pressable>
@@ -981,28 +1055,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 {([
                   ['civil_id_front_path','Civil ID front'],['civil_id_back_path','Civil ID back'],['profile_photo_path','Rider profile photo'],
                 ] as const).map(([key,label])=><View key={key} style={[styles.stopActions,{alignItems:'center',marginTop:12}]}>
-                  <View style={{flex:1}}><Text style={styles.stopTitle}>{label}</Text><Text style={styles.muted}>{profile[key]?'Uploaded ✓':'Not uploaded'}</Text></View>
-                  <Pressable disabled={accountBusy} style={styles.smallButton} onPress={()=>chooseRiderImage(key)}><Text style={styles.smallButtonText}>{profile[key]?'Replace':'Upload'}</Text></Pressable>
+                  <View style={{flex:1}}><Text style={styles.stopTitle}>{label}</Text><Text style={styles.muted}>{pendingDocuments[key] ? 'Ready to save' : profile[key]?'Uploaded ✓':'Not uploaded'}</Text></View>
+                  <Pressable disabled={accountBusy} style={styles.smallButton} onPress={()=>chooseRiderImage(key)}><Text style={styles.smallButtonText}>{profile[key]||pendingDocuments[key]?'Replace':'Upload'}</Text></Pressable>
                 </View>)}
-                <Button label={accountBusy?'Saving…':'Save compliance documents'} disabled={accountBusy||(!profile.civil_id_front_path&&!profile.civil_id_back_path&&!profile.profile_photo_path)} onPress={()=>void saveComplianceDocuments()}/>
-                <Button label={accountBusy?'Please wait…':'Submit identity for verification'} disabled={accountBusy||!String(profile.civil_id_number??'').trim()||!profile.civil_id_front_path||!profile.civil_id_back_path||profile.verification_status==='approved'} onPress={()=>void(async()=>{
-                  setAccountBusy(true);setError('');
-                  try{
-                    const {data:auth,error:authError}=await supabase.auth.getUser();
-                    if(authError||!auth.user)throw authError??new Error('Please sign in again.');
-                    const {error:saveError}=await supabase.from('rider_profiles').update({
-                      civil_id_number:String(profile.civil_id_number??'').trim(),
-                      civil_id_front_path:profile.civil_id_front_path,civil_id_back_path:profile.civil_id_back_path,
-                      profile_photo_path:profile.profile_photo_path??null,
-                    }).eq('user_id',auth.user.id);
-                    if(saveError)throw saveError;
-                    const {error}=await supabase.rpc('rider_submit_verification');
-                    if(error)throw error;
-                    setNotice('Civil ID submitted for RABTA review.');
-                    await loadAccount();
-                  }catch(e){setError(errorMessage(e));}
-                  finally{setAccountBusy(false);}
-                })()}/>
+                <Button label={accountBusy?'Saving…':'Save'} disabled={accountBusy||!canSaveCompliance} onPress={()=>void saveComplianceDocuments()}/>
               </View>
 
               <View style={styles.card}>
@@ -1023,8 +1079,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           )}
           {tab === 'alerts' && (
             <View style={styles.card}>
-              <Button label="Back to Account" onPress={() => setTab('profile')} />
-              <Text style={styles.heading}>Notifications</Text>
+              <View style={styles.notificationPageHeader}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Back to previous section" onPress={() => setTab(previousTabRef.current)} style={styles.notificationBackButton}>
+                  <Text style={styles.notificationBackGlyph}>‹</Text>
+                </Pressable>
+                <Text style={styles.heading}>Notifications</Text>
+              </View>
               {notifications.some(n=>!n.read_at) && <Button label="Mark all as read" disabled={accountBusy} onPress={()=>void markNotificationsRead(null)}/>}
               {notifications.length ? notifications.map((n,i)=><Pressable key={String(n.id??i)} style={styles.stopCard} onPress={()=>{if(!n.read_at)void markNotificationsRead([String(n.id)]);}}><Text style={styles.stopTitle}>{String(n.title??'RABTA update')}</Text><Text style={styles.muted}>{String(n.body??'')}</Text><Text style={styles.muted}>{n.created_at?new Date(String(n.created_at)).toLocaleString():''}</Text></Pressable>) : <Text style={styles.muted}>No notifications yet.</Text>}
             </View>
@@ -1032,25 +1092,26 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
         </ScrollView>
       )}
-      <View style={styles.bottomTabs}>
+      {tab !== 'alerts' ? <View style={styles.bottomTabs}>
         {([
-          ['available', 'Jobs', '⌕'], ['history', 'History', '↺'],
+          ['available', 'Home', '⌂'], ['history', 'History', '↺'],
           ['earnings', 'Earnings', '↗'], ['help', 'Help', '?'], ['profile', 'Account', '♙'],
         ] as const).map(([value, label, glyph]) => (
-          <Pressable key={value} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
+          <Pressable key={value} accessibilityRole="tab" accessibilityLabel={localizeRiderCopy(label, language)} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
             <Text accessible={false} style={[styles.bottomTabIcon, tab === value && styles.bottomTabTextActive]}>{glyph}</Text>
             <Text numberOfLines={1} style={[styles.bottomTabText, tab === value && styles.bottomTabTextActive]}>{label}</Text>
             {tab === value ? <View style={styles.bottomTabIndicator} /> : null}
           </Pressable>
         ))}
-      </View>
+      </View> : null}
     </View>
   );
 }
 
-const createRiderStyles = (isDark: boolean) => StyleSheet.create({
+const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create({
   container: {
     flex: 1,
+    direction: isRTL ? 'rtl' : 'ltr',
     backgroundColor: isDark ? '#0D1712' : '#F7F7F5',
   },
   header: {
@@ -1083,6 +1144,9 @@ const createRiderStyles = (isDark: boolean) => StyleSheet.create({
     letterSpacing: 2,
     marginTop: 4,
   },
+  notificationPageHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
+  notificationBackButton: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#263B30' : '#EAF1EC' },
+  notificationBackGlyph: { fontSize: 30, lineHeight: 32, fontWeight: '700', color: isDark ? '#E3ECE6' : RABTA_COLORS.primary, textAlign: 'center' },
   bottomTabs: { flexDirection: 'row', backgroundColor: isDark ? '#1B2822' : '#FFFFFF', borderTopWidth: 1, borderTopColor: isDark ? '#34483D' : '#E4E7E3', paddingTop: 5, paddingBottom: 8, elevation: 12 },
   bottomTab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
   bottomTabIcon: { color: isDark ? '#AAB9AF' : '#68716B', fontSize: 18, lineHeight: 21, fontWeight: '700', marginBottom: 1 },
