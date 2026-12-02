@@ -6,6 +6,7 @@ on:
       - rabta/native-suite-consolidated
     paths:
       - 'rabta-native/package.json'
+      - 'rabta-native/src/screens/VendorDashboard.tsx'
 
 permissions:
   contents: write
