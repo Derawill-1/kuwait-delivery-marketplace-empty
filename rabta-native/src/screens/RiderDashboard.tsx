@@ -344,6 +344,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const styles = createRiderStyles(isDark, isRTL);
   const [tab, setTab] = useState<Tab>('available');
   const previousTabRef = useRef<Tab>('available');
+  const scrollRef = useRef<ScrollView>(null);
   const [pendingDocuments, setPendingDocuments] = useState<Partial<Record<'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path', { base64: string; mimeType: string }>>>({});
   const [expandedTaskKey, setExpandedTaskKey] = useState<string | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
@@ -377,6 +378,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     const timer = setTimeout(() => setNotice(''), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    if (tab === 'alerts') scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [tab]);
 
   useEffect(() => {
     if (tab !== 'help') return;
@@ -1128,11 +1133,22 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>{ if (tab !== 'alerts') previousTabRef.current = tab; setTab('alerts'); }} style={styles.headerNotification}>
-          <Text style={styles.headerNotificationIcon}>🔔</Text>
-          {notifications.some(n=>!n.read_at)?<View style={styles.notificationDot}/>:null}
-        </Pressable>
+        {tab === 'alerts' ? (
+          <View style={styles.notificationHeaderContent}>
+            <Pressable accessibilityRole="button" accessibilityLabel={localizeRiderCopy('Back to previous section', language)} onPress={() => setTab(previousTabRef.current)} style={styles.notificationBackButton}>
+              <Text style={styles.notificationBackGlyph}>{isRTL ? '›' : '‹'}</Text>
+            </Pressable>
+            <Text style={styles.notificationHeaderTitle}>Notifications</Text>
+          </View>
+        ) : (
+          <>
+            <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>{ previousTabRef.current = tab; setTab('alerts'); }} style={styles.headerNotification}>
+              <Text style={styles.headerNotificationIcon}>🔔</Text>
+              {notifications.some(n=>!n.read_at)?<View style={styles.notificationDot}/>:null}
+            </Pressable>
+          </>
+        )}
       </View>
 
       {!canAcceptTasks && (
@@ -1151,6 +1167,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         </View>
       ) : (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.content}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
@@ -1253,12 +1270,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           )}
           {tab === 'alerts' && (
             <View style={styles.card}>
-              <View style={styles.notificationPageHeader}>
-                <Pressable accessibilityRole="button" accessibilityLabel={localizeRiderCopy("Back to previous section", language)} onPress={() => setTab(previousTabRef.current)} style={styles.notificationBackButton}>
-                  <Text style={styles.notificationBackGlyph}>{isRTL ? '›' : '‹'}</Text>
-                </Pressable>
-                <Text style={styles.heading}>Notifications</Text>
-              </View>
               {notifications.some(n=>!n.read_at) && <Button label="Mark all as read" disabled={accountBusy} onPress={()=>void markNotificationsRead(null)}/>}
               {notifications.length ? notifications.map((n,i)=><Pressable key={String(n.id??i)} style={styles.stopCard} onPress={()=>{if(!n.read_at)void markNotificationsRead([String(n.id)]);}}><Text style={styles.stopTitle}>{String(n.title??'RABTA update')}</Text><Text style={styles.muted}>{String(n.body??'')}</Text><Text style={styles.muted}>{n.created_at?new Date(String(n.created_at)).toLocaleString():''}</Text></Pressable>) : <Text style={styles.muted}>No notifications yet.</Text>}
             </View>
@@ -1318,7 +1329,8 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
     letterSpacing: 2,
     marginTop: 4,
   },
-  notificationPageHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
+  notificationHeaderContent: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  notificationHeaderTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   notificationBackButton: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#263B30' : '#EAF1EC' },
   notificationBackGlyph: { fontSize: 30, lineHeight: 32, fontWeight: '700', color: isDark ? '#E3ECE6' : RABTA_COLORS.primary, textAlign: 'center' },
   bottomTabs: { flexDirection: 'row', backgroundColor: isDark ? '#1B2822' : '#FFFFFF', borderTopWidth: 1, borderTopColor: isDark ? '#34483D' : '#E4E7E3', paddingTop: 5, paddingBottom: 8, elevation: 12 },
