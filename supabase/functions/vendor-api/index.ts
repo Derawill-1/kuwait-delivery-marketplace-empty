@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
     const action = String((body as Record<string, unknown>).action ?? "");
     if (path.endsWith("/v1/account") || path.endsWith("/v1/orders")) {
       const { credential, account } = await apiCredential(req);
-      if (path.endsWith("/v1/account")) return json({ vendor_user_id: credential.vendor_user_id, available_balance: account.available_balance, reserved_balance: account.reserved_balance, currency: "KWD", billing_mode: "prepaid" });
+      if (path.endsWith("/v1/account")) return json({ vendor_user_id: credential.vendor_user_id, currency: "KWD", billing_mode: "checkout_based_pending", order_intake_enabled: false });
       return fail("API order intake is not enabled until server-side route verification and atomic prepaid reservation are deployed.", 503, "ORDER_INTAKE_NOT_ENABLED");
     }
 
@@ -119,14 +119,13 @@ Deno.serve(async (req: Request) => {
       if (action === "vendor_summary" && !account) return json({ account: null, credentials: [], topups: [], ledger: [], webhooks: [] });
       if (!account) throw new Error("Request API access before managing your integration.");
       if (action === "vendor_summary") {
-        const [credentials, topups, ledger, webhooks] = await Promise.all([
+        const [credentials, ledger, webhooks] = await Promise.all([
           adminDb.from("vendor_api_credentials").select("id,label,key_prefix,status,last_used_at,expires_at,created_at").eq("vendor_user_id", user.id).order("created_at", { ascending: false }),
-          adminDb.from("vendor_api_topup_requests").select("id,amount,payment_reference,payment_method,status,submitted_at,reviewed_at,review_note").eq("vendor_user_id", user.id).order("submitted_at", { ascending: false }).limit(20),
           adminDb.from("vendor_api_ledger").select("id,entry_type,amount,balance_effect,available_balance_after,reserved_balance_after,description,created_at").eq("vendor_user_id", user.id).order("created_at", { ascending: false }).limit(30),
           adminDb.from("vendor_api_webhooks").select("id,endpoint_url,subscribed_events,status,created_at").eq("vendor_user_id", user.id).order("created_at", { ascending: false }),
         ]);
-        for (const result of [credentials, topups, ledger, webhooks]) if (result.error) throw result.error;
-        return json({ account, global_enabled: await apiGloballyEnabled(), credentials: credentials.data, topups: topups.data, ledger: ledger.data, webhooks: webhooks.data });
+        for (const result of [credentials, ledger, webhooks]) if (result.error) throw result.error;
+        return json({ account, global_enabled: await apiGloballyEnabled(), credentials: credentials.data, ledger: ledger.data, webhooks: webhooks.data, billing_mode: "checkout_based_pending", order_intake_enabled: false });
       }
       if (action === "vendor_issue_credential") {
         if (!await apiGloballyEnabled()) throw new Error("RABTA Vendor API access is not globally enabled.");
@@ -166,16 +165,12 @@ Deno.serve(async (req: Request) => {
     if (action.startsWith("admin_")) {
       if (action === "admin_list") {
         await adminForAny(user.id, ["vendors.view","vendors.manage","finance.view","finance.manage"]);
-        const [accounts, topups] = await Promise.all([
-          adminDb.from("vendor_api_accounts").select("vendor_user_id,status,billing_mode,available_balance,reserved_balance,low_balance_threshold,approved_by,approved_at,created_at").order("created_at", { ascending: false }),
-          adminDb.from("vendor_api_topup_requests").select("id,vendor_user_id,amount,payment_reference,payment_method,status,submitted_at,reviewed_at,review_note").order("submitted_at", { ascending: false }).limit(100),
-        ]);
-        if (accounts.error) throw accounts.error;
-        if (topups.error) throw topups.error;
+        const { data: accounts, error: accountsError } = await adminDb.from("vendor_api_accounts").select("vendor_user_id,status,billing_mode,approved_by,approved_at,created_at").order("created_at", { ascending: false });
+        if (accountsError) throw accountsError;
         const ids = [...new Set((accounts.data ?? []).map(x => x.vendor_user_id))];
         const vendors = ids.length ? await adminDb.from("vendor_profiles").select("user_id,business_name,vendor_number,account_status").in("user_id", ids) : { data: [], error: null };
         if (vendors.error) throw vendors.error;
-        return json({ accounts: accounts.data, topups: topups.data, vendors: vendors.data });
+        return json({ accounts: accounts??[], vendors: vendors.data, order_intake_enabled: false, billing_mode: "checkout_based_pending" });
       }
       if (action === "admin_set_status") {
         await adminFor(user.id, "vendors.manage");
@@ -192,6 +187,8 @@ Deno.serve(async (req: Request) => {
         return json({ account: data });
       }
       if (action === "admin_review_topup") {
+        return fail("Upfront API wallet top-ups are disabled. API billing will use the verified e-commerce checkout flow.", 409, "TOP_UP_DISABLED");
+        /* legacy finance handler retained below only for historical source compatibility */
         await adminFor(user.id, "finance.manage");
         const id = String(body.topup_id ?? ""), decision = String(body.decision ?? "");
         if (!["confirmed","rejected"].includes(decision)) throw new Error("Invalid Finance decision.");
