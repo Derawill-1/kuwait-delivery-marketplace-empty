@@ -344,8 +344,6 @@ export default function VendorApp() {
   const [walletHistory, setWalletHistory] = useState<Array<Record<string, unknown>>>([]);
   const [cancellationCharges, setCancellationCharges] = useState<Array<Record<string, unknown>>>([]);
   const [rabtaPaymentAccount, setRabtaPaymentAccount] = useState<Record<string, unknown> | null>(null);
-  const [paymentAmount, setPaymentAmount] = useState("");
-  const [paymentReference, setPaymentReference] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerMobile, setCustomerMobile] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState<AddressValue>({
@@ -995,17 +993,6 @@ export default function VendorApp() {
     void loadMyPayments();
   }, [!!profile]);
 
-  async function submitVendorPayment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(""); setMessage("");
-    const { error: paymentError } = await supabase.rpc("vendor_submit_payment", {
-      p_amount: Number(paymentAmount), p_payment_reference: paymentReference.trim(), p_receipt_path: null,
-    });
-    if (paymentError) { setError(paymentError.message); return; }
-    setMessage("Payment details sent. We will confirm as soon as RABTA verifies the transfer.");
-    setPaymentAmount(""); setPaymentReference(""); void loadMyPayments();
-  }
-
   const orderGroups = Array.from(
     orders.reduce((groups, order) => {
       const key = order.batch_id ? `batch-${order.batch_id}` : `order-${order.id}`;
@@ -1411,16 +1398,10 @@ export default function VendorApp() {
               {section === "finance" && (
                 <VendorWallet
                   balance={walletBalance}
-                  account={rabtaPaymentAccount}
                   history={walletHistory}
                   charges={cancellationCharges}
                   payments={myPayments}
                   orders={orders}
-                  amount={paymentAmount}
-                  setAmount={setPaymentAmount}
-                  reference={paymentReference}
-                  setReference={setPaymentReference}
-                  onSubmit={submitVendorPayment}
                 />
               )}
 
