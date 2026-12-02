@@ -7,6 +7,8 @@ export default function VendorApiIntegration(){
  const call=async(body:Record<string,unknown>)=>{const {data,error:e}=await supabase.functions.invoke("vendor-api",{body});if(e||data?.error)throw new Error(data?.error?.message??e?.message??"Request failed.");return data;};
  const refresh=useCallback(async()=>{setBusy(true);setError("");try{setS(await call({action:"vendor_summary"}));}catch(e){setError(e instanceof Error?e.message:"Unable to load API settings.");}finally{setBusy(false);}},[]);
  useEffect(()=>{void refresh()},[refresh]);
+ useEffect(()=>{if(!message)return;const t=window.setTimeout(()=>setMessage(""),5000);return()=>window.clearTimeout(t);},[message]);
+ useEffect(()=>{if(!error)return;const t=window.setTimeout(()=>setError(""),7000);return()=>window.clearTimeout(t);},[error]);
  const run=async(body:Record<string,unknown>,msg:string)=>{setBusy(true);setError("");setMessage("");try{const d=await call(body);if(d.secret)setSecret(d.secret);setMessage(d.message??msg);await refresh();}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}};
  const a=s?.account;
  return <div className="vendor-section" style={{display:"grid",gap:16}}><div><h2>API Integration</h2><p className="vendor-section-description">Connect your online store to RABTA. API access requires an approved, active Vendor account.</p></div>{error&&<div className="vendor-error">{error}</div>}{message&&<div className="vendor-success">{message}</div>}
