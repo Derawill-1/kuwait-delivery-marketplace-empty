@@ -156,7 +156,7 @@ type BulkDelivery = {
   lng: number | null;
 };
 
-type Section = "overview" | "create" | "orders" | "notifications" | "settings" | "finance";
+type Section = "overview" | "create" | "orders" | "notifications" | "settings" | "finance" | "api";
 
 function formatScheduleDate(value: string): string {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
@@ -248,7 +248,7 @@ const navigation: { id: Section; label: string }[] = [
   { id: "orders", label: "Orders" },
   { id: "notifications", label: "Alerts" },
   { id: "settings", label: "Account" },
-  { id: "finance", label: "Wallet" },
+  { id: "finance", label: "Wallet" },\n  { id: "api", label: "API Integration" },
 ];
 
 export default function VendorApp() {
@@ -1421,7 +1421,7 @@ export default function VendorApp() {
                 />
               )}
 
-              {section === "settings" && (
+              {section === "api" && <VendorApiIntegration />}\n\n              {section === "settings" && (
                 <div className="vendor-section">
                   <h2>Account</h2>
                   <p className="vendor-section-description">Manage your business profile and account preferences.</p>
