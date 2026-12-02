@@ -18,7 +18,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,att
 const markers=${markers}; const bounds=[];
 markers.forEach((p,i)=>{const m=L.marker([p.lat,p.lng]).addTo(map).bindPopup(p.label);bounds.push([p.lat,p.lng]);});
 if(bounds.length>1) map.fitBounds(bounds,{padding:[30,30]});
-${selectable ? "map.on('click',e=>{const p=e.latlng;window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',lat:p.lat,lng:p.lng}));L.marker([p.lat,p.lng]).addTo(map).bindPopup(${JSON.stringify(language==='ar'?'موقع الاستلام المحدد':'Selected pickup location')}).openPopup();});" : ""}
+${selectable ? "map.on('click',e=>{const p=e.latlng;window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',lat:p.lat,lng:p.lng}));L.marker([p.lat,p.lng]).addTo(map).bindPopup(" + JSON.stringify(language==='ar'?'موقع الاستلام المحدد':'Selected pickup location') + ").openPopup();});" : ""}
 </script></body></html>`;
   }, [valid, selectable, language, isRTL]);
   if (!valid.length && !selectable) return <View style={[styles.empty,{height,direction:isRTL?'rtl':'ltr'}]}><Text style={[styles.emptyText,{writingDirection:isRTL?'rtl':'ltr',textAlign:isRTL?'right':'left'}]}>{language==='ar'?'لم يتم تحديد موقع الخريطة لهذا التوصيل بعد.':'Map location hasn\'t been provided for this delivery yet.'}</Text></View>;
