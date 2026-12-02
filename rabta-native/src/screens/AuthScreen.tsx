@@ -94,7 +94,7 @@ const roleDetails = {
 };
 
 export default function AuthScreen({ role, onAuthenticated }: Props) {
-  const { language, isRTL } = useRabtaPreferences();
+  const { language, isRTL, setLanguage } = useRabtaPreferences();
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -211,6 +211,9 @@ export default function AuthScreen({ role, onAuthenticated }: Props) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        <Pressable accessibilityRole="button" accessibilityLabel={language==='en'?'Switch language to Arabic':'Switch language to English'} onPress={()=>setLanguage(language==='en'?'ar':'en')} style={styles.languageSwitch}>
+          <Text style={styles.languageSwitchText}>{language==='en'?'العربية':'EN'}</Text>
+        </Pressable>
         <View style={styles.brandMark}>
           <Text style={styles.brandLetter}>R</Text>
         </View>
@@ -365,6 +368,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingVertical: 40,
   },
+  languageSwitch: { alignSelf: 'flex-end', minWidth: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: '#E8F0EB', alignItems: 'center', marginBottom: 16 },
+  languageSwitchText: { color: '#173F35', fontSize: 13, fontWeight: '800' },
   brandMark: {
     alignSelf: 'center',
     width: 64,
