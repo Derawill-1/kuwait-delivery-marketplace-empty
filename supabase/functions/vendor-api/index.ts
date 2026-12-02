@@ -188,22 +188,6 @@ Deno.serve(async (req: Request) => {
       }
       if (action === "admin_review_topup") {
         return fail("Upfront API wallet top-ups are disabled. API billing will use the verified e-commerce checkout flow.", 409, "TOP_UP_DISABLED");
-        /* legacy finance handler retained below only for historical source compatibility */
-        await adminFor(user.id, "finance.manage");
-        const id = String(body.topup_id ?? ""), decision = String(body.decision ?? "");
-        if (!["confirmed","rejected"].includes(decision)) throw new Error("Invalid Finance decision.");
-        const { data: current, error: readError } = await adminDb.from("vendor_api_topup_requests").select("*").eq("id", id).maybeSingle();
-        if (readError || !current) throw new Error("Top-up request not found.");
-        if (current.status !== "pending") throw new Error("This top-up has already been reviewed.");
-        if (decision === "confirmed") {
-          const { error } = await adminDb.rpc("rabta_api_confirm_topup", { p_topup_id: id, p_actor_id: user.id, p_note: String(body.note ?? "").slice(0, 500) });
-          if (error) throw error;
-        } else {
-          const { error } = await adminDb.from("vendor_api_topup_requests").update({ status: "rejected", reviewed_at: new Date().toISOString(), reviewed_by: user.id, review_note: String(body.note ?? "").slice(0, 500) }).eq("id", id).eq("status", "pending");
-          if (error) throw error;
-        }
-        await audit(user.id, "vendor_api.topup_reviewed", id, { decision, note: body.note ?? null, amount: current.amount, vendor_user_id: current.vendor_user_id });
-        return json({ success: true });
       }
       throw new Error("Unknown Admin API action.");
     }
