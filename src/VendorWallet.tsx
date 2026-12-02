@@ -1,16 +1,11 @@
 import { useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
 
 type Props = {
   balance: number;
-  account: Record<string, unknown> | null;
   history: Array<Record<string, unknown>>;
   charges: Array<Record<string, unknown>>;
   payments: Array<Record<string, unknown>>;
   orders: any[];
-  amount: string; setAmount: (v: string) => void;
-  reference: string; setReference: (v: string) => void;
-  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 };
 const kd=(n:unknown)=>Number(n??0).toFixed(3);
 const when=(v:unknown)=>(v?new Date(String(v)).toLocaleString():'');
