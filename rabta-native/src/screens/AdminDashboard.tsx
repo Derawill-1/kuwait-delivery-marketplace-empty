@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput as RNTextInput, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
 import { RABTA_COLORS } from '../lib/designTokens';
@@ -16,7 +16,71 @@ type ResetPreview = {
   admin_staff_to_remove?: number; active_owner_staff_preserved?: number;
 };
 type ResetResult = {success?:boolean;auth_users_removed?:number;private_documents_removed?:number;database?:Record<string,unknown>};
-const labels: Record<string, string> = {
+
+const NATIVE_AR:Record<string,string>={
+  "Overview": "نظرة عامة",
+  "Operations": "العمليات",
+  "Customer care": "خدمة العملاء",
+  "Finance": "المالية",
+  "Riders & vendors": "السائقون والمتاجر",
+  "Compliance": "الامتثال",
+  "Automation": "الأتمتة",
+  "Settings": "الإعدادات",
+  "Staff & permissions": "الموظفون والصلاحيات",
+  "Audit history": "سجل التدقيق",
+  "Test reset": "إعادة ضبط الاختبار",
+  "Account": "الحساب",
+  "Vendor API": "API المتاجر",
+  "Platform overview": "نظرة عامة على المنصة",
+  "Delivery operations": "عمليات التوصيل",
+  "Riders and vendors": "السائقون والمتاجر",
+  "Compliance and safety": "الامتثال والسلامة",
+  "Automation Centre": "مركز الأتمتة",
+  "System settings": "إعدادات النظام",
+  "Administrator account": "حساب المسؤول",
+  "Your administrator access is protected by your assigned role and permissions.": "تحمي صلاحيات دورك وصولك الإداري.",
+  "Sign out": "تسجيل الخروج",
+  "No records returned.": "لا توجد سجلات.",
+  "Vendor API global settings": "إعدادات API العامة للمتاجر",
+  "Owner-only global control for e-commerce API credentials and access.": "تحكم خاص بمالك المنصة في بيانات اعتماد المتاجر الإلكترونية والوصول إليها.",
+  "Status: Enabled": "الحالة: مفعّل",
+  "Status: Disabled": "الحالة: متوقف",
+  "Enable Vendor API": "تفعيل API للمتاجر",
+  "Disable Vendor API": "إيقاف API للمتاجر",
+  "Vendor API applications": "طلبات تكامل API للمتاجر",
+  "No Vendor API applications yet.": "لا توجد طلبات تكامل API حتى الآن.",
+  "Approve": "موافقة",
+  "Suspend": "تعليق",
+  "Revoke": "إلغاء",
+  "API order intake and signed webhook delivery are still staged and must not be treated as live.": "استقبال طلبات API وإرسال إشعارات الويب الموقعة لا يزالان قيد التجهيز ولم يتم تفعيلهما.",
+  "Reset completed": "اكتملت إعادة الضبط",
+  "Fresh environment reset completed": "تمت إعادة تهيئة بيئة الاختبار",
+  "Full reset preview — irreversible": "معاينة إعادة التهيئة الكاملة — إجراء لا يمكن التراجع عنه",
+  "Records scheduled for removal": "السجلات التي سيتم حذفها",
+  "Permanently reset test environment": "إعادة تهيئة بيئة الاختبار نهائياً",
+  "Other Auth logins to delete": "حسابات الدخول الأخرى التي سيتم حذفها",
+  "Automation history": "سجل الأتمتة",
+  "Compliance incidents": "حوادث الامتثال",
+  "Support cases": "طلبات الدعم",
+  "Saving…": "جارٍ الحفظ…",
+  "API access approved.": "تمت الموافقة على وصول API."
+};
+function nativeArabic(value:string,language:'en'|'ar'){
+ if(language!=='ar')return value;
+ const trimmed=value.trim();
+ const translated=NATIVE_AR[trimmed];
+ if(translated)return value.replace(trimmed,translated);
+ return value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ');
+}
+function Text(props:React.ComponentProps<typeof RNText>){
+ const {language}=useRabtaPreferences();
+ return <RNText {...props}>{React.Children.map(props.children,child=>typeof child==='string'?nativeArabic(child,language):child)}</RNText>;
+}
+function TextInput(props:React.ComponentProps<typeof RNTextInput>){
+ const {language}=useRabtaPreferences();
+ return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined}/>;
+}
+\nconst labels: Record<string, string> = {
   orders_pending: 'Pending orders',
   orders_active: 'Active deliveries',
   orders_delivered: 'Delivered orders',
