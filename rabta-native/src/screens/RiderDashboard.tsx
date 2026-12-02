@@ -820,8 +820,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           <View>
             <Text style={styles.fieldLabel}>ROUTE MAP</Text>
             <RabtaMap height={220} points={[
-              {lat:task.pickup_lat,lng:task.pickup_lng,label:'Vendor pickup',color:'#16834a'},
-              ...(batch ? taskStops.map((stop,index)=>({lat:stop.delivery_lat,lng:stop.delivery_lng,label:'Delivery stop '+(index+1)})) : [{lat:task.delivery_lat,lng:task.delivery_lng,label:'Customer delivery'}]),
+              {lat:task.pickup_lat,lng:task.pickup_lng,label:localizeRiderCopy('Vendor pickup',language),color:'#16834a'},
+              ...(batch ? taskStops.map((stop,index)=>({lat:stop.delivery_lat,lng:stop.delivery_lng,label:localizeRiderCopy('Delivery stop ',language)+(index+1)})) : [{lat:task.delivery_lat,lng:task.delivery_lng,label:localizeRiderCopy('Customer delivery',language)}]),
             ]}/>
             <Text style={styles.fieldLabel}>PICKUP</Text>
             <Text style={styles.address}>{task.pickup_address}</Text>
