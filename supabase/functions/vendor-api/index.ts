@@ -74,7 +74,13 @@ async function vendorAccount(userId: string) {
   if (error) throw error;
   return data;
 }
+async function apiGloballyEnabled() {
+  const { data, error } = await adminDb.from("platform_settings").select("setting_value").eq("setting_key", "vendor_api_global_enabled").maybeSingle();
+  if (error) throw error;
+  return Number(data?.setting_value ?? 0) === 1;
+}
 async function apiCredential(req: Request) {
+  if (!await apiGloballyEnabled()) throw new Error("RABTA Vendor API access is temporarily disabled by the Platform Owner.");
   const raw = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!raw.startsWith("rabta_live_")) throw new Error("A valid RABTA vendor API key is required.");
   const { data: credential, error } = await adminDb.from("vendor_api_credentials").select("id,vendor_user_id,status,expires_at").eq("key_hash", await sha256(raw)).maybeSingle();
@@ -120,9 +126,10 @@ Deno.serve(async (req: Request) => {
           adminDb.from("vendor_api_webhooks").select("id,endpoint_url,subscribed_events,status,created_at").eq("vendor_user_id", user.id).order("created_at", { ascending: false }),
         ]);
         for (const result of [credentials, topups, ledger, webhooks]) if (result.error) throw result.error;
-        return json({ account, credentials: credentials.data, topups: topups.data, ledger: ledger.data, webhooks: webhooks.data });
+        return json({ account, global_enabled: await apiGloballyEnabled(), credentials: credentials.data, topups: topups.data, ledger: ledger.data, webhooks: webhooks.data });
       }
       if (action === "vendor_issue_credential") {
+        if (!await apiGloballyEnabled()) throw new Error("RABTA Vendor API access is not globally enabled.");
         if (account.status !== "active") throw new Error("API access must be approved before generating credentials.");
         const { count, error: countError } = await adminDb.from("vendor_api_credentials").select("id", { count: "exact", head: true }).eq("vendor_user_id", user.id).eq("status", "active");
         if (countError) throw countError;

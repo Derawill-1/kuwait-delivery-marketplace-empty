@@ -57,3 +57,9 @@ Display delivery fee and insurance premium separately. Never label a shipment in
 - Webhook delivery is signed, retryable and deduplicated.
 - Vendor data is tenant-isolated; Owner controls are not inherited by departmental Admin staff.
 - No raw API credential or Supabase secret appears in client code or logs.
+
+
+## Current implementation status (2026-12-02)
+- Applied Dev database migrations: API schema, Finance-confirmed top-up ledger transaction, and Owner-only global access switch.
+- Deployed `vendor-api` Edge Function. Vendor web/native workspaces and Admin web/Owner native controls are being connected.
+- API order creation and webhook dispatch remain intentionally disabled until a shared server-side route/pricing/reservation transaction and signed retryable dispatcher are complete. Never treat an API key or submitted payment reference as proof of a payable order or payment.
