@@ -38,6 +38,9 @@ type Stop = {
 type AvailableTask = {
   task_type: 'single' | 'batch';
   task_key: string;
+  vendor_name?: string | null;
+  vendor_number?: string | null;
+  rider_pay?: number | null;
   order_id?: string;
   order_number?: string;
   batch_number?: string | null;
@@ -79,6 +82,7 @@ type TaskStop = {
     order_number: string;
     customer_name: string;
     delivery_address: string;
+    vendor_serial?: number | null;
   };
 };
 
@@ -286,6 +290,47 @@ const ARABIC_COPY: Record<string, string> = {
   'Have you collected ':'هل استلمت ',
   ' from the vendor?':' من المتجر؟',
   'Your Rider account is awaiting approval.':'حساب السائق الخاص بك بانتظار الاعتماد.',
+
+  'Accept order':'قبول الطلب',
+  'Bulk order':'طلب جماعي',
+  'orders':'طلبات',
+  'Vendor details':'بيانات المتجر',
+  'Call vendor':'اتصال بالمتجر',
+  'WhatsApp vendor':'واتساب المتجر',
+  'Navigate to pickup':'التنقل إلى موقع الاستلام',
+  'Packages to collect':'الطرود المطلوب استلامها',
+  'collected':'تم استلامها',
+  'Pick up':'استلام',
+  'Skip / report issue':'تخطي / الإبلاغ عن مشكلة',
+  'Pickup confirmed':'تم تأكيد الاستلام',
+  'Reported / skipped':'تم الإبلاغ / التخطي',
+  'Collect from vendor':'استلام من المتجر',
+  'Deliver orders':'توصيل الطلبات',
+  'Start deliveries':'بدء التوصيل',
+  'Drop off':'تسليم',
+  'Report issue / request assistance':'الإبلاغ عن مشكلة / طلب المساعدة',
+  'Customer details':'بيانات العميل',
+  'Call customer':'اتصال بالعميل',
+  'WhatsApp customer':'واتساب العميل',
+  'Navigate to customer':'التنقل إلى العميل',
+  'Contact Customer Care':'التواصل مع خدمة العملاء',
+  'Customer contact is available after the pickup stage is resolved.':'تتوفر بيانات العميل بعد إكمال مرحلة الاستلام.',
+  'This will pause the task and send it to RABTA for review.':'سيتم إيقاف المهمة مؤقتًا وإرسالها إلى ربط للمراجعة.',
+  'Task sent to RABTA for review.':'تم إرسال المهمة إلى ربط للمراجعة.',
+  'No packages remain for delivery.':'لا توجد طرود متبقية للتوصيل.',
+  'Pickup map unavailable':'خريطة موقع الاستلام غير متاحة',
+  'Vendor contact unavailable':'بيانات اتصال المتجر غير متاحة',
+  'Customer contact unavailable':'بيانات اتصال العميل غير متاحة',
+  'Previous':'السابق',
+  'Next':'التالي',
+  'Navigate':'التنقل',
+  'Customer unreachable':'تعذر الوصول إلى العميل',
+  'Unsafe location':'موقع غير آمن',
+  'Wrong address':'عنوان غير صحيح',
+  'Vehicle breakdown':'تعطل المركبة',
+  'Accident or emergency':'حادث أو حالة طارئة',
+  'Other':'أخرى',
+  'Order':'الطلب',
 };
 const ARABIC_COPY_KEYS = Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length);
 function localizeRiderCopy(value: string, language: 'en' | 'ar') {
@@ -344,7 +389,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const previousTabRef = useRef<Tab>('available');
   const scrollRef = useRef<ScrollView>(null);
   const [pendingDocuments, setPendingDocuments] = useState<Partial<Record<'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path', { base64: string; mimeType: string }>>>({});
-  const [expandedTaskKey, setExpandedTaskKey] = useState<string | null>(null);
+  const [vendorDetails, setVendorDetails] = useState<Record<string, any>>({});
+  const [customerContacts, setCustomerContacts] = useState<Record<string, { name: string; mobile: string }>>({});
+  const [activeStopIndex, setActiveStopIndex] = useState(0);
+  const deliveryTouchStartX = useRef<number | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
   const [active, setActive] = useState<ActiveTask | null>(null);
   const [stops, setStops] = useState<TaskStop[]>([]);
@@ -457,15 +505,34 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       const activeTask = results[1].data as ActiveTask | null;
 
       if (activeTask) {
-        const { data, error: detailError } = await supabase.rpc(
-          'rider_task_details',
-          { p_task_id: activeTask.id },
-        );
-
+        const [{ data: detailData, error: detailError }, { data: vendorData, error: vendorError }] = await Promise.all([
+          supabase.rpc('rider_task_details', { p_task_id: activeTask.id }),
+          supabase.rpc('rider_task_vendor', { p_task_id: activeTask.id }),
+        ]);
         if (detailError) throw detailError;
-        setStops((data ?? []) as TaskStop[]);
+        if (vendorError) throw vendorError;
+        const nextStops = (detailData ?? []) as TaskStop[];
+        setStops(nextStops);
+        setVendorDetails((vendorData ?? {}) as Record<string, any>);
+        const pickupResolved = nextStops.length > 0 && nextStops.every(stop =>
+          ['picked_up', 'delivered', 'failed', 'returned', 'skipped'].includes(stop.stop_status)
+        );
+        if (pickupResolved && ['picked_up', 'in_progress', 'review_required'].includes(activeTask.status)) {
+          const contactRows = await Promise.all(nextStops
+            .filter(stop => ['picked_up', 'delivered', 'failed', 'returned'].includes(stop.stop_status))
+            .map(async stop => {
+              const { data, error: contactError } = await supabase.rpc('rider_order_contact', { p_order_id: stop.order_id });
+              return contactError || !data ? null : [stop.order_id, data as { name: string; mobile: string }] as const;
+            }));
+          setCustomerContacts(Object.fromEntries(contactRows.filter(Boolean) as [string, { name: string; mobile: string }][]));
+        } else {
+          setCustomerContacts({});
+        }
       } else {
         setStops([]);
+        setVendorDetails({});
+        setCustomerContacts({});
+        setActiveStopIndex(0);
       }
     } catch (e) {
       setError(errorMessage(e));
@@ -803,84 +870,133 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     }
   }
 
+
+  async function openNavigation(address?: string | null, lat?: number | null, lng?: number | null) {
+    const destination = lat != null && lng != null
+      ? `${lat},${lng}`
+      : String(address ?? '').trim();
+    if (!destination) {
+      setError('Address unavailable');
+      return;
+    }
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+    try { await Linking.openURL(url); } catch { setError('Could not open navigation on this device.'); }
+  }
+
+  async function openPhoneOrWhatsApp(mobile: string, channel: 'call' | 'whatsapp', orderId?: string) {
+    const number = String(mobile ?? '').trim();
+    if (!number) {
+      setError('Contact number unavailable');
+      return;
+    }
+    if (orderId) {
+      const { error: logError } = await supabase.rpc('rider_log_contact', {
+        p_order_id: orderId, p_channel: channel, p_lat: null, p_lng: null,
+      });
+      if (logError) setError(logError.message);
+    }
+    const digits = number.replace(/\\D/g, '');
+    const whatsappNumber = digits.startsWith('965') ? digits : `965${digits}`;
+    const url = channel === 'call' ? `tel:${number}` : `https://wa.me/${whatsappNumber}`;
+    try { await Linking.openURL(url); } catch { setError(channel === 'call' ? 'Could not start a phone call.' : 'Could not open WhatsApp on this device.'); }
+  }
+
+  function contactCustomerCare(orderNumber?: string) {
+    const message = `Hello RABTA Customer Care, I need help with ${orderNumber ? `order ${orderNumber}` : 'my delivery task'}.`;
+    const supportNumber = String(supportSettings.support_whatsapp ?? '').replace(/\\D/g, '');
+    if (supportNumber) {
+      const whatsappNumber = supportNumber.startsWith('965') ? supportNumber : `965${supportNumber}`;
+      void Linking.openURL(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`).catch(() => setError('Could not open WhatsApp on this device.'));
+    } else if (supportSettings.support_email) {
+      void Linking.openURL(`mailto:${supportSettings.support_email}?subject=${encodeURIComponent('RABTA delivery support')}&body=${encodeURIComponent(message)}`).catch(() => setError('Could not open your email app.'));
+    } else {
+      setTab('help');
+    }
+  }
+
+  async function reportDeliveryIssue(stop: TaskStop) {
+    if (!active) return;
+    const reasons = ['Customer unreachable', 'Unsafe location', 'Wrong address', 'Vehicle breakdown', 'Accident or emergency', 'Other'];
+    showRiderAlert(
+      'Report issue / request assistance',
+      'This will pause the task and send it to RABTA for review.',
+      [
+        ...reasons.map(reason => ({
+          text: reason,
+          onPress: () => {
+            void (async () => {
+              setBusy(true);
+              setError('');
+              try {
+                const { error: actionError } = await supabase.rpc('rider_task_action', {
+                  p_task_id: active.id,
+                  p_action: 'request_reassignment',
+                  p_reason: `${stop.order?.order_number ?? 'Order'}: ${reason}`,
+                });
+                if (actionError) throw actionError;
+                setNotice('Task sent to RABTA for review.');
+                await refresh();
+              } catch (e) {
+                setError(errorMessage(e));
+              } finally {
+                setBusy(false);
+              }
+            })();
+          },
+        })),
+        { text: 'Cancel', style: 'cancel' },
+      ],
+    );
+  }
+
   function renderAvailable(task: AvailableTask) {
     const batch = task.task_type === 'batch';
     const taskStops = task.routeOrder ?? task.orders ?? [];
-    const expanded = expandedTaskKey === task.task_key;
-    const pay = Number(task.service_fee ?? taskStops.reduce((sum, stop) => sum + Number(stop.service_fee ?? 0), 0));
+    const pay = Number(task.rider_pay ?? task.service_fee ?? taskStops.reduce((sum, stop) => sum + Number(stop.service_fee ?? 0), 0));
     const distance = Number(task.roadKm ?? task.distance_km ?? taskStops.reduce((sum, stop) => sum + Number(stop.distance_km ?? 0), 0));
     const eta = Number(task.roadMinutes ?? task.eta_minutes ?? taskStops.reduce((sum, stop) => sum + Number(stop.eta_minutes ?? 0), 0));
+    const hasPickupPin = task.pickup_lat != null && task.pickup_lng != null;
 
     return (
       <View key={task.task_key} style={styles.card}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${batch ? 'Bulk delivery' : 'Delivery'} ${batch ? task.batch_number ?? '' : task.order_number ?? ''}. ${expanded ? 'Hide' : 'View'} details`}
-          accessibilityState={{ expanded }}
-          onPress={() => setExpandedTaskKey(current => current === task.task_key ? null : task.task_key)}
-          style={styles.cardHeader}
-        >
+        <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>
-              {batch ? `Bulk delivery ${task.batch_number ?? ''}` : `Order ${task.order_number ?? ''}`}
-            </Text>
+            <Text style={styles.cardTitle}>{task.vendor_name || 'RABTA vendor'}</Text>
             <Text style={styles.muted}>
-              {batch ? `${taskStops.length} delivery stops` : 'Single delivery'}
-              {pay > 0 ? ` · ${pay.toFixed(3)} KWD` : ''}
+              {batch ? `Bulk order · ${taskStops.length} orders` : `Order ${task.order_number ?? ''}`}
             </Text>
+            {batch ? taskStops.map((stop, index) => (
+              <Text key={stop.order_id} style={styles.muted}>
+                {index + 1}. {stop.order_number}
+              </Text>
+            )) : null}
+            <Text style={styles.address}>{task.pickup_address || 'Vendor location'}</Text>
             <Text style={styles.muted}>
               {distance > 0 ? `${distance.toFixed(1)} km` : 'Distance pending'}
               {eta > 0 ? ` · ${Math.round(eta)} min` : ''}
+              {pay > 0 ? ` · ${pay.toFixed(3)} KWD` : ''}
             </Text>
           </View>
-          <Text style={styles.tag}>{expanded ? 'Hide −' : 'Details +'}</Text>
-        </Pressable>
-
-        {expanded ? (
-          <View>
-            <Text style={styles.fieldLabel}>ROUTE MAP</Text>
-            <RabtaMap height={220} points={[
-              {lat:task.pickup_lat,lng:task.pickup_lng,label:localizeRiderCopy('Vendor pickup',language),color:'#16834a'},
-              ...(batch ? taskStops.map((stop,index)=>({lat:stop.delivery_lat,lng:stop.delivery_lng,label:localizeRiderCopy('Delivery stop ',language)+(index+1)})) : [{lat:task.delivery_lat,lng:task.delivery_lng,label:localizeRiderCopy('Customer delivery',language)}]),
-            ]}/>
-            <Text style={styles.fieldLabel}>PICKUP</Text>
-            <Text style={styles.address}>{task.pickup_address}</Text>
-
-            {!batch ? (
-              <>
-                <Text style={styles.fieldLabel}>DELIVERY</Text>
-                <Text style={styles.address}>{task.delivery_address ?? 'Address unavailable'}</Text>
-              </>
-            ) : taskStops.map((stop, index) => (
-              <View key={stop.order_id} style={styles.stopRow}>
-                <Text style={styles.stopNumber}>{index + 1}.</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.stopTitle}>{stop.order_number}</Text>
-                  <Text style={styles.muted}>{stop.delivery_address}</Text>
-                </View>
-              </View>
-            ))}
-
-            <Text style={styles.muted}>
-              {task.schedule_type === 'scheduled'
-                ? `Scheduled: ${task.scheduled_date ?? 'Date pending'}`
-                : 'Instant / same-day delivery'}
-            </Text>
-            {task.window_start ? (
-              <Text style={styles.muted}>Delivery window: {task.window_start} – {task.window_end}</Text>
-            ) : null}
-            {task.roadKm != null ? (
-              <Text style={styles.muted}>
-                To pickup: {Number(task.roadKm).toFixed(1)} km · {Math.round(Number(task.roadMinutes ?? 0))} min
-              </Text>
-            ) : null}
-            <Button
-              label={busy ? 'Please wait...' : 'Accept delivery'}
-              disabled={busy || !riderApproved || !!active}
-              onPress={() => void acceptTask(task)}
-            />
-          </View>
-        ) : null}
+          <Text style={styles.tag}>{batch ? 'Bulk' : 'Single'}</Text>
+        </View>
+        {hasPickupPin ? (
+          <RabtaMap height={190} points={[
+            { lat: task.pickup_lat, lng: task.pickup_lng, label: task.vendor_name || localizeRiderCopy('Vendor pickup', language), color: '#16834a' },
+          ]} />
+        ) : (
+          <View style={styles.stopCard}><Text style={styles.muted}>Pickup map unavailable</Text></View>
+        )}
+        <Text style={styles.muted}>
+          {task.schedule_type === 'scheduled'
+            ? `Scheduled: ${task.scheduled_date ?? 'Date pending'}`
+            : 'Instant / same-day delivery'}
+          {task.window_start ? ` · ${task.window_start}–${task.window_end}` : ''}
+        </Text>
+        <Button
+          label={busy ? 'Please wait...' : 'Accept order'}
+          disabled={busy || !riderApproved || !!active}
+          onPress={() => void acceptTask(task)}
+        />
       </View>
     );
   }
@@ -890,81 +1006,172 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       return (
         <View style={styles.card}>
           <Text style={styles.heading}>No active delivery</Text>
-          <Text style={styles.muted}>
-            Accepted deliveries will appear here.
-          </Text>
+          <Text style={styles.muted}>Accepted deliveries will appear here.</Text>
+        </View>
+      );
+    }
+
+    const pickupResolved = ['picked_up', 'delivered', 'failed', 'returned', 'skipped'];
+    const pickupPhaseDone = stops.length > 0 && stops.every(stop => pickupResolved.includes(stop.stop_status));
+    const deliveryStops = stops.filter(stop => ['picked_up', 'delivered', 'failed', 'returned'].includes(stop.stop_status));
+    const safeIndex = Math.min(activeStopIndex, Math.max(0, deliveryStops.length - 1));
+    const currentStop = deliveryStops[safeIndex];
+    const currentStatus = String(currentStop?.stop_status ?? '');
+    const deliveryResolved = ['delivered', 'failed', 'returned'].includes(currentStatus);
+    const customerContact = currentStop ? customerContacts[currentStop.order_id] : undefined;
+    const vendorPhone = String(vendorDetails.vendor_phone ?? vendorDetails.vendor_whatsapp ?? '');
+    const vendorName = String(vendorDetails.vendor_name ?? 'Vendor details');
+    const pickupAddress = String(vendorDetails.pickup_address ?? '');
+    const hasPickupPin = vendorDetails.pickup_lat != null && vendorDetails.pickup_lng != null;
+
+    if (active.status === 'review_required') {
+      return (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Task under RABTA review</Text>
+          <Text style={styles.notice}>This task is paused while RABTA reviews the reported issue.</Text>
+          <Button label="Contact Customer Care" onPress={() => contactCustomerCare()} />
+        </View>
+      );
+    }
+
+    if (active.status === 'accepted' || !pickupPhaseDone) {
+      return (
+        <View style={styles.card}>
+          <Text style={styles.fieldLabel}>VENDOR DETAILS</Text>
+          <Text style={styles.cardTitle}>{vendorName}</Text>
+          {!!vendorDetails.vendor_number && <Text style={styles.muted}>{String(vendorDetails.vendor_number)}</Text>}
+          {!!pickupAddress && <Text style={styles.address}>{pickupAddress}</Text>}
+          {!!vendorDetails.pickup_instructions && <Text style={styles.muted}>{String(vendorDetails.pickup_instructions)}</Text>}
+          <View style={styles.stopActions}>
+            {vendorPhone ? (
+              <>
+                <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(vendorPhone, 'call')}>
+                  <Text style={styles.smallButtonText}>Call vendor</Text>
+                </Pressable>
+                <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(vendorPhone, 'whatsapp')}>
+                  <Text style={styles.smallButtonText}>WhatsApp vendor</Text>
+                </Pressable>
+              </>
+            ) : <Text style={styles.muted}>Vendor contact unavailable</Text>}
+            <Pressable style={styles.smallButton} onPress={() => void openNavigation(pickupAddress, vendorDetails.pickup_lat, vendorDetails.pickup_lng)}>
+              <Text style={styles.smallButtonText}>↗ Navigate to pickup</Text>
+            </Pressable>
+          </View>
+          <View style={[styles.cardHeader, { marginTop: 18, marginBottom: 4 }]}>
+            <Text style={styles.cardTitle}>Packages to collect</Text>
+            <Text style={styles.tag}>{stops.filter(stop => pickupResolved.includes(stop.stop_status)).length} / {stops.length}</Text>
+          </View>
+          {stops.map((stop, index) => {
+            const status = String(stop.stop_status ?? 'pending');
+            const done = pickupResolved.includes(status);
+            return (
+              <View key={stop.order_id} style={styles.stopCard}>
+                <Text style={styles.stopTitle}>{index + 1}. {stop.order?.order_number ?? 'Order'}</Text>
+                <Text style={styles.muted}>{done ? (status === 'skipped' ? 'Reported / skipped' : 'Pickup confirmed') : 'Awaiting vendor handover'}</Text>
+                {status === 'pending' ? (
+                  <View style={styles.stopActions}>
+                    <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => pickupStop(stop)}>
+                      <Text style={styles.smallButtonText}>Pick up</Text>
+                    </Pressable>
+                    <Pressable style={[styles.smallButton, styles.skipButton, busy && styles.disabled]} disabled={busy} onPress={() => skipStop(stop)}>
+                      <Text style={styles.smallButtonText}>Skip / report issue</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+          <Text style={styles.muted}>Customer names, phone numbers and delivery addresses remain hidden until the entire pickup stage is resolved.</Text>
+        </View>
+      );
+    }
+
+    if (!deliveryStops.length) {
+      return (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Pickup stage resolved</Text>
+          <Text style={styles.muted}>No packages remain for delivery.</Text>
+          <Button label="Contact Customer Care" onPress={() => contactCustomerCare()} />
         </View>
       );
     }
 
     return (
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Your active delivery</Text>
-        <Text style={styles.status}>{active.status.replace(/_/g, ' ')}</Text>
-        <Text style={styles.muted}>
-          Accepted: {new Date(active.accepted_at).toLocaleString()}
-        </Text>
-
-        <Text style={styles.fieldLabel}>DELIVERY STOPS</Text>
-
-        {stops.map(stop => (
-          <View key={stop.order_id} style={styles.stopCard}>
-            <Text style={styles.stopTitle}>
-              Stop {stop.stop_sequence} · {stop.order?.order_number ?? 'Order'}
-            </Text>
-            <Text style={styles.address}>
-              {stop.order?.delivery_address ?? 'Address unavailable'}
-            </Text>
-            <Text style={styles.muted}>
-              {stop.stop_status.replace(/_/g, ' ')}
-            </Text>
+        <View style={styles.cardHeader}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.fieldLabel}>CUSTOMER DELIVERY</Text>
+            <Text style={styles.cardTitle}>Order {currentStop?.order?.order_number ?? ''}</Text>
+            <Text style={styles.muted}>Delivery {safeIndex + 1} of {deliveryStops.length}</Text>
+          </View>
+          <Text style={styles.tag}>{currentStatus.replace(/_/g, ' ')}</Text>
+        </View>
+        {active.status === 'picked_up' ? (
+          <View style={styles.stopCard}>
+            <Text style={styles.muted}>All pickup decisions are recorded. Start the delivery route when you are ready.</Text>
+            <Button label="Start deliveries" disabled={busy} onPress={() => void updateTask('start_delivery')} />
+          </View>
+        ) : null}
+        {currentStop ? (
+          <View
+            style={styles.stopCard}
+            onTouchStart={event => { deliveryTouchStartX.current = event.nativeEvent.pageX; }}
+            onTouchEnd={event => {
+              const startX = deliveryTouchStartX.current;
+              deliveryTouchStartX.current = null;
+              if (startX == null) return;
+              const delta = event.nativeEvent.pageX - startX;
+              if (Math.abs(delta) < 55) return;
+              const forward = isRTL ? delta > 0 : delta < 0;
+              if (forward) {
+                if (deliveryResolved && safeIndex < deliveryStops.length - 1) setActiveStopIndex(safeIndex + 1);
+              } else if (safeIndex > 0) {
+                setActiveStopIndex(safeIndex - 1);
+              }
+            }}
+          >
+            <Text style={styles.stopTitle}>{currentStop.order?.customer_name || 'Customer details'}</Text>
+            {!!customerContact?.mobile && <Text style={styles.muted}>{customerContact.mobile}</Text>}
+            <Text style={styles.address}>{currentStop.order?.delivery_address || 'Address unavailable'}</Text>
             <View style={styles.stopActions}>
-              <Pressable
-                style={[styles.smallButton, busy && styles.disabled]}
-                disabled={busy}
-                onPress={() => pickupStop(stop)}
-              >
-                <Text style={styles.smallButtonText}>Confirm pickup</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.smallButton, styles.completeButton, busy && styles.disabled]}
-                disabled={busy}
-                onPress={() => completeStop(stop)}
-              >
-                <Text style={styles.smallButtonText}>Mark delivered</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.smallButton, styles.skipButton, busy && styles.disabled]}
-                disabled={busy}
-                onPress={() => skipStop(stop)}
-              >
-                <Text style={styles.smallButtonText}>Skip pickup</Text>
+              {!!customerContact?.mobile ? (
+                <>
+                  <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(customerContact.mobile, 'call', currentStop.order_id)}>
+                    <Text style={styles.smallButtonText}>Call customer</Text>
+                  </Pressable>
+                  <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(customerContact.mobile, 'whatsapp', currentStop.order_id)}>
+                    <Text style={styles.smallButtonText}>WhatsApp customer</Text>
+                  </Pressable>
+                </>
+              ) : <Text style={styles.muted}>Customer contact unavailable</Text>}
+              <Pressable style={styles.smallButton} onPress={() => void openNavigation(currentStop.order?.delivery_address)}>
+                <Text style={styles.smallButtonText}>↗ Navigate to customer</Text>
               </Pressable>
             </View>
+            {currentStatus === 'picked_up' ? (
+              <Button label="Drop off" disabled={busy} onPress={() => completeStop(currentStop)} />
+            ) : (
+              <Text style={styles.success}>{currentStatus.replace(/_/g, ' ')}</Text>
+            )}
+            {!deliveryResolved ? (
+              <Pressable style={[styles.smallButton, styles.skipButton, busy && styles.disabled]} disabled={busy} onPress={() => void reportDeliveryIssue(currentStop)}>
+                <Text style={styles.smallButtonText}>Report issue / request assistance</Text>
+              </Pressable>
+            ) : <Text style={styles.muted}>This delivery has been resolved. Move to the next order.</Text>}
+            <Button label="Contact Customer Care" onPress={() => contactCustomerCare(currentStop.order?.order_number)} />
           </View>
-        ))}
-
-        {active.status === 'accepted' && (
-          <Button
-            label="Confirm pickup"
-            disabled={busy}
-            onPress={() => void updateTask('pickup')}
-          />
-        )}
-
-        {active.status === 'picked_up' && (
-          <Button
-            label="Start delivery"
-            disabled={busy}
-            onPress={() => void updateTask('start_delivery')}
-          />
-        )}
-
-        {active.status === 'in_progress' && (
-          <Text style={styles.notice}>
-            Delivery is in progress. Complete each stop using the delivery workflow.
-          </Text>
-        )}
+        ) : null}
+        {deliveryStops.length > 1 ? (
+          <View style={styles.stopActions}>
+            <Pressable style={[styles.smallButton, safeIndex === 0 && styles.disabled]} disabled={safeIndex === 0} onPress={() => setActiveStopIndex(Math.max(0, safeIndex - 1))}>
+              <Text style={styles.smallButtonText}>← Previous</Text>
+            </Pressable>
+            <Text style={styles.muted}>{safeIndex + 1} / {deliveryStops.length}</Text>
+            <Pressable style={[styles.smallButton, (!deliveryResolved || safeIndex >= deliveryStops.length - 1) && styles.disabled]} disabled={!deliveryResolved || safeIndex >= deliveryStops.length - 1} onPress={() => setActiveStopIndex(Math.min(deliveryStops.length - 1, safeIndex + 1))}>
+              <Text style={styles.smallButtonText}>Next →</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     );
   }
