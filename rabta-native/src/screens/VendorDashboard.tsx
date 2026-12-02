@@ -433,7 +433,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
   }
   const updateProfile=(key:keyof Profile,value:string)=>setProfile(p=>({...p,[key]:value}));
   const header=<View style={s.header}><View><Text style={s.brand}>RABTA</Text><Text style={s.subtitle}>BUSINESS APP</Text></View></View>;
-  if(loading) return <View style={s.center}><ActivityIndicator size="large" color={C.green}/><Text style={s.copy}>Loading your business workspace…</Text></View>;
+  if(loading) return <View style={s.root}>{header}</View>;
   return <View style={s.root}>{header}
     {!!error&&<Text style={s.error}>{error}</Text>}{!!notice&&<Text style={s.notice}>{notice}</Text>}
     <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load();}}/>}>
