@@ -8,33 +8,14 @@ type Metric = { metric_key: string; metric_value: number | string };
 type Row = Record<string, unknown>;
 type Section = 'overview' | 'operations' | 'support' | 'finance' | 'people' | 'compliance' | 'automation' | 'settings' | 'staff' | 'audit' | 'reset' | 'account' | 'api';
 type ResetPreview = {
-  vendors?: number;
-  riders?: number;
-  orders?: number;
-  tasks?: number;
-  delivery_batches?: number;
-  rider_task_orders?: number;
-  rider_task_events?: number;
-  delivered_orders?: number;
-  earnings?: number;
-  vendor_wallet_transactions?: number;
-  vendor_payments?: number;
-  vendor_wallets?: number;
-  notifications?: number;
-  rider_payouts?: number;
-  rider_payout_destinations?: number;
-  admin_accounts_preserved?: number;
+  owner_login_preserved?: number; other_auth_identities_to_delete?: number;
+  vendor_profiles?: number; rider_profiles?: number; delivery_orders?: number; delivery_batches?: number; rider_tasks?: number;
+  vendor_wallets?: number; vendor_wallet_transactions?: number; vendor_payments?: number; rider_earnings?: number; rider_payouts?: number;
+  api_accounts?: number; api_credentials?: number; api_ledger?: number; api_topups?: number; api_webhooks?: number;
+  audit_history?: number; automation_history?: number; compliance_incidents?: number; support_cases?: number; vendor_status_requests?: number;
+  admin_staff_to_remove?: number; active_owner_staff_preserved?: number;
 };
-type ResetResult = {
-  vendors_removed?: number;
-  riders_removed?: number;
-  orders_removed_including_delivered?: number;
-  tasks_removed?: number;
-  financial_and_related_records_removed?: Record<string, number>;
-  auth_users_deleted?: number;
-  admin_accounts_preserved?: boolean;
-  audit_recorded?: boolean;
-};
+type ResetResult = {success?:boolean;auth_users_removed?:number;private_documents_removed?:number;database?:Record<string,unknown>};
 const labels: Record<string, string> = {
   orders_pending: 'Pending orders',
   orders_active: 'Active deliveries',
@@ -43,7 +24,7 @@ const labels: Record<string, string> = {
   vendors_pending: 'Vendors awaiting review',
   support_open: 'Open support cases',
 };
-const RESET_PHRASE = 'RESET VENDOR AND RIDER TEST DATA';
+const RESET_PHRASE = 'RESET RABTA TEST ENVIRONMENT';
 
 export default function AdminDashboard({ permissions, onSignOut }: { permissions: string[]; onSignOut: () => void }) {
   const { isDark, isRTL } = useRabtaPreferences();
@@ -247,8 +228,8 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
     setResetBusy(true);
     setError('');
     try {
-      const { data, error: e } = await supabase.rpc('rabta_admin_reset_test_accounts', { p_confirmation: RESET_PHRASE });
-      if (e) throw e;
+      const { data, error: e } = await supabase.functions.invoke('owner-environment-reset', { body: { confirmation: RESET_PHRASE } });
+      if (e || data?.error) throw e ?? new Error(data?.error ?? 'Environment reset failed.');
       setResetResult((data ?? {}) as ResetResult);
       setConfirmation('');
       setResetPreview(null);
@@ -343,29 +324,14 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         </View>}
         {!loading && !error && section === 'account' && <View style={st.card}><Text style={st.rowTitle}>Administrator account</Text><Text style={st.copy}>Your administrator access is protected by your assigned role and permissions.</Text>
 <Pressable onPress={onSignOut} style={st.dangerButton}><Text style={st.dangerText}>Sign out</Text></Pressable></View>}
-        {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Financial and linked records: {JSON.stringify(resetResult.financial_and_related_records_removed ?? {})}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
+        {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Fresh environment reset completed</Text><Text style={st.copy}>Non-owner Auth accounts deleted: {resetResult.auth_users_removed ?? 0}</Text><Text style={st.copy}>Private rider documents deleted: {resetResult.private_documents_removed ?? 0}</Text><Text style={st.copy}>Database records removed: {JSON.stringify(resetResult.database?.financial_and_operational_records_removed ?? {})}</Text><Text style={st.copy}>Only the Platform Owner login and role remain. Platform settings, payment account configuration, pricing configuration, payout settings, admin roles and rider help content were preserved.</Text></View>}
         {!loading && !error && section === 'reset' && resetPreview && !resetResult && <View style={st.card}>
-          <Text style={st.rowTitle}>Records scheduled for removal</Text>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Vendor profiles</Text><Text style={st.previewValue}>{resetPreview.vendors ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Rider profiles</Text><Text style={st.previewValue}>{resetPreview.riders ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Orders (all statuses)</Text><Text style={st.previewValue}>{resetPreview.orders ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Delivered orders included</Text><Text style={st.previewValue}>{resetPreview.delivered_orders ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Rider tasks</Text><Text style={st.previewValue}>{resetPreview.tasks ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Delivery batches</Text><Text style={st.previewValue}>{resetPreview.delivery_batches ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Rider task-order links</Text><Text style={st.previewValue}>{resetPreview.rider_task_orders ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Rider task events</Text><Text style={st.previewValue}>{resetPreview.rider_task_events ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Rider earnings records</Text><Text style={st.previewValue}>{resetPreview.earnings ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Vendor wallet transactions</Text><Text style={st.previewValue}>{resetPreview.vendor_wallet_transactions ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Vendor payment records</Text><Text style={st.previewValue}>{resetPreview.vendor_payments ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Vendor wallets</Text><Text style={st.previewValue}>{resetPreview.vendor_wallets ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Rider payouts</Text><Text style={st.previewValue}>{resetPreview.rider_payouts ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Rider payout destinations</Text><Text style={st.previewValue}>{resetPreview.rider_payout_destinations ?? 0}</Text></View>
-          <View style={st.previewRow}><Text style={st.previewLabel}>Related notifications</Text><Text style={st.previewValue}>{resetPreview.notifications ?? 0}</Text></View>
-          <Text style={st.warning}>Admin accounts and roles are preserved. Auth identities are not deleted by this reset; use new email addresses for fresh vendor and rider registrations.</Text>
-          <Text style={st.confirmLabel}>Type this exact phrase to enable reset:</Text>
-          <Text style={st.phrase}>{RESET_PHRASE}</Text>
+          <Text style={st.rowTitle}>Full reset preview — irreversible</Text>
+          {([['Vendor profiles',resetPreview.vendor_profiles],['Rider profiles',resetPreview.rider_profiles],['Delivery orders',resetPreview.delivery_orders],['Delivery batches',resetPreview.delivery_batches],['Rider tasks',resetPreview.rider_tasks],['Vendor wallets',resetPreview.vendor_wallets],['Wallet transactions',resetPreview.vendor_wallet_transactions],['Vendor payment records',resetPreview.vendor_payments],['Rider earnings',resetPreview.rider_earnings],['Rider payouts',resetPreview.rider_payouts],['API accounts',resetPreview.api_accounts],['API credentials',resetPreview.api_credentials],['API ledger',resetPreview.api_ledger],['API top-ups',resetPreview.api_topups],['API webhooks',resetPreview.api_webhooks],['Audit history',resetPreview.audit_history],['Automation history',resetPreview.automation_history],['Compliance incidents',resetPreview.compliance_incidents],['Support cases',resetPreview.support_cases],['Vendor status requests',resetPreview.vendor_status_requests],['Other Auth logins to delete',resetPreview.other_auth_identities_to_delete],['Other Admin staff to remove',resetPreview.admin_staff_to_remove]] as [string,number|undefined][]).map(([label,value])=><View key={label} style={st.previewRow}><Text style={st.previewLabel}>{label}</Text><Text style={st.previewValue}>{value??0}</Text></View>)}
+          <Text style={st.warning}>The Platform Owner login and role will be preserved. All other Auth logins, vendor/rider accounts, orders, financial records, compliance/operations records, automation history, audit history and private rider documents will be deleted. Platform settings, payment receiving-account configuration, pricing/payout settings, admin roles and rider help content will remain.</Text>
+          <Text style={st.confirmLabel}>Type this exact phrase to enable reset:</Text><Text style={st.phrase}>{RESET_PHRASE}</Text>
           <TextInput value={confirmation} onChangeText={setConfirmation} autoCapitalize="characters" autoCorrect={false} placeholder="Enter confirmation phrase" placeholderTextColor="#8B948E" style={st.input} />
-          <Pressable disabled={resetBusy || confirmation.trim() !== RESET_PHRASE} onPress={confirmReset} style={[st.dangerButton, (resetBusy || confirmation.trim() !== RESET_PHRASE) && st.disabled]}><Text style={st.dangerText}>{resetBusy ? 'Resetting…' : 'Permanently reset test data'}</Text></Pressable>
+          <Pressable disabled={resetBusy || confirmation.trim() !== RESET_PHRASE} onPress={confirmReset} style={[st.dangerButton, (resetBusy || confirmation.trim() !== RESET_PHRASE) && st.disabled]}><Text style={st.dangerText}>{resetBusy ? 'Resetting…' : 'Permanently reset test environment'}</Text></Pressable>
         </View>}
       </ScrollView>
       {moreOpen && <View style={st.moreMenu}>
