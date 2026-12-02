@@ -41,7 +41,7 @@ declare
   v_request_id uuid;
 begin
   if v_rider is null then raise exception 'Please sign in.'; end if;
-  if nullif(trim(coalesce(p_proposed_address,'')),'') is null then raise exception 'Enter the customer's new delivery address.'; end if;
+  if nullif(trim(coalesce(p_proposed_address,'')),'') is null then raise exception 'Enter the customer''s new delivery address.'; end if;
   if p_proposed_lat is null or p_proposed_lng is null or p_proposed_lat not between -90 and 90 or p_proposed_lng not between -180 and 180 then raise exception 'Pin the new customer address on the map.'; end if;
   select * into v_task from public.rider_tasks where id=p_task_id and rider_user_id=v_rider for update;
   if not found or v_task.status not in ('picked_up','in_progress') then raise exception 'Address changes can only be requested during an active delivery.'; end if;
