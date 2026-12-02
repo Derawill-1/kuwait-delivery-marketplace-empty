@@ -95,7 +95,6 @@ const NATIVE_AR:Record<string,string>={
   "The Platform Owner has disabled Vendor API credentials globally.": "قام مالك المنصة بإيقاف بيانات اعتماد API للمتاجر عالمياً.",
   "No upfront API wallet top-up is required. RABTA will confirm the e-commerce checkout billing and insufficient-balance flow before enabling API order intake.": "لا يلزم شحن محفظة API مسبقاً. ستحدد RABTA آلية الفوترة عبر المتجر عند عدم كفاية الرصيد قبل تفعيل الطلبات.",
   "BUSINESS APP": "تطبيق الأعمال",
-  "Loading your business workspace…": "جارٍ تحميل مساحة عمل نشاطك التجاري…",
   "View orders →": "عرض الطلبات ←",
   "Delivery window": "فترة التوصيل",
   "Mark all as read": "تحديد الكل كمقروء",
