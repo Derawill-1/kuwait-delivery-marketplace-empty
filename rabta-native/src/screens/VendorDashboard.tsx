@@ -13,7 +13,7 @@ type Section = 'overview' | 'create' | 'orders' | 'alerts' | 'profile' | 'financ
 type Order = {
   id: string; order_number: string; vendor_serial: number | null; status: string;
   customer_name: string | null; customer_mobile: string | null; delivery_address: string | null;
-  created_at: string; rabta_service_fee: number | null; payment_status: string | null;
+  created_at: string; rabta_service_fee: number | null; payment_status: string | null; source_channel?: string | null; api_integration_vendor_user_id?: string | null; external_order_reference?: string | null;
   credit_applied: number | null; paid_at: string | null; schedule_type: string | null;
   scheduled_date: string | null; delivery_window_start: string | null; delivery_window_end: string | null;
   batch_id: string | null; batch?: { batch_number: string }[] | null;
@@ -132,7 +132,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
   },[]);
   const loadOrders = useCallback(async () => {
     const {data,error:e}=await supabase.from('delivery_orders')
-      .select('id,order_number,vendor_serial,status,customer_name,customer_mobile,delivery_address,created_at,rabta_service_fee,payment_status,credit_applied,paid_at,schedule_type,scheduled_date,delivery_window_start,delivery_window_end,batch_id,batch:delivery_batches(batch_number)')
+      .select('id,order_number,vendor_serial,status,customer_name,customer_mobile,delivery_address,created_at,rabta_service_fee,payment_status,source_channel,api_integration_vendor_user_id,external_order_reference,credit_applied,paid_at,schedule_type,scheduled_date,delivery_window_start,delivery_window_end,batch_id,batch:delivery_batches(batch_number)')
       .order('created_at',{ascending:false}).limit(150);
     if(e) throw e;
     setOrders((data??[]) as Order[]);
@@ -293,16 +293,6 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       setPayTarget(null);setPaymentAmount('');setPaymentReference('');
       setNotice('Payment details submitted. RABTA must verify the transfer before it is confirmed.');
       await loadOrders();await loadFinance();
-    } catch(e){setError(err(e));}
-    finally {setBusy(false);}
-  }
-  async function submitWalletPayment() {
-    if(Number(paymentAmount)<=0||paymentReference.trim().length<3){setError('Enter a valid amount and transaction reference.');return;}
-    setBusy(true);setError('');
-    try {
-      const {error:e}=await supabase.rpc('vendor_submit_payment',{p_amount:Number(paymentAmount),p_payment_reference:paymentReference.trim(),p_receipt_path:null});
-      if(e) throw e;
-      setPaymentAmount('');setPaymentReference('');setNotice('Payment details submitted for RABTA verification.');await loadFinance();
     } catch(e){setError(err(e));}
     finally {setBusy(false);}
   }
