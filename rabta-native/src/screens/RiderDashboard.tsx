@@ -168,11 +168,15 @@ const ARABIC_COPY: Record<string, string> = {
   'approved':'معتمد',
   'rejected':'مرفوض',
   'unsubmitted':'لم يتم التقديم',
+  'not submitted':'لم يتم التقديم',
   'submitted':'تم التقديم',
   'accepted':'مقبول',
   'picked_up':'تم الاستلام',
+  'picked up':'تم الاستلام',
   'in_progress':'قيد التنفيذ',
+  'in progress':'قيد التنفيذ',
   'review_required':'يتطلب المراجعة',
+  'review required':'يتطلب المراجعة',
   'delivered':'تم التسليم',
   'returned':'تم الإرجاع',
   'cancelled':'ملغي',
@@ -1237,7 +1241,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           {tab === 'alerts' && (
             <View style={styles.card}>
               <View style={styles.notificationPageHeader}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Back to previous section" onPress={() => setTab(previousTabRef.current)} style={styles.notificationBackButton}>
+                <Pressable accessibilityRole="button" accessibilityLabel={localizeRiderCopy("Back to previous section", language)} onPress={() => setTab(previousTabRef.current)} style={styles.notificationBackButton}>
                   <Text style={styles.notificationBackGlyph}>‹</Text>
                 </Pressable>
                 <Text style={styles.heading}>Notifications</Text>
