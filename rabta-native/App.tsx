@@ -11,7 +11,7 @@ import AuthScreen from './src/screens/AuthScreen';
 import RiderDashboard from './src/screens/RiderDashboard';
 import VendorDashboard from './src/screens/VendorDashboard';
 import AdminDashboard from './src/screens/AdminDashboard';
-import { PreferencesProvider } from './src/lib/preferences';
+import { PreferencesProvider, useRabtaPreferences } from './src/lib/preferences';
 import { RABTA_COLORS } from './src/lib/designTokens';
 
 const configuredRole = process.env.EXPO_PUBLIC_APP_ROLE;
