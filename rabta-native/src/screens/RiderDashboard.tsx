@@ -412,7 +412,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const styles = createRiderStyles(isDark, isRTL);
   const [tab, setTab] = useState<Tab>('available');
   const previousTabRef = useRef<Tab>('available');
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const [pendingDocuments, setPendingDocuments] = useState<Partial<Record<'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path', { base64: string; mimeType: string }>>>({});
   const [vendorDetails, setVendorDetails] = useState<Record<string, any>>({});
   const [customerContacts, setCustomerContacts] = useState<Record<string, { name: string; mobile: string }>>({});
@@ -1255,13 +1255,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     });
     const mocked = (fix as Location.LocationObject & { mocked?: boolean }).mocked;
     if (mocked) throw new Error('The device reported a simulated GPS location. Please use a genuine location fix or request Customer Care assistance.');
-    if (!Number.isFinite(fix.coords.accuracy) || (fix.coords.accuracy ?? 0) <= 0) {
+    const accuracy = fix.coords.accuracy;
+    if (accuracy == null || !Number.isFinite(accuracy) || accuracy <= 0) {
       throw new Error('GPS accuracy could not be verified. Try again or request Customer Care assistance.');
     }
     return {
       p_lat: fix.coords.latitude,
       p_lng: fix.coords.longitude,
-      p_accuracy_m: fix.coords.accuracy,
+      p_accuracy_m: accuracy,
       p_captured_at: new Date(fix.timestamp).toISOString(),
     };
   }

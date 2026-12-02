@@ -23,6 +23,7 @@ type Profile = {
   location_address: string; location_area: string; location_block: string; location_street: string;
   location_building: string; pickup_instructions: string; account_status: string;
   location_lat: number | null; location_lng: number | null;
+  contact_verification_status?: string | null; contact_verification_note?: string | null;
 };
 type BulkRow = { customer_name: string; customer_mobile: string; area: string; block: string; street: string; building: string; instructions: string; delivery_lat: number | null; delivery_lng: number | null };
 type Notice = { id: string; title: string; body: string | null; created_at: string; read_at: string | null; link_section: string | null };
