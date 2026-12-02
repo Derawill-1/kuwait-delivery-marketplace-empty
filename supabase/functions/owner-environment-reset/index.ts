@@ -31,7 +31,7 @@ Deno.serve(async(req:Request)=>{
     const items=data??[];
     for(const item of items){
      const path=prefix?prefix+"/"+item.name:item.name;
-     if(item.id===null&&item.metadata===null)out.push(...await listFiles(path));
+     if(!item.id&&!item.metadata)out.push(...await listFiles(path));
      else out.push(path);
     }
     if(items.length<500)break;
@@ -48,19 +48,20 @@ Deno.serve(async(req:Request)=>{
   const {data:resetData,error:resetError}=await userClient.rpc("rabta_admin_reset_test_accounts",{p_confirmation:"RESET RABTA TEST ENVIRONMENT"});
   if(resetError)throw new Error("Database reset failed: "+resetError.message);
 
-  let removed=0,page=1;
+  const allUsers=[];let page=1;
   for(;;){
    const {data,error}=await admin.auth.admin.listUsers({page,perPage:500});
    if(error)throw new Error("Auth account listing failed: "+error.message);
-   const users=data.users??[];
-   for(const account of users){
-    if(account.id===user.id)continue;
-    const {error:deleteError}=await admin.auth.admin.deleteUser(account.id);
-    if(deleteError)throw new Error("Could not delete non-owner Auth account "+account.id+": "+deleteError.message);
-    removed++;
-   }
+   const users=data.users??[];allUsers.push(...users);
    if(users.length<500)break;
    page++;
+  }
+  let removed=0;
+  for(const account of allUsers){
+   if(account.id===user.id)continue;
+   const {error:deleteError}=await admin.auth.admin.deleteUser(account.id);
+   if(deleteError)throw new Error("Could not delete non-owner Auth account "+account.id+": "+deleteError.message);
+   removed++;
   }
   return json({success:true,owner_user_id:user.id,auth_users_removed:removed,private_documents_removed:paths.length,database:resetData});
  }catch(e){
