@@ -33,6 +33,8 @@ type Stop = {
   distance_km: number | null;
   eta_minutes: number | null;
   service_fee: number | null;
+  vendor_service_fee?: number | null;
+  rider_pay?: number | null;
 };
 
 type AvailableTask = {
@@ -954,7 +956,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   function renderAvailable(task: AvailableTask) {
     const batch = task.task_type === 'batch';
     const taskStops = task.routeOrder ?? task.orders ?? [];
-    const pay = Number(task.rider_pay ?? task.service_fee ?? taskStops.reduce((sum, stop) => sum + Number(stop.service_fee ?? 0), 0));
+    const pay = Number(task.rider_pay ?? task.service_fee ?? taskStops.reduce((sum, stop) => sum + Number(stop.rider_pay ?? stop.vendor_service_fee ?? stop.service_fee ?? 0), 0));
     const distance = Number(task.roadKm ?? task.distance_km ?? taskStops.reduce((sum, stop) => sum + Number(stop.distance_km ?? 0), 0));
     const eta = Number(task.roadMinutes ?? task.eta_minutes ?? taskStops.reduce((sum, stop) => sum + Number(stop.eta_minutes ?? 0), 0));
     const hasPickupPin = task.pickup_lat != null && task.pickup_lng != null;
