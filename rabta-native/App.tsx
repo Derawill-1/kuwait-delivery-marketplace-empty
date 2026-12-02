@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, Text, View,
+  AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -191,17 +191,17 @@ function AppContent() {
     await resolveSession(data.session);
   }, [resolveSession]);
 
-  if (!splashDone || !startupSecurityReady) {
+  if (!splashDone) {
     return <LaunchAnimation onFinished={() => setSplashDone(true)} />;
   }
 
-  if (!sessionReady || checking) {
+  // Keep the completed launch animation visible while session authorization finishes.
+  // Do not show a second spinner or "loading workspace" message after the animation.
+  if (!startupSecurityReady || !sessionReady || checking) {
     return (
       <SafeAreaView style={styles.loading}>
-        <StatusBar style="light" />
+        <StatusBar hidden />
         <Image source={roleLogo} style={styles.loadingLogo} resizeMode="contain" />
-        <ActivityIndicator size="large" color={RABTA_COLORS.primary} />
-        <Text style={styles.loadingText}>Securing your {role} workspace…</Text>
       </SafeAreaView>
     );
   }
