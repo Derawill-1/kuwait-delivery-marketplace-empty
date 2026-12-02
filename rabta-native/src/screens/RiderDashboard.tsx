@@ -417,6 +417,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [vendorDetails, setVendorDetails] = useState<Record<string, any>>({});
   const [customerContacts, setCustomerContacts] = useState<Record<string, { name: string; mobile: string }>>({});
   const [activeStopIndex, setActiveStopIndex] = useState(0);
+  const [deliveryChangeStates, setDeliveryChangeStates] = useState<Record<string, any>>({});
+  const [addressChangeOpenFor, setAddressChangeOpenFor] = useState<string | null>(null);
+  const [addressChangeAddress, setAddressChangeAddress] = useState('');
+  const [addressChangeLat, setAddressChangeLat] = useState<number | null>(null);
+  const [addressChangeLng, setAddressChangeLng] = useState<number | null>(null);
   const deliveryTouchStartX = useRef<number | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
   const [active, setActive] = useState<ActiveTask | null>(null);
@@ -539,6 +544,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         const nextStops = (detailData ?? []) as TaskStop[];
         setStops(nextStops);
         setVendorDetails((vendorData ?? {}) as Record<string, any>);
+        const changeRows = await Promise.all(nextStops.map(async stop => {
+          const { data, error: changeError } = await supabase.rpc('rider_delivery_change_status', { p_task_id: activeTask.id, p_order_id: stop.order_id });
+          return changeError || !data ? null : [stop.order_id, data] as const;
+        }));
+        const nextChangeStates: Record<string, any> = {};
+        for (const row of changeRows) if (row) nextChangeStates[row[0]] = row[1];
+        setDeliveryChangeStates(nextChangeStates);
         const pickupResolved = nextStops.length > 0 && nextStops.every(stop =>
           ['picked_up', 'delivered', 'failed', 'returned', 'skipped'].includes(stop.stop_status)
         );
@@ -561,6 +573,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         setStops([]);
         setVendorDetails({});
         setCustomerContacts({});
+        setDeliveryChangeStates({});
+        setAddressChangeOpenFor(null);
         setActiveStopIndex(0);
       }
     } catch (e) {
@@ -601,7 +615,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             trigger: null,
           }).catch(() => undefined);
         }
-      }).subscribe();
+      }).on('postgres_changes', { event: '*', schema: 'public', table: 'rider_tasks' }, () => { void refresh(); }).subscribe();
     return () => {
       void supabase.removeChannel(channel);
     };
@@ -1178,10 +1192,33 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               </Pressable>
             </View>
             {currentStatus === 'picked_up' ? (
-              <Button label="Drop off" disabled={busy} onPress={() => completeStop(currentStop)} />
+              <>
+                <Button label="Drop off" disabled={busy || deliveryChangeStates[currentStop.order_id]?.status === 'return_authorized'} onPress={() => completeStop(currentStop)} />
+                <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => {
+                  setAddressChangeOpenFor(addressChangeOpenFor === currentStop.order_id ? null : currentStop.order_id);
+                  setAddressChangeAddress(''); setAddressChangeLat(null); setAddressChangeLng(null);
+                }}><Text style={styles.smallButtonText}>Request address change</Text></Pressable>
+              </>
             ) : (
               <Text style={styles.success}>{currentStatus.replace(/_/g, ' ')}</Text>
             )}
+            {deliveryChangeStates[currentStop.order_id]?.status === 'return_authorized' ? (
+              <View style={styles.stopCard}>
+                <Text style={styles.notice}>Customer Care has authorized a return. Return this package to the vendor location.</Text>
+                <Button label="Confirm return at vendor" disabled={busy} onPress={() => void performVerifiedStopAction(currentStop, 'return', 'Customer Care authorized return')} />
+              </View>
+            ) : null}
+            {addressChangeOpenFor === currentStop.order_id ? (
+              <View style={styles.stopCard}>
+                <Text style={styles.stopTitle}>New customer delivery address</Text>
+                <NativeTextInput value={addressChangeAddress} onChangeText={setAddressChangeAddress} placeholder="Enter the updated address" placeholderTextColor="#8A958E" style={styles.accountInput}/>
+                <Text style={styles.muted}>Pin the new address on the map. Customer Care approval is required before the rider can continue.</Text>
+                <RabtaMap selectable height={210} points={addressChangeLat != null && addressChangeLng != null ? [{lat:addressChangeLat,lng:addressChangeLng,label:'Proposed customer address'}] : []} onSelect={(lat,lng)=>{setAddressChangeLat(lat);setAddressChangeLng(lng);}}/>
+                {addressChangeLat != null && addressChangeLng != null ? <Text style={styles.muted}>Pinned: {addressChangeLat.toFixed(6)}, {addressChangeLng.toFixed(6)}</Text> : null}
+                <Button label="Submit address change for review" disabled={busy || !addressChangeAddress.trim() || addressChangeLat == null || addressChangeLng == null} onPress={() => void submitAddressChange(currentStop)}/>
+                <Pressable style={styles.smallButton} onPress={() => setAddressChangeOpenFor(null)}><Text style={styles.smallButtonText}>Cancel</Text></Pressable>
+              </View>
+            ) : null}
             {!deliveryResolved ? (
               <Pressable style={[styles.smallButton, styles.skipButton, busy && styles.disabled]} disabled={busy} onPress={() => void reportDeliveryIssue(currentStop)}>
                 <Text style={styles.smallButtonText}>Report issue / request assistance</Text>
@@ -1229,7 +1266,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     };
   }
 
-  async function requestLocationCare(stop: TaskStop, action: 'pickup' | 'skip' | 'deliver', reason: string, fix?: { p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string } | null) {
+  async function requestLocationCare(stop: TaskStop, action: 'pickup' | 'skip' | 'deliver' | 'return', reason: string, fix?: { p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string } | null) {
     if (!active) return;
     setBusy(true);
     setError('');
@@ -1253,7 +1290,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     }
   }
 
-  async function performVerifiedStopAction(stop: TaskStop, action: 'pickup' | 'skip' | 'deliver', reason?: string) {
+  async function performVerifiedStopAction(stop: TaskStop, action: 'pickup' | 'skip' | 'deliver' | 'return', reason?: string) {
     if (!active) return;
     setBusy(true);
     setError('');
@@ -1269,7 +1306,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         p_reason: reason ?? null,
       });
       if (actionError) throw actionError;
-      setNotice(action === 'pickup' ? 'Package pickup confirmed.' : action === 'deliver' ? 'Delivery completion recorded.' : 'Pickup skip request recorded.');
+      setNotice(action === 'pickup' ? 'Package pickup confirmed.' : action === 'deliver' ? 'Delivery completion recorded.' : action === 'return' ? 'Return recorded at the vendor.' : 'Pickup skip request recorded.');
       await refresh();
     } catch (e) {
       const message = errorMessage(e);
@@ -1285,6 +1322,26 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function submitAddressChange(stop: TaskStop) {
+    if (!active) return;
+    if (!addressChangeAddress.trim() || addressChangeLat == null || addressChangeLng == null) {
+      setError('Enter the new customer address and pin its exact location on the map.');
+      return;
+    }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { data, error: requestError } = await supabase.rpc('rider_request_address_change', {
+        p_task_id: active.id, p_order_id: stop.order_id, p_proposed_address: addressChangeAddress.trim(),
+        p_proposed_lat: addressChangeLat, p_proposed_lng: addressChangeLng,
+      });
+      if (requestError) throw requestError;
+      setAddressChangeOpenFor(null);
+      setNotice('Address change request sent to Customer Care. Distance: ' + Math.round(Number(data?.distance_m ?? 0)) + ' m. Approval level: ' + String(data?.approval_level ?? 'Customer Care') + '. Reference: ' + String(data?.case_number ?? 'submitted'));
+      await refresh();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
   }
 
   async function pickupStop(stop: TaskStop) {
