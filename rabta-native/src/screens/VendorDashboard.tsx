@@ -154,6 +154,21 @@ const orderMatches = (filter: string, status: string) => {
   return true;
 };
 const err = (e: unknown) => e instanceof Error ? e.message : String(e ?? 'The request could not be completed.');
+async function edgeFunctionError(error: unknown, data: any, fallback: string): Promise<string> {
+  const direct = data?.error?.message ?? data?.message;
+  if (direct) return String(direct);
+  const context = (error as any)?.context;
+  if (context && typeof context.clone === 'function') {
+    try {
+      const payload = await context.clone().json();
+      const message = payload?.error?.message ?? payload?.message;
+      if (message) return String(message);
+    } catch {
+      // Fall through to the SDK message when the response is not JSON.
+    }
+  }
+  return error instanceof Error ? error.message : fallback;
+}
 const blankProfile = (): Profile => ({vendor_number:'',business_name:'',mobile_number:'',business_category:'',location_address:'',location_area:'',location_block:'',location_street:'',location_building:'',pickup_instructions:'',account_status:'pending',location_lat:null,location_lng:null});
 const blankBulk = (): BulkRow => ({customer_name:'',customer_mobile:'',area:'',block:'',street:'',building:'',instructions:'',delivery_lat:null,delivery_lng:null});
 const kuwaitDate = (days = 0) => {
@@ -280,8 +295,8 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     finally {setLoading(false);setRefreshing(false);}
   },[loadProfile,loadOrders,loadFinance,loadAlerts]);
   useEffect(()=>{void load();},[load]);
-  async function refreshApi(){setApiBusy(true);try{const {data,error:e}=await supabase.functions.invoke('vendor-api',{body:{action:'vendor_summary'}});if(e||data?.error)throw e??new Error(data?.error?.message??'Unable to load API settings.');setApiData(data);}catch(e){setError(err(e));}finally{setApiBusy(false);}}
-  async function runApi(body:Record<string,unknown>,success:string){setApiBusy(true);setError('');setNotice('');try{const {data,error:e}=await supabase.functions.invoke('vendor-api',{body});if(e||data?.error)throw e??new Error(data?.error?.message??'API action failed.');if(data?.secret)setApiSecret(data.secret);setNotice(data?.message??success);await refreshApi();}catch(e){setError(err(e));}finally{setApiBusy(false);}}
+  async function refreshApi(){setApiBusy(true);try{const {data,error:e}=await supabase.functions.invoke('vendor-api',{body:{action:'vendor_summary'}});if(e||data?.error)throw new Error(await edgeFunctionError(e,data,'Unable to load API settings.'));setApiData(data);}catch(e){setError(err(e));}finally{setApiBusy(false);}}
+  async function runApi(body:Record<string,unknown>,success:string){setApiBusy(true);setError('');setNotice('');try{const {data,error:e}=await supabase.functions.invoke('vendor-api',{body});if(e||data?.error)throw new Error(await edgeFunctionError(e,data,'API action failed.'));if(data?.secret)setApiSecret(data.secret);setNotice(data?.message??success);await refreshApi();}catch(e){setError(err(e));}finally{setApiBusy(false);}}
   useEffect(()=>{if(section==='api')void refreshApi();},[section]);
   const count=(statuses:string[])=>orders.filter(o=>statuses.includes(o.status)).length;
   const visibleOrders=orders.filter(o=>orderMatches(filter,o.status));
