@@ -1,0 +1,48 @@
+name: Refresh RABTA native lockfile
+
+on:
+  push:
+    branches:
+      - rabta/native-suite-consolidated
+    paths:
+      - 'rabta-native/package.json'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfile:
+    if: "!contains(github.event.head_commit.message, '[lock-refresh]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out native app source
+        uses: actions/checkout@v4
+        with:
+          ref: rabta/native-suite-consolidated
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rabta-native/package-lock.json
+      - name: Regenerate native package lock
+        working-directory: rabta-native
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify clean reproducible install
+        working-directory: rabta-native
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify TypeScript
+        working-directory: rabta-native
+        run: npx tsc --noEmit
+      - name: Commit updated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rabta-native/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile is already current."
+            exit 0
+          fi
+          git commit -m "[lock-refresh] Update native package lockfile"
+          git push origin rabta/native-suite-consolidated
