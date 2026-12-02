@@ -47,10 +47,10 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
         return;
       }
 
-      // One concise route reveal; no oversized logo pop or artificial waiting.
+      // Give the role-specific welcome animation time to be seen before entering the workspace.
       animation = Animated.timing(progress, {
         toValue: 1,
-        duration: 760,
+        duration: 2400,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: false,
       });
@@ -131,6 +131,7 @@ function AppContent() {
   const [splashDone, setSplashDone] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
+  const [startupSecurityReady, setStartupSecurityReady] = useState(false);
   const [checking, setChecking] = useState(false);
   const [authorization, setAuthorization] = useState<AuthorizationResult | null>(null);
 
@@ -140,6 +141,7 @@ function AppContent() {
     if (!next) {
       setChecking(false);
       setSessionReady(true);
+      setStartupSecurityReady(true);
       return;
     }
 
@@ -152,14 +154,21 @@ function AppContent() {
       setAuthorization({ allowed: false, message: error instanceof Error ? error.message : 'Unable to verify this account.' });
     } finally {
       setChecking(false);
+      setStartupSecurityReady(true);
     }
   }, []);
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data, error }) => {
+    supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       void resolveSession(data.session);
+    }).catch(() => {
+      if (!active) return;
+      setSession(null);
+      setSessionReady(true);
+      setStartupSecurityReady(true);
+      setChecking(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       // Defer Supabase calls until the auth event callback releases its internal lock.
@@ -182,7 +191,7 @@ function AppContent() {
     await resolveSession(data.session);
   }, [resolveSession]);
 
-  if (!splashDone) {
+  if (!splashDone || !startupSecurityReady) {
     return <LaunchAnimation onFinished={() => setSplashDone(true)} />;
   }
 
