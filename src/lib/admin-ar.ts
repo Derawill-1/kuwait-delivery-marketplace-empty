@@ -132,6 +132,7 @@ export const adminPairs: [string, string][] = [
   ['Support cases', 'طلبات الدعم'],
 
   ['API Management', 'إدارة API'],
+  ['Global Vendor API access', 'الوصول العام إلى API للمتاجر'],
   ['Vendor API integrations', 'تكاملات API للمتاجر'],
   ['Review vendor access requests and manage API credentials.', 'راجع طلبات وصول المتاجر وأدر بيانات اعتماد API.'],
   ['No vendor API applications yet.', 'لا توجد طلبات تكامل API حتى الآن.'],
