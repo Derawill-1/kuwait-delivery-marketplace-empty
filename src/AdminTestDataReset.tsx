@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { M3Button } from './components/ui/M3Components';
 
@@ -21,6 +21,8 @@ export default function AdminTestDataReset() {
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const [result,setResult] = useState<any>(null);
+  useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(''),6000);return()=>window.clearTimeout(t)},[notice]);
+  useEffect(()=>{if(!error)return;const t=window.setTimeout(()=>setError(''),8000);return()=>window.clearTimeout(t)},[error]);
   async function loadPreview() {
     setBusy(true); setError(''); setNotice(''); setResult(null);
     const {data,error:e} = await supabase.rpc('rabta_admin_test_reset_preview');
