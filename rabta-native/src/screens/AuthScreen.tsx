@@ -31,11 +31,8 @@ const AUTH_ARABIC: Record<string,string> = {
   'Account created. Your rider profile is being prepared.':'تم إنشاء الحساب. جارٍ إعداد ملف السائق الخاص بك.',
   'Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده، ثم سجل الدخول.',
   'Something went wrong.':'حدث خطأ ما.','Public administrator registration is disabled.':'تسجيل حسابات المسؤولين غير متاح للعامة.',
-  'Clothing and Fashion':'الملابس والأزياء','Footwear':'الأحذية','Bags and Accessories':'الحقائب والإكسسوارات',
-  'Cosmetics and Beauty':'مستحضرات التجميل والجمال','Perfumes':'العطور','Jewellery':'المجوهرات',
-  'Electronics':'الإلكترونيات','Books and Stationery':'الكتب والقرطاسية','Food and Restaurants':'الطعام والمطاعم',
-  'Cakes and Bakeries':'الكعك والمخابز','Flowers and Gifts':'الزهور والهدايا','Groceries':'البقالة',
-  'Home and Living':'المنزل والمعيشة','Other':'أخرى',
+  'Clothing/Fashion':'الملابس والأزياء','Footwear':'الأحذية','Beauty':'الجمال والعناية',
+  'Books':'الكتب','Food':'الطعام','Other':'أخرى',
 };
 function authCopy(value:string, language:'en'|'ar') {
   if(language!=='ar') return value;
@@ -62,19 +59,11 @@ type Props = {
 };
 
 const categories = [
-  'Clothing and Fashion',
+  'Clothing/Fashion',
   'Footwear',
-  'Bags and Accessories',
-  'Cosmetics and Beauty',
-  'Perfumes',
-  'Jewellery',
-  'Electronics',
-  'Books and Stationery',
-  'Food and Restaurants',
-  'Cakes and Bakeries',
-  'Flowers and Gifts',
-  'Groceries',
-  'Home and Living',
+  'Beauty',
+  'Books',
+  'Food',
   'Other',
 ];
 
