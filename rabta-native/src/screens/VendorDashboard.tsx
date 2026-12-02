@@ -344,7 +344,21 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     if(e) throw e;
     const result=data as {batch_number?:string;orders?:{order_number:string}[]};
     if(!result?.batch_number||!result.orders?.length) throw new Error('Batch submission confirmation was incomplete. Check Orders before retrying.');
-    setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries.');
+    const batch=await supabase.from('delivery_batches').select('id').eq('batch_number',result.batch_number).maybeSingle();
+    if(batch.error||!batch.data) throw new Error('Bulk request was created, but its payment batch could not be loaded. Open Orders and retry payment.');
+    const batchOrders=await supabase.from('delivery_orders').select('id').eq('batch_id',batch.data.id);
+    if(batchOrders.error) throw new Error('Bulk request was created, but its payment details could not be loaded. Open Orders and retry payment.');
+    const ids=((batchOrders.data??[]) as {id:string}[]).map(x=>x.id);
+    if(ids.length){
+      const payment=await supabase.rpc('vendor_pay_orders_with_credit',{p_order_ids:ids});
+      if(payment.error) setError('Bulk request created. Available credit could not be applied automatically: '+payment.error.message);
+      else {
+        const due=Number((payment.data as any)?.amount_to_pay??0);
+        if(due>0.0004) setPayTarget({ids,amount:due});
+        else setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries. Covered by available credit.');
+      }
+    }
+    if(!ids.length) setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries.');
     setBulk([blankBulk(),blankBulk()]);await loadOrders();await loadFinance();setSection('orders');
   }
   async function submitOrder() {
