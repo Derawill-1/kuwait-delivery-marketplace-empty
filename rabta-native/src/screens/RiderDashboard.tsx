@@ -159,8 +159,8 @@ function Button({
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const { isDark } = useRabtaPreferences();
-  const styles = createRiderStyles(isDark);
+  const { isDark, isRTL } = useRabtaPreferences();
+  const styles = createRiderStyles(isDark, isRTL);
   return (
     <Pressable
       onPress={onPress}
