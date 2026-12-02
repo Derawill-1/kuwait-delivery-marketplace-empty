@@ -251,7 +251,8 @@ const navigation: { id: Section; label: string }[] = [
   { id: "orders", label: "Orders" },
   { id: "notifications", label: "Alerts" },
   { id: "settings", label: "Account" },
-  { id: "finance", label: "Wallet" },\n  { id: "api", label: "API Integration" },
+  { id: "finance", label: "Wallet" },
+  { id: "api", label: "API Integration" },
 ];
 
 export default function VendorApp() {
@@ -1405,7 +1406,9 @@ export default function VendorApp() {
                 />
               )}
 
-              {section === "api" && <VendorApiIntegration />}\n\n              {section === "settings" && (
+              {section === "api" && <VendorApiIntegration />}
+
+              {section === "settings" && (
                 <div className="vendor-section">
                   <h2>Account</h2>
                   <p className="vendor-section-description">Manage your business profile and account preferences.</p>
