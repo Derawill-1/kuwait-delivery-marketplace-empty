@@ -131,4 +131,13 @@ export const adminPairs: [string, string][] = [
   ['Compliance incidents', 'حوادث الامتثال'],
   ['Support cases', 'طلبات الدعم'],
 
+  ['API Management', 'إدارة API'],
+  ['Vendor API integrations', 'تكاملات API للمتاجر'],
+  ['Review vendor access requests and manage API credentials.', 'راجع طلبات وصول المتاجر وأدر بيانات اعتماد API.'],
+  ['No vendor API applications yet.', 'لا توجد طلبات تكامل API حتى الآن.'],
+  ['Upfront API wallet top-ups are disabled. API order intake and checkout-based billing remain inactive until the e-commerce payment flow, order reservation and signed webhook processing are completed.', 'تم إيقاف شحن محفظة API مسبقاً. يظل استقبال طلبات API والفوترة عبر المتجر غير نشط حتى اكتمال الدفع وحجز الطلب وإشعارات الويب الموقعة.'],
+  ['Integration revoked.', 'تم إلغاء التكامل.'],
+  ['Integration suspended; active keys revoked.', 'تم تعليق التكامل وإلغاء المفاتيح النشطة.'],
+  ['API access approved.', 'تمت الموافقة على وصول API.'],
+
 ];
