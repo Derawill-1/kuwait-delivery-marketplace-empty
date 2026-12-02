@@ -276,13 +276,24 @@ const ARABIC_COPY: Record<string, string> = {
   'Cancel':'إلغاء',
   'RABTA update':'تحديث من ربط',
   'Back to previous section':'العودة إلى القسم السابق',
+  'FULL NAME':'الاسم الكامل',
+  'Delivery':'التوصيل',
+  'View':'عرض',
+  'details':'التفاصيل',
+  'delivery stops':'محطات التوصيل',
+  'Scheduled: ':'مجدول: ',
+  'Delivery window: ':'فترة التوصيل: ',
+  'To pickup: ':'إلى موقع الاستلام: ',
+  'Delivery is in progress. Complete each stop using the delivery workflow.':'عملية التوصيل قيد التنفيذ. أكمل كل محطة باستخدام خطوات التوصيل.',
+  'Have you collected ':'هل استلمت ',
+  ' from the vendor?':' من المتجر؟',
+  'Your Rider account is awaiting approval.':'حساب السائق الخاص بك بانتظار الاعتماد.',
 };
+const ARABIC_COPY_KEYS = Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length);
 function localizeRiderCopy(value: string, language: 'en' | 'ar') {
   if (language !== 'ar') return value;
   if (ARABIC_COPY[value]) return ARABIC_COPY[value];
-  return Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length).reduce(
-    (result,key)=>result.split(key).join(ARABIC_COPY[key]), value
-  );
+  return ARABIC_COPY_KEYS.reduce((result,key)=>result.includes(key) ? result.split(key).join(ARABIC_COPY[key]) : result, value);
 }
 function Text(props: React.ComponentProps<typeof NativeText>) {
   const { language, isRTL } = useRabtaPreferences();
