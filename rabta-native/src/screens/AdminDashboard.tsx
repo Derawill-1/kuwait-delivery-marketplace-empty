@@ -354,7 +354,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       <ScrollView contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}>
         <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions'  : section === 'audit' ? 'Audit history' : section === 'account' ? 'Account' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
-        {loading ? <ActivityIndicator color={RABTA_COLORS.primary} style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : notice ? <Text style={st.notice}>{notice}</Text> : null}
+        {!loading && error ? <Text style={st.error}>{error}</Text> : !loading && notice ? <Text style={st.notice}>{notice}</Text> : null}
         {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => {          const key = m.metric_key;
           const target: Section | null = key.includes('order') || key.includes('task') ? ((can('orders.view') || can('tasks.manage')) ? 'operations' : null)
             : key.includes('rider') || key.includes('vendor') ? ((can('riders.view') || can('vendors.view')) ? 'people' : null)
