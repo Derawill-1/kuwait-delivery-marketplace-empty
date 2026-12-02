@@ -6,8 +6,8 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
+  Text as NativeText,
+  TextInput as NativeTextInput,
   View,
 } from 'react-native';
 import {
@@ -15,6 +15,43 @@ import {
   signUpRider,
   signUpVendor,
 } from '../lib/auth';
+
+import { useRabtaPreferences } from '../lib/preferences';
+
+const AUTH_ARABIC: Record<string,string> = {
+  'RABTA RIDER':'سائق ربط','Manage your deliveries.':'إدارة عمليات التوصيل الخاصة بك.',
+  'Create your RABTA account.':'أنشئ حسابك في ربط.','Full name':'الاسم الكامل','Enter your full name':'أدخل اسمك الكامل',
+  'WhatsApp mobile number':'رقم الهاتف على واتساب','Enter mobile number':'أدخل رقم الهاتف','Email address':'البريد الإلكتروني',
+  'Enter your email':'أدخل بريدك الإلكتروني','Password':'كلمة المرور','Minimum 8 characters':'8 أحرف على الأقل',
+  'Enter your password':'أدخل كلمة المرور','Create account':'إنشاء حساب','Sign in securely':'تسجيل الدخول بأمان',
+  'Already have an account? Sign in':'لديك حساب بالفعل؟ تسجيل الدخول','New to RABTA? Create an account':'مستخدم جديد في ربط؟ أنشئ حسابًا',
+  'Your Business. Your Rider. Connected.':'أعمالك. سائقك. مترابطون.','Enter your email address and password.':'أدخل بريدك الإلكتروني وكلمة المرور.',
+  'Password must contain at least 8 characters.':'يجب ألا تقل كلمة المرور عن 8 أحرف.',
+  'Enter your full name and WhatsApp mobile number.':'أدخل اسمك الكامل ورقم هاتفك على واتساب.',
+  'Account created. Your rider profile is being prepared.':'تم إنشاء الحساب. جارٍ إعداد ملف السائق الخاص بك.',
+  'Account created. Check your email to confirm it, then sign in.':'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده، ثم سجل الدخول.',
+  'Something went wrong.':'حدث خطأ ما.','Public administrator registration is disabled.':'تسجيل حسابات المسؤولين غير متاح للعامة.',
+  'Clothing and Fashion':'الملابس والأزياء','Footwear':'الأحذية','Bags and Accessories':'الحقائب والإكسسوارات',
+  'Cosmetics and Beauty':'مستحضرات التجميل والجمال','Perfumes':'العطور','Jewellery':'المجوهرات',
+  'Electronics':'الإلكترونيات','Books and Stationery':'الكتب والقرطاسية','Food and Restaurants':'الطعام والمطاعم',
+  'Cakes and Bakeries':'الكعك والمخابز','Flowers and Gifts':'الزهور والهدايا','Groceries':'البقالة',
+  'Home and Living':'المنزل والمعيشة','Other':'أخرى',
+};
+function authCopy(value:string, language:'en'|'ar') {
+  if(language!=='ar') return value;
+  return AUTH_ARABIC[value] ?? value;
+}
+function Text(props: React.ComponentProps<typeof NativeText>) {
+  const {language,isRTL}=useRabtaPreferences();
+  const children=React.Children.map(props.children,child=>typeof child==='string'?authCopy(child,language):child);
+  return <NativeText {...props} style={[{writingDirection:isRTL?'rtl':'ltr',textAlign:isRTL?'right':'left'},props.style]}>{children}</NativeText>;
+}
+function TextInput(props: React.ComponentProps<typeof NativeTextInput>) {
+  const {language,isRTL}=useRabtaPreferences();
+  const ltrField=props.keyboardType==='email-address'||props.keyboardType==='phone-pad'||props.secureTextEntry;
+  return <NativeTextInput {...props} placeholder={typeof props.placeholder==='string'?authCopy(props.placeholder,language):props.placeholder}
+    style={[{writingDirection:ltrField?'ltr':isRTL?'rtl':'ltr',textAlign:ltrField?'left':isRTL?'right':'left'},props.style]}/>;
+}
 
 type AppRole = 'rider' | 'vendor' | 'admin';
 type AuthMode = 'login' | 'register';
@@ -57,6 +94,7 @@ const roleDetails = {
 };
 
 export default function AuthScreen({ role, onAuthenticated }: Props) {
+  const { language, isRTL } = useRabtaPreferences();
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -76,19 +114,19 @@ export default function AuthScreen({ role, onAuthenticated }: Props) {
     setNotice('');
 
     if (!email.trim() || !password) {
-      setError('Enter your email address and password.');
+      setError(authCopy('Enter your email address and password.',language));
       return;
     }
 
     if (password.length < 8) {
-      setError('Password must contain at least 8 characters.');
+      setError(authCopy('Password must contain at least 8 characters.',language));
       return;
     }
 
     if (registering && (!name.trim() || !mobile.trim())) {
       setError(
         role === 'rider'
-          ? 'Enter your full name and WhatsApp mobile number.'
+          ? authCopy('Enter your full name and WhatsApp mobile number.',language)
           : 'Enter your business name and mobile number.',
       );
       return;
@@ -151,7 +189,7 @@ export default function AuthScreen({ role, onAuthenticated }: Props) {
 
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.');
+      setError(authCopy(err instanceof Error ? err.message : 'Something went wrong.',language));
     } finally {
       setLoading(false);
     }
@@ -166,7 +204,7 @@ export default function AuthScreen({ role, onAuthenticated }: Props) {
 
   return (
     <KeyboardAvoidingView
-      style={styles.screen}
+      style={[styles.screen,{direction:isRTL?'rtl':'ltr'}]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
