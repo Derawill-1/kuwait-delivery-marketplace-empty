@@ -139,6 +139,9 @@ type DeliveryOrder = {
   payment_status?: string;
   credit_applied?: number | null;
   paid_at?: string | null;
+  source_channel?: string | null;
+  api_integration_vendor_user_id?: string | null;
+  external_order_reference?: string | null;
   schedule_type: string;
   scheduled_date: string | null;
   delivery_window_start: string | null;
@@ -521,7 +524,7 @@ export default function VendorApp() {
     setError("");
     const { data, error: readError } = await supabase
       .from("delivery_orders")
-      .select("id, order_number, vendor_serial, rabta_service_fee, payment_status, credit_applied, paid_at, customer_name, customer_mobile, delivery_address, status, created_at, schedule_type, scheduled_date, delivery_window_start, delivery_window_end, batch_id, batch:delivery_batches(batch_number)")
+      .select("id, order_number, vendor_serial, rabta_service_fee, payment_status, credit_applied, paid_at, source_channel, api_integration_vendor_user_id, external_order_reference, customer_name, customer_mobile, delivery_address, status, created_at, schedule_type, scheduled_date, delivery_window_start, delivery_window_end, batch_id, batch:delivery_batches(batch_number)")
       .order("created_at", { ascending: false });
 
     if (readError) {
