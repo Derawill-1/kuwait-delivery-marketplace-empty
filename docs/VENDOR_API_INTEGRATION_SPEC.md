@@ -2,8 +2,8 @@
 
 ## Management surfaces
 - **Platform Owner native app:** owner-only global enable/disable, integration approvals, emergency suspension and high-level exposure.
-- **Admin website:** API Management workspace for vendor API access approvals, credential suspension/revocation and integration review. Finance-only payment actions are not part of the vendor API wallet.
-- **Vendor web and native apps:** request API access, view status, generate/revoke credentials, configure HTTPS webhooks and review integration activity.
+- **Admin website:** API Management workspace for vendor API access approvals, credential suspension/revocation, integration review and the Owner-only global enable/disable control. Finance-only payment actions are not part of the vendor API wallet.
+- **Vendor web and native apps:** dedicated API Integration navigation, request API access, view status, generate/revoke credentials and configure HTTPS webhooks. The Wallet contains only available cancellation/refund credit and one consolidated History card; manual payment details appear only when a manual order has an amount due.
 
 ## Security
 - Vendor API credentials are high-entropy opaque secrets. Store only SHA-256 hashes and non-secret prefixes; show raw credentials once.
