@@ -85,7 +85,7 @@ const NATIVE_AR:Record<string,string>={
   "Approve rider": "الموافقة على السائق",
   "Request resubmission": "طلب إعادة الإرسال",
   "Reject": "رفض",
-  "Verify vendor": "التحقق من المتجر",
+  "Verify vendor contact": "التحقق من جهة اتصال المتجر",
   "No Vendor API applications yet.": "لا توجد طلبات تكامل API للمتاجر حتى الآن.",
   "Fresh environment reset completed": "تمت إعادة تهيئة البيئة بنجاح",
   "Full reset preview — irreversible": "معاينة إعادة التهيئة الكاملة — إجراء لا يمكن التراجع عنه",
