@@ -59,7 +59,7 @@ const NATIVE_AR:Record<string,string>={
   "Compliance incidents": "حوادث الامتثال",
   "Support cases": "طلبات الدعم",
   "Saving…": "جارٍ الحفظ…",
-  "API access approved.": "تمت الموافقة على وصول API."
+  "API access approved.": "تمت الموافقة على وصول API."",
   "BUSINESS APP": "تطبيق الأعمال",
   "Loading your business workspace…": "جارٍ تحميل مساحة عمل نشاطك التجاري…",
   "Loading administrator workspace…": "جارٍ تحميل مساحة عمل الإدارة…",
@@ -117,8 +117,7 @@ function TextInput(props:React.ComponentProps<typeof RNTextInput>){
 
 const labels: Record<string, string> = {
   orders_pending: 'Pending orders',
-  orders_active: 'Active deliveries',
-  orders_delivered: 'Delivered orders',
+  orders_active: 'Active deliveries',  orders_delivered: 'Delivered orders',
   riders_pending: 'Riders awaiting review',
   vendors_pending: 'Vendors awaiting review',
   support_open: 'Open support cases',
@@ -237,8 +236,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         const { data, error: e } = await supabase.rpc('rabta_admin_list_people', { p_search: null, p_kind: null });
         if (e) throw e; setRows((data ?? []) as Row[]);
       } else if (section === 'support') {
-        if (!can('support.view') && !can('disputes.view')) throw new Error('Your role does not have customer-care access.');
-        const {data,error:e}=await supabase.rpc('rabta_admin_list_support_cases',{p_status:null,p_limit:150}); if(e) throw e; setRows((data??[]) as Row[]);
+        if (!can('support.view') && !can('disputes.view')) throw new Error('Your role does not have customer-care access.');        const {data,error:e}=await supabase.rpc('rabta_admin_list_support_cases',{p_status:null,p_limit:150}); if(e) throw e; setRows((data??[]) as Row[]);
       } else if (section === 'compliance') {
         if (!can('incidents.view') && !can('disputes.view') && !can('riders.verify') && !can('vendors.view')) throw new Error('Your role does not have compliance access.');
         const [a,b,d]=await Promise.all([
@@ -357,8 +355,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         <Text style={st.title}>{section === 'overview' ? 'Platform overview' : section === 'operations' ? 'Delivery operations' : section === 'people' ? 'Riders and vendors' : section === 'support' ? 'Customer care' : section === 'finance' ? 'Finance' : section === 'compliance' ? 'Compliance and safety' : section === 'automation' ? 'Automation Centre' : section === 'settings' ? 'System settings' : section === 'staff' ? 'Staff and permissions'  : section === 'audit' ? 'Audit history' : section === 'account' ? 'Account' : 'Reset test environment'}</Text>
         <Text style={st.copy}>{section === 'reset' ? 'Owner-only maintenance. Review the exact record counts before confirming any deletion.' : 'Access is restricted by your assigned administrator permissions.'}</Text>
         {loading ? <ActivityIndicator color={RABTA_COLORS.primary} style={{ marginTop: 25 }} /> : error ? <Text style={st.error}>{error}</Text> : notice ? <Text style={st.notice}>{notice}</Text> : null}
-        {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => {
-          const key = m.metric_key;
+        {!loading && !error && section === 'overview' && <View style={st.grid}>{metrics.map(m => {          const key = m.metric_key;
           const target: Section | null = key.includes('order') || key.includes('task') ? ((can('orders.view') || can('tasks.manage')) ? 'operations' : null)
             : key.includes('rider') || key.includes('vendor') ? ((can('riders.view') || can('vendors.view')) ? 'people' : null)
             : key.includes('support') || key.includes('dispute') ? ((can('support.view') || can('disputes.view')) ? 'support' : null)
@@ -477,8 +474,7 @@ const createAdminStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
   complianceCard: { backgroundColor: isDark ? '#1B2822' : '#fff', borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1', borderRadius: 12, marginBottom: 8, overflow: 'hidden' },
   complianceHeader: { paddingHorizontal: 13, paddingVertical: 12, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center' },
   complianceDetails: { paddingHorizontal: 13, paddingBottom: 13, borderTopWidth: 1, borderTopColor: isDark ? '#34483D' : '#E1E7E1' },
-  checkComplete: { backgroundColor: isDark ? '#20392B' : '#E3F2E7', borderColor: '#27834A' },
-  checkCompleteText: { color: isDark ? '#A6E2B6' : '#17613D' },
+  checkComplete: { backgroundColor: isDark ? '#20392B' : '#E3F2E7', borderColor: '#27834A' },  checkCompleteText: { color: isDark ? '#A6E2B6' : '#17613D' },
   card: { backgroundColor: isDark ? '#1B2822' : '#fff', borderRadius: 13, padding: 15, marginTop: 12, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E1E7E1' },
   successCard: { backgroundColor: isDark ? '#20392B' : '#EAF4EC', borderRadius: 13, padding: 16, marginTop: 16, borderWidth: 1, borderColor: '#B7D7C0' },
   rowTitle: { fontSize: 15, fontWeight: '800', color: isDark ? '#F1F5F2' : '#202824', textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
