@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import {supabase} from "./lib/supabase";
 import {M3Button} from "./components/ui/M3Components";
-type A={vendor_user_id:string;status:string;available_balance:number;reserved_balance:number};
+type A={vendor_user_id:string;status:string};
 type V={user_id:string;business_name:string|null;vendor_number:string};
 export default function AdminApiManagement({permissions=[]}:{permissions?:string[]}){
  const isOwner=permissions.includes("*");
