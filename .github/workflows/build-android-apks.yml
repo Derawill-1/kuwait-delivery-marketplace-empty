@@ -24,7 +24,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install website dependencies and reconcile the web lockfile
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Run RABTA source regression checks
         run: npm run test:source-audit
       - name: Build website and all portal bundles
@@ -89,7 +89,7 @@ jobs:
 
       - name: Install native dependencies
         working-directory: rabta-native
-        run: npm install
+        run: npm ci
 
       - name: TypeScript validation
         working-directory: rabta-native
