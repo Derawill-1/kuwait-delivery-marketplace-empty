@@ -68,6 +68,8 @@ export default function AdminApp(){
     : 'Overview';
  }),[rows,setRows]=useState<Row[]>([]),[metrics,setMetrics]=useState<Record<string,number>>({})
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[reviewNote,setReviewNote]=useState('')
+ useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(''),5000);return()=>window.clearTimeout(t)},[notice]);
+ useEffect(()=>{if(!error)return;const t=window.setTimeout(()=>setError(''),7000);return()=>window.clearTimeout(t)},[error]);
  const [payment,setPayment]=useState({label:'RABTA receiving account',holder:'',bank:'',iban:'',wamd:'',instructions:''})
  const [caseForm,setCaseForm]=useState({category:'delivery',priority:'normal',subject:'',description:''})
  const [incidentForm,setIncidentForm]=useState({category:'safety',severity:'medium',description:''})
