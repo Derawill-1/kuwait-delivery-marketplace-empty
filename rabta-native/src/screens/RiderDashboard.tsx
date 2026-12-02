@@ -1311,6 +1311,32 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       await refresh();
     } catch (e) {
       const message = errorMessage(e);
+      try {
+        const { data: exceptionState, error: exceptionError } = await supabase.rpc('rider_location_exception_status', {
+          p_task_id: active.id,
+          p_order_id: stop.order_id,
+          p_action: action,
+        });
+        if (!exceptionError && exceptionState?.status === 'authorized') {
+          const { error: authorizedActionError } = await supabase.rpc('rider_verified_stop_action', {
+            p_task_id: active.id,
+            p_order_id: stop.order_id,
+            p_action: action,
+            p_lat: null,
+            p_lng: null,
+            p_accuracy_m: null,
+            p_captured_at: null,
+            p_reason: reason ?? message,
+          });
+          if (authorizedActionError) throw authorizedActionError;
+          setNotice('Customer Care authorized this one-time action. The decision has been recorded.');
+          await refresh();
+          return;
+        }
+      } catch (exceptionActionError) {
+        setError(errorMessage(exceptionActionError));
+        return;
+      }
       showRiderAlert(
         'Location verification failed',
         message,
