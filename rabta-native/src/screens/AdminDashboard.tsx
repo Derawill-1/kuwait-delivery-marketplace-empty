@@ -104,7 +104,7 @@ function nativeArabic(value:string,language:'en'|'ar'){
  const trimmed=value.trim();
  const translated=NATIVE_AR[trimmed];
  if(translated)return value.replace(trimmed,translated);
- return value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ');
+ return value.replace(/\bPayment:/g,'الدفع:').replace(/\bStatus:/g,'الحالة:').replace(/\bCustomer:/g,'العميل:').replace(/\bVendor:/g,'المتجر:').replace(/\bRider:/g,'السائق:').replace(/\bPending\b/g,'قيد الانتظار').replace(/\bActive\b/g,'نشط').replace(/\bDelivered\b/g,'تم التسليم').replace(/\bCancelled\b/g,'ملغي').replace(/\bAssigned\b/g,'تم التعيين').replace(/\bUnassigned\b/g,'غير معيّن').replace(/\bApproved\b/g,'موافق عليه').replace(/\bRejected\b/g,'مرفوض').replace(/\bSuspended\b/g,'معلّق').replace(/\bRevoked\b/g,'ملغى').replace(/\bBlock\s+/g,'قطعة ').replace(/\bStreet\s+/g,'شارع ').replace(/\bBuilding\s+/g,'مبنى ').replace(/\bVendor API\b/g,'API المتاجر').replace(/\bKWD\b/g,'د.ك');
 }
 function Text(props:React.ComponentProps<typeof RNText>){
  const {language}=useRabtaPreferences();
