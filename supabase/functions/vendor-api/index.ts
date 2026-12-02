@@ -41,10 +41,11 @@ async function signedIn(req: Request) {
   if (error || !data.user) throw new Error("Your session is invalid or expired.");
   return { user: data.user };
 }
-async function vendorFor(userId: string) {
+async function vendorFor(userId: string, requireActive = true) {
   const { data, error } = await adminDb.from("vendor_profiles").select("user_id,business_name,account_status").eq("user_id", userId).maybeSingle();
-  if (error || !data) throw new Error("An active RABTA Vendor profile is required.");
-  if (data.account_status !== "active") throw new Error("Your Vendor account must be approved and active before API access.");
+  if (error || !data) throw new Error("A RABTA Vendor profile is required.");
+  if (data.account_status === "suspended") throw new Error("Your Vendor account is suspended. Contact RABTA support.");
+  if (requireActive && data.account_status !== "active") throw new Error("Your Vendor account must be approved and active before managing API access.");
   return data;
 }
 async function adminFor(userId: string, required: string) {
@@ -107,7 +108,9 @@ Deno.serve(async (req: Request) => {
 
     const { user } = await signedIn(req);
     if (action.startsWith("vendor_")) {
-      await vendorFor(user.id);
+      // Pending vendors may submit an access request for Admin review.
+      // Credential generation, webhooks and other API management remain active-vendor-only.
+      await vendorFor(user.id, action !== "vendor_request_access");
       if (action === "vendor_request_access") {
         const existing = await vendorAccount(user.id);
         if (existing) return json({ account: existing });
