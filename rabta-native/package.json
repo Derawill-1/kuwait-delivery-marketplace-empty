@@ -30,7 +30,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck"
+    "verify": "npm run typecheck",
+    "verify:release": "npm run typecheck"
   },
   "private": true
 }
