@@ -106,7 +106,6 @@ const ARABIC_COPY: Record<string, string> = {
   'Skip pickup':'تخطي الاستلام',
   'ACTIVE DELIVERY · CONTINUE':'التوصيل النشط · متابعة',
   'Return to delivery workflow →':'العودة إلى سير التوصيل ←',
-  'Loading your deliveries...':'جارٍ تحميل مهام التوصيل...',
   'No available deliveries':'لا توجد طلبات توصيل متاحة',
   'New delivery opportunities will appear here.':'ستظهر فرص التوصيل الجديدة هنا.',
   'My earnings & payouts':'أرباحي والمدفوعات',
