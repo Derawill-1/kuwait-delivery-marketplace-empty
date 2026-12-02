@@ -30,6 +30,7 @@ const roleTagline = role === 'admin'
     : 'Every delivery, connected.';
 
 function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
+  const { language } = useRabtaPreferences();
   const progress = useRef(new Animated.Value(0)).current;
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -42,7 +43,6 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
       if (!mounted) return;
       setReduceMotion(enabled);
       if (enabled) {
-        setReduceMotion(true);
         finishTimer = setTimeout(() => { if (mounted) onFinished(); }, 0);
         return;
       }
@@ -80,10 +80,10 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
       <StatusBar hidden />
       <View pointerEvents="none" style={styles.splashBackdropRing} />
       <View style={styles.splashIntro}>
-        <Text style={styles.splashEyebrow}>A BETTER WAY TO MOVE</Text>
+        <Text style={styles.splashEyebrow}>{language === 'ar' ? 'طريقة أفضل للتنقل' : 'A BETTER WAY TO MOVE'}</Text>
         <Text style={styles.splashWordmark}>RABTA</Text>
         <View style={styles.splashAccentLine} />
-        <Text style={styles.splashPromise}>{role === 'rider' ? 'EVERY DELIVERY, CONNECTED.' : role === 'vendor' ? 'YOUR BUSINESS, IN MOTION.' : 'CONTROL. CLARITY. CONFIDENCE.'}</Text>
+        <Text style={styles.splashPromise}>{language === 'ar' ? (role === 'rider' ? 'كل عملية توصيل، مترابطة.' : role === 'vendor' ? 'أعمالك تتحرك إلى الأمام.' : 'تحكم. وضوح. ثقة.') : (role === 'rider' ? 'EVERY DELIVERY, CONNECTED.' : role === 'vendor' ? 'YOUR BUSINESS, IN MOTION.' : 'CONTROL. CLARITY. CONFIDENCE.')}</Text>
       </View>
 
       {!reduceMotion && role === 'rider' && (
@@ -120,7 +120,7 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
 
       <View style={styles.splashFooter}>
         <View style={styles.splashFooterDot} />
-        <Text style={styles.splashFooterText}>YOUR BUSINESS. YOUR RIDER. CONNECTED.</Text>
+        <Text style={[styles.splashFooterText, language === 'ar' && { letterSpacing: 0, fontSize: 9 }]}>{language === 'ar' ? 'أعمالك. سائقك. مترابطون.' : 'YOUR BUSINESS. YOUR RIDER. CONNECTED.'}</Text>
         <View style={styles.splashFooterDot} />
       </View>
     </View>
@@ -260,9 +260,6 @@ const styles = StyleSheet.create({
   adminShapeSquare: { position: 'absolute', width: 92, height: 92, borderRadius: 20, borderWidth: 1.5, borderColor: 'rgba(95,211,200,0.7)' },
   adminShapeCircle: { position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: '#F5A524' },
   adminShapeDiamond: { position: 'absolute', width: 36, height: 36, borderWidth: 2, borderColor: '#9CCDB5', backgroundColor: 'rgba(95,211,200,0.12)' },
-  splashFinal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  splashLogoGlow: { position: 'absolute', width: 255, height: 255, borderRadius: 70, backgroundColor: '#0E4A3A' },
-  splashLogo: { width: 242, height: 242 },
   splashFooter: { position: 'absolute', bottom: 62, flexDirection: 'row', alignItems: 'center', gap: 10 },
   splashFooterDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#F5A524' },
   splashFooterText: { color: '#9AB9A8', fontSize: 8, fontWeight: '700', letterSpacing: 1.8 },
