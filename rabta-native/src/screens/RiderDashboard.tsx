@@ -101,7 +101,6 @@ type Tab = 'available' | 'active' | 'history' | 'earnings' | 'help' | 'profile' 
 
 const ARABIC_COPY: Record<string, string> = {
   'RIDER APP':'تطبيق السائق',
-  'ROUTE MAP':'خريطة المسار',
   'PICKUP':'الاستلام',
   'DELIVERY':'التوصيل',
   'No active delivery':'لا توجد مهمة توصيل نشطة',
@@ -221,8 +220,6 @@ const ARABIC_COPY: Record<string, string> = {
   'Every batch destination needs a map location before acceptance.':'يجب تحديد موقع على الخريطة لكل وجهة في المجموعة قبل القبول.',
   'Single delivery':'توصيل فردي',
   'Distance pending':'المسافة قيد الحساب',
-  'Hide −':'إخفاء −',
-  'Details +':'التفاصيل +',
   'Vendor pickup':'استلام من المتجر',
   'Customer delivery':'توصيل للعميل',
   'Delivery stop ':'محطة التوصيل ',
@@ -331,6 +328,20 @@ const ARABIC_COPY: Record<string, string> = {
   'Wrong address':'عنوان غير صحيح',
   'Accident or emergency':'حادث أو حالة طارئة',
   'Order':'الطلب',
+
+  'VENDOR DETAILS':'بيانات المتجر',
+  'CUSTOMER DELIVERY':'توصيل العميل',
+  'Bulk':'جماعي',
+  'Single':'فردي',
+  'Awaiting vendor handover':'بانتظار تسليم المتجر',
+  'Task under RABTA review':'المهمة قيد مراجعة ربط',
+  'This task is paused while RABTA reviews the reported issue.':'تم إيقاف هذه المهمة مؤقتًا أثناء مراجعة ربط للمشكلة المُبلغ عنها.',
+  'Pickup stage resolved':'تم إنهاء مرحلة الاستلام',
+  'All pickup decisions are recorded. Start the delivery route when you are ready.':'تم تسجيل جميع قرارات الاستلام. ابدأ مسار التوصيل عندما تكون جاهزًا.',
+  'Customer names, phone numbers and delivery addresses remain hidden until the entire pickup stage is resolved.':'تظل أسماء العملاء وأرقام هواتفهم وعناوين التوصيل مخفية حتى اكتمال مرحلة الاستلام بالكامل.',
+  'Contact number unavailable':'رقم الاتصال غير متاح',
+  'Could not start a phone call.':'تعذر بدء المكالمة الهاتفية.',
+  'Could not open navigation on this device.':'تعذر فتح تطبيق الملاحة على هذا الجهاز.',
 };
 const ARABIC_COPY_KEYS = Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length);
 function localizeRiderCopy(value: string, language: 'en' | 'ar') {
