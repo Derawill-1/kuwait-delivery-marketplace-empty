@@ -893,7 +893,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       });
       if (logError) setError(logError.message);
     }
-    const digits = number.replace(/\\D/g, '');
+    const digits = number.replace(/\D/g, '');
     const whatsappNumber = digits.startsWith('965') ? digits : `965${digits}`;
     const url = channel === 'call' ? `tel:${number}` : `https://wa.me/${whatsappNumber}`;
     try { await Linking.openURL(url); } catch { setError(channel === 'call' ? 'Could not start a phone call.' : 'Could not open WhatsApp on this device.'); }
@@ -901,7 +901,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   function contactCustomerCare(orderNumber?: string) {
     const message = `Hello RABTA Customer Care, I need help with ${orderNumber ? `order ${orderNumber}` : 'my delivery task'}.`;
-    const supportNumber = String(supportSettings.support_whatsapp ?? '').replace(/\\D/g, '');
+    const supportNumber = String(supportSettings.support_whatsapp ?? '').replace(/\D/g, '');
     if (supportNumber) {
       const whatsappNumber = supportNumber.startsWith('965') ? supportNumber : `965${supportNumber}`;
       void Linking.openURL(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`).catch(() => setError('Could not open WhatsApp on this device.'));
