@@ -60,6 +60,9 @@ const config: ExpoConfig = {
   ],
   extra: {
     portalOrigin: process.env.EXPO_PUBLIC_RABTA_PORTAL_URL || 'https://rabta-test-v2.derawill27.workers.dev',
+    eas: {
+      projectId: 'ebb9d917-6a2e-4d06-9181-46d025abe0a5',
+    },
   },
 };
 
