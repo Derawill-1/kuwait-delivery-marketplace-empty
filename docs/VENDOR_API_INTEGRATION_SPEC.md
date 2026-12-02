@@ -1,11 +1,9 @@
 # RABTA Vendor E-commerce API Integration
 
-**Status:** Approved architecture and backend foundation. The full API gateway and operational screens remain subsequent implementation work.
-
 ## Management surfaces
-- **Owner/Super Admin app:** global enable/disable, policy controls, integration health, emergency suspension and high-level financial exposure. Owner-only actions remain separate from departmental staff.
-- **Admin website:** dedicated API Management workspace for vendor application approvals, credential suspension/revocation, request/error monitoring, payment top-up review, webhook retries, order lookup and audit. Finance actions require finance permissions or explicit delegation.
-- **Vendor web and native apps:** API access request, integration documentation, one-time credential display/rotation, HTTPS webhook setup, connection testing, own API order activity, prepaid balance and top-up history.
+- **Platform Owner native app:** owner-only global enable/disable, integration approvals, emergency suspension and high-level exposure.
+- **Admin website:** API Management workspace for vendor API access approvals, credential suspension/revocation and integration review. Finance-only payment actions are not part of the vendor API wallet.
+- **Vendor web and native apps:** request API access, view status, generate/revoke credentials, configure HTTPS webhooks and review integration activity.
 
 ## Security
 - Vendor API credentials are high-entropy opaque secrets. Store only SHA-256 hashes and non-secret prefixes; show raw credentials once.
@@ -13,53 +11,52 @@
 - Enforce HTTPS, per-vendor scopes, rate limits, strict payload validation, idempotency, audit logs and signed webhooks with event IDs/timestamps.
 - Vendor API credentials authenticate an integration, not an end customer.
 - API-created orders must use the same server-side order validation, pricing, dispatch, compliance and financial rules as manual orders.
+- Vendor tenant isolation must be enforced on every read, update, cancellation and webhook subscription.
 
-## API prepaid delivery balance
-The API prepaid balance is separate from the existing cancellation/refund credit wallet. A vendor submits amount, payment method and transaction reference for top-up. The request remains pending; a reference alone never credits the account. Finance confirms only after actual receipt is verified by bank/provider records or a reliable provider verification API. Confirmed top-ups create immutable credit ledger entries.
-
-Order creation must calculate the delivery charge server-side and atomically reserve funds. If funds are insufficient, return payment_required and create no dispatchable order. Reservations are settled, charged or released according to the actual delivery/cancellation/return outcome. Available and reserved balances must never become negative.
+## Checkout-based billing — no upfront API wallet top-up
+- Vendors do not submit a payment reference or pre-fund a RABTA API wallet from the Wallet section.
+- API order intake remains disabled until RABTA completes and approves the e-commerce checkout billing contract.
+- The future connector must obtain an authoritative payment/balance result from the vendor's e-commerce platform or configured payment provider. Never trust a client-supplied balance or payment status.
+- If the external checkout cannot cover the RABTA delivery charge, return a clear `payment_required` result to the e-commerce platform. Do not create a dispatchable order. The e-commerce platform must ask the buyer/vendor to complete payment through its own checkout, then retry with the same idempotency key or confirm payment through the approved callback.
+- RABTA's cancellation/refund credit wallet remains separate from e-commerce product payments. No vendor top-up form is exposed.
 
 ## Order lifecycle and webhooks
-Initial API operations: create delivery request using vendor external order reference; fetch own order status; request cancellation; subscribe to order accepted/status changed/picked up/delivered/cancelled/return started/returned/payment required/payment settled/return exception events.
+Initial API operations after release:
+- Create a delivery request using a vendor external order reference.
+- Fetch the vendor's own order status.
+- Request cancellation.
+- Subscribe to accepted/status changed/picked up/delivered/cancelled/return started/returned/payment required/payment settled/return exception events.
 
 Use per-vendor idempotency keys. Reusing a key with the same request returns the original response; reusing it with a different request is rejected. External order references are unique per vendor.
 
-## Cancellation and returns
-- Before rider assignment: release the reservation.
-- After assignment but before pickup: apply only an authorized configured cancellation charge; release the remainder.
-- After pickup: apply configured delivery/return charges and initiate the return workflow.
-- Distinguish vendor-caused cancellations from RABTA/rider failures; do not charge vendors for platform/rider fault as if vendor-caused.
-- Distinguish customer product returns from failed-delivery returns.
-- Record return reason, package condition and proof; notify vendor by webhook.
-- Complete only after vendor receipt confirmation or authorized exception resolution.
-- Reconcile every refund/release against the original reservation; a return does not automatically refund every fee.
+## Cancellation and returns — recommended financial policy
+RABTA controls the delivery service fee, not the customer's product payment. Therefore:
+1. **Cancelled before rider acceptance/assignment:** release any delivery-fee reservation in full. If RABTA has already collected the delivery fee, credit the full amount to the vendor's RABTA wallet.
+2. **Cancelled after rider acceptance but before pickup:** deduct only the configured, disclosed cancellation charge when the cancellation is vendor/customer-caused and not a RABTA/rider fault. Credit the remaining delivery-fee amount to the vendor's RABTA wallet.
+3. **Cancelled after pickup / failed delivery:** apply the configured outbound/return delivery charges based on actual service performed. Credit only the remaining amount after those charges and after the return is reconciled.
+4. **Customer product refund:** the e-commerce platform/payment provider handles the customer's product and checkout refund. RABTA sends a signed cancellation/return/refund event to the e-commerce platform; RABTA does not directly refund product value.
+5. **RABTA delivery-fee refund:** refund/release goes to the vendor's RABTA wallet credit, or releases the original API reservation if the future billing design uses a reservation. It does not silently disappear into the e-commerce store balance.
+6. **RABTA/rider fault:** do not charge the vendor a cancellation penalty for a platform/rider failure. Refund the delivery fee as a wallet credit or release the reservation in full.
+7. **Returns:** distinguish a customer product return from a failed-delivery return. Record reason, package condition, proof, return route/charge, vendor receipt confirmation and any approved exception. A return does not automatically refund every delivery fee.
+
+Every charge, refund, release and adjustment must be an immutable ledger entry linked to the original order and visible in the vendor's single **History** view. The history must show order source (manual/API), external order reference, service fee, payment state, cancellation/return reason, charge, refund/credit and timestamps.
 
 ## Insurance
 Display delivery fee and insurance premium separately. Never label a shipment insured unless an active policy actually covers that shipment and eligibility is verified.
 
 ## Release sequence
-1. Schema foundation: API accounts, hashed credentials, prepaid ledger, top-up requests, webhook configuration/outbox, idempotency and order source attribution.
-2. Admin API Management and Vendor API Integration screens with role-scoped actions.
-3. Server-side API gateway, credential issue/rotate/revoke and shared order creation.
-4. Signed webhook dispatcher, retries and event replay protection.
-5. Finance confirmation and balance reconciliation.
+1. Schema foundation and source attribution.
+2. Owner/Admin API settings and Vendor API Integration screens.
+3. Checkout-based billing contract and authoritative payment verification.
+4. Shared server-side route quote, order validation, idempotency and atomic billing transaction.
+5. Signed webhook dispatcher, retries and event replay protection.
 6. Cancellation/return state machine and financial reconciliation.
 7. Contract/security/load/end-to-end tests with a sandbox vendor store.
 8. Activate production only after verified payment, webhook, insurance and monitoring readiness.
 
-## Acceptance criteria
-- Unapproved/suspended vendor and revoked/expired credentials cannot create orders.
-- Duplicate idempotent requests never create duplicate orders or charges.
-- Insufficient balance creates no order and no dispatch.
-- Pending top-ups do not increase balance; Finance alone confirms verified receipts.
-- API balance never mixes with cancellation/refund credit.
-- Cancellation/return charges reconcile to one original reservation and cannot double-apply.
-- Webhook delivery is signed, retryable and deduplicated.
-- Vendor data is tenant-isolated; Owner controls are not inherited by departmental Admin staff.
-- No raw API credential or Supabase secret appears in client code or logs.
-
-
 ## Current implementation status (2026-12-02)
-- Applied Dev database migrations: API schema, Finance-confirmed top-up ledger transaction, and Owner-only global access switch.
-- Deployed `vendor-api` Edge Function. Vendor web/native workspaces and Admin web/Owner native controls are being connected.
-- API order creation and webhook dispatch remain intentionally disabled until a shared server-side route/pricing/reservation transaction and signed retryable dispatcher are complete. Never treat an API key or submitted payment reference as proof of a payable order or payment.
+- API schema, credential hashing, vendor API access review and Owner-only global access switch are deployed to Dev.
+- Vendor web and native API settings are exposed; Admin web and Owner native API management are exposed.
+- Vendor-facing upfront API top-ups have been removed and the server rejects new top-up submissions.
+- API order creation and webhook dispatch remain intentionally disabled. Credentials/webhook configuration do not mean the connector can yet create live orders.
+- Full Owner reset workflow now clears operational, finance, compliance, automation and audit test records, private rider documents, and non-owner Auth users while preserving the Owner login and platform configuration.
