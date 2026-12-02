@@ -31,7 +31,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck",
-    "verify:release": "npm run typecheck"
+    "verify:release": "npm run typecheck",
+    "verify:final": "npm run typecheck"
   },
   "private": true
 }
