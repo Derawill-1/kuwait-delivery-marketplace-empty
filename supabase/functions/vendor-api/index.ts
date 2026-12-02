@@ -147,13 +147,7 @@ Deno.serve(async (req: Request) => {
         return json({ success: true });
       }
       if (action === "vendor_submit_topup") {
-        if (account.status !== "active") throw new Error("API access must be approved before submitting a top-up.");
-        const amount = Number(body.amount), reference = String(body.payment_reference ?? "").trim();
-        if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) throw new Error("Enter a valid top-up amount.");
-        if (reference.length < 4 || reference.length > 120) throw new Error("Enter a valid payment reference.");
-        const { data, error } = await adminDb.from("vendor_api_topup_requests").insert({ vendor_user_id: user.id, amount, payment_reference: reference, payment_method: String(body.payment_method ?? "manual_transfer").slice(0, 40) }).select("id,amount,payment_reference,status,submitted_at").single();
-        if (error) throw error;
-        return json({ topup: data, message: "Submitted for Finance verification. Your balance has not been credited." });
+        return fail("Upfront API wallet top-ups are not supported. RABTA will configure checkout-based billing before API order intake is activated.", 409, "TOP_UP_DISABLED");
       }
       if (action === "vendor_save_webhook") {
         if (account.status !== "active") throw new Error("API access must be approved before configuring webhooks.");
