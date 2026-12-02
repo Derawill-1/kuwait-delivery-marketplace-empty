@@ -8,7 +8,8 @@ on:
       - 'rabta-native/package.json'
       - 'rabta-native/src/screens/VendorDashboard.tsx'
       - 'rabta-native/src/screens/RiderDashboard.tsx'
-      - 'rabta-native/src/screens/AdminDashboard.tsx'
+      - 'rabta-native/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/refresh-native-lockfile.yml'
 
 permissions:
