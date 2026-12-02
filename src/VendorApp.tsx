@@ -913,8 +913,17 @@ export default function VendorApp() {
       setMessage("Bulk request sent · " + result.batch_number + " · " + preparedOrders.length + " deliveries" + bulkNote);
       setToastOrders(true);
       void (async () => {
-        const ids = await supabase.from("delivery_orders").select("id").eq("order_number", result.batch_number);
-        const list = ((ids.data || []) as { id: string }[]).map((x) => x.id);
+        const batch = await supabase.from("delivery_batches").select("id").eq("batch_number", result.batch_number).maybeSingle();
+        if (batch.error || !batch.data) {
+          setError("Bulk request was created, but its payment batch could not be loaded. Open Orders and use Pay on the batch.");
+          return;
+        }
+        const batchOrders = await supabase.from("delivery_orders").select("id").eq("batch_id", batch.data.id);
+        if (batchOrders.error) {
+          setError("Bulk request was created, but its payment details could not be loaded. Open Orders and retry payment.");
+          return;
+        }
+        const list = ((batchOrders.data || []) as { id: string }[]).map((x) => x.id);
         if (list.length) void startPayment(list);
       })();
 
