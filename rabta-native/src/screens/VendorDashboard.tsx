@@ -53,12 +53,12 @@ const Field = ({label,value,onChange,placeholder,keyboardType,multiline=false}: 
   return <View style={s.field}><Text style={[s.fieldLabel,isRTL&&{textAlign:'right'}]}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder ?? label} keyboardType={keyboardType ?? 'default'} multiline={multiline} style={[s.input,multiline&&s.multiline,isRTL?{writingDirection:'rtl',textAlign:'right'}:{writingDirection:'ltr',textAlign:'left'}]} placeholderTextColor="#89938C"/></View>;
 };
 function Action({label,onPress,secondary=false,danger=false,disabled=false}: {label:string;onPress:()=>void;secondary?:boolean;danger?:boolean;disabled?:boolean}) {
-  const { isDark } = useRabtaPreferences();
+  const { isDark, isRTL } = useRabtaPreferences();
   const s = createVendorStyles(isDark, isRTL);
   return <Pressable disabled={disabled} onPress={onPress} style={[s.action,secondary&&s.secondary,danger&&s.danger,disabled&&s.disabled]}><Text style={[s.actionText,secondary&&s.secondaryText]}>{label}</Text></Pressable>;
 }
 function Tabs({value,onPick}:{value:Section;onPick:(v:Section)=>void}) {
-  const { isDark } = useRabtaPreferences();
+  const { isDark, isRTL } = useRabtaPreferences();
   const s = createVendorStyles(isDark, isRTL);
   const tabs: [Section,string,string][]=[['overview','Home','⌂'],['create','New order','＋'],['orders','Orders','▤'],['api','API','⌘'],['profile','Account','♙']];
   return <View style={s.tabs}>{tabs.map(([id,label,glyph])=>{const key=id;const selected=key==='profile'?(value==='profile'||value==='finance'||value==='alerts'):value===key;return <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected}} onPress={()=>onPick(key)} style={s.tab}><Text accessible={false} style={[s.tabIcon,selected&&s.tabTextActive]}>{glyph}</Text><Text numberOfLines={1} style={[s.tabText,selected&&s.tabTextActive]}>{label}</Text>{selected?<View style={s.tabIndicator}/>:null}</Pressable>;})}</View>;
