@@ -61,3 +61,8 @@ Do not trigger GitHub Actions. Do not start paid Codemagic builds or production 
 - Keep Rider, Vendor and Owner/Super Admin app identities, icons, navigation and launch animations separate.
 - Use Material Design 3, shared design tokens, 8pt spacing, accessible states, English/Arabic and real RTL support.
 - Preserve established workflows and data contracts.
+
+
+## Vendor e-commerce API integration
+
+See [Vendor API Integration Specification](VENDOR_API_INTEGRATION_SPEC.md). Global controls belong to the Owner app, daily operational management to the departmental Admin website, and vendor setup to Vendor web/native apps. API orders share backend order and finance rules; prepaid API balance is separate from cancellation/refund credit.
