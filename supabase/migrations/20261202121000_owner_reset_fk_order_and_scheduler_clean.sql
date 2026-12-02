@@ -24,7 +24,8 @@ begin
     'api_ledger',(select count(*) from public.vendor_api_ledger),'api_topups',(select count(*) from public.vendor_api_topup_requests),
     'api_webhooks',(select count(*) from public.vendor_api_webhooks),'audit_history',(select count(*) from public.admin_audit_log),
     'automation_history',(select count(*) from public.admin_automation_events),'compliance_incidents',(select count(*) from public.admin_incidents),
-    'support_cases',(select count(*) from public.admin_support_cases),'vendor_status_requests',(select count(*) from public.rabta_vendor_account_status_requests)
+    'support_cases',(select count(*) from public.admin_support_cases),'vendor_status_requests',(select count(*) from public.rabta_vendor_account_status_requests),
+    'notifications',(select count(*) from public.notifications)
   );
   delete from public.notifications;
   delete from public.rider_location_pings;
@@ -54,13 +55,13 @@ begin
   delete from public.vendor_payment_records;
   delete from public.vendor_wallets;
   delete from public.vendor_order_counters;
+  delete from public.admin_support_cases;
+  delete from public.admin_incidents;
   delete from public.delivery_orders;
   delete from public.rider_tasks;
   delete from public.delivery_batches;
   delete from public.rider_profiles;
   delete from public.vendor_profiles;
-  delete from public.admin_support_cases;
-  delete from public.admin_incidents;
   delete from public.admin_automation_events;
   delete from public.rabta_admin_delegations;
   delete from public.rabta_vendor_account_status_requests;
@@ -75,7 +76,6 @@ begin
   get diagnostics v_admin_staff_removed = row_count;
   delete from public.profiles where id <> v_owner;
   update public.rabta_payout_scheduler_state set last_run_at=null,last_batch_id=null,last_result='{}'::jsonb,updated_at=now();
-  -- Setting and ownership updates above may themselves be audited. The fresh test environment must finish with no audit rows.
   delete from public.admin_audit_log;
   return jsonb_build_object(
     'success',true,'financial_and_operational_records_removed',v_counts,
