@@ -49,6 +49,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-notifications',
+    ['expo-location', { locationWhenInUsePermission: 'RABTA uses your location during active deliveries to verify vendor pickups and customer drop-offs.' }],
     ['expo-image-picker', {
       photosPermission: 'RABTA uses your photos to upload rider identity documents and profile photos.',
       cameraPermission: 'RABTA uses your camera to capture rider identity documents and profile photos.',
