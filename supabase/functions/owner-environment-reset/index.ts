@@ -40,13 +40,15 @@ Deno.serve(async(req:Request)=>{
    return out;
   }
   const paths=await listFiles("");
-  for(let i=0;i<paths.length;i+=100){
-   const {error}=await admin.storage.from(bucket).remove(paths.slice(i,i+100));
-   if(error)throw new Error("Private document cleanup failed: "+error.message);
-  }
 
+  // Reset database records first. If the database operation fails, private files remain intact.
   const {data:resetData,error:resetError}=await userClient.rpc("rabta_admin_reset_test_accounts",{p_confirmation:"RESET RABTA TEST ENVIRONMENT"});
   if(resetError)throw new Error("Database reset failed: "+resetError.message);
+
+  for(let i=0;i<paths.length;i+=100){
+   const {error}=await admin.storage.from(bucket).remove(paths.slice(i,i+100));
+   if(error)throw new Error("Private document cleanup failed after database reset: "+error.message);
+  }
 
   const allUsers=[];let page=1;
   for(;;){
