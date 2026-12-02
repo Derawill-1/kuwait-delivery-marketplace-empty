@@ -327,9 +327,7 @@ const ARABIC_COPY: Record<string, string> = {
   'Customer unreachable':'تعذر الوصول إلى العميل',
   'Unsafe location':'موقع غير آمن',
   'Wrong address':'عنوان غير صحيح',
-  'Vehicle breakdown':'تعطل المركبة',
   'Accident or emergency':'حادث أو حالة طارئة',
-  'Other':'أخرى',
   'Order':'الطلب',
 };
 const ARABIC_COPY_KEYS = Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length);
