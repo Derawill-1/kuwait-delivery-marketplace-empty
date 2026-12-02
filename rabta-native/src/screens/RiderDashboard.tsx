@@ -112,7 +112,7 @@ const ARABIC_COPY: Record<string, string> = {
   'Sign out':'تسجيل الخروج','Notifications':'الإشعارات','Mark all as read':'تحديد الكل كمقروء','No notifications yet.':'لا توجد إشعارات حتى الآن.',
   'Home':'الرئيسية','Jobs':'المهام','History':'السجل','Earnings':'الأرباح','Help':'المساعدة','Account':'الحساب',
   'Available balance:':'الرصيد المتاح:','Reserved / processing:':'محجوز / قيد المعالجة:','Total paid:':'إجمالي المدفوع:',
-  'REQUEST A WITHDRAWAL':'طلب سحب','Amount in KWD':'المبلغ بالدينار الكويتي','Submit withdrawal request':'إرسال طلب السحب',
+  'Amount in KWD':'المبلغ بالدينار الكويتي','Submit withdrawal request':'إرسال طلب السحب',
   'Full name':'الاسم الكامل','CIVIL ID NUMBER':'رقم البطاقة المدنية','NATIONALITY':'الجنسية',
   'WHATSAPP NUMBER':'رقم واتساب','VEHICLE REGISTRATION NUMBER':'رقم تسجيل المركبة','Car':'سيارة','Bike':'دراجة',
   'Uploaded ✓':'تم الرفع ✓','Not uploaded':'لم يتم الرفع','Replace':'استبدال','Upload':'رفع',
