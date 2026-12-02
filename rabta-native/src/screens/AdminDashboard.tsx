@@ -6,7 +6,7 @@ import { RABTA_COLORS } from '../lib/designTokens';
 
 type Metric = { metric_key: string; metric_value: number | string };
 type Row = Record<string, unknown>;
-type Section = 'overview' | 'operations' | 'support' | 'finance' | 'people' | 'compliance' | 'automation' | 'settings' | 'staff' | 'audit' | 'reset' | 'account';
+type Section = 'overview' | 'operations' | 'support' | 'finance' | 'people' | 'compliance' | 'automation' | 'settings' | 'staff' | 'audit' | 'reset' | 'account' | 'api';
 type ResetPreview = {
   vendors?: number;
   riders?: number;
@@ -69,13 +69,17 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [newIncident, setNewIncident] = useState({ category: 'safety', severity: 'medium', description: '' });
   const [newStaff, setNewStaff] = useState({ user_id: '', full_name: '', role_key: 'customer_care' });
   const [paymentAccount, setPaymentAccount] = useState({ label: '', holder: '', bank: '', iban: '', wamd: '', instructions: '' });
+  const [apiAccounts,setApiAccounts]=useState<any[]>([]);
+  const [apiVendors,setApiVendors]=useState<any[]>([]);
+  const [apiGlobalEnabled,setApiGlobalEnabled]=useState(false);
+  const [apiBusy,setApiBusy]=useState(false);
 
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(''), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
-
+  useEffect(()=>{if(!error)return;const timer=setTimeout(()=>setError(''),7000);return()=>clearTimeout(timer);},[error]);
 
   const isOwner = permissions.includes('*');
   const can = (permission: string) => isOwner || permissions.includes(permission);
@@ -186,6 +190,12 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         const values=Object.fromEntries((data??[]).map((x:any)=>[x.setting_key,x.setting_value]));
         setSettingValues(v=>({...v,pickup_handling_minutes:String(values.pickup_handling_minutes??v.pickup_handling_minutes),customer_handover_minutes:String(values.customer_handover_minutes??v.customer_handover_minutes)}));
         setSupportValues(v=>({...v,support_whatsapp:String(values.support_whatsapp??''),support_email:String(values.support_email??''),support_message_en:String(values.support_message_en??''),support_message_ar:String(values.support_message_ar??''),support_hours_en:String(values.support_hours_en??''),support_hours_ar:String(values.support_hours_ar??'')}));
+      } else if (section === 'api') {
+        if(!isOwner) throw new Error('Only the Platform Owner can manage global Vendor API settings.');
+        const [{data:api,error:apiError},{data:setting,error:settingError}]=await Promise.all([supabase.functions.invoke('vendor-api',{body:{action:'admin_list'}}),supabase.from('platform_settings').select('setting_value').eq('setting_key','vendor_api_global_enabled').maybeSingle()]);
+        if(apiError) throw apiError;
+        if(settingError) throw settingError;
+        setApiAccounts(api?.accounts??[]);setApiVendors(api?.vendors??[]);setApiGlobalEnabled(Number(setting?.setting_value??0)===1);setRows([]);
       } else if (section === 'account') {
         setRows([]);
       } else {
@@ -223,11 +233,14 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   }, [pendingContactCheck, vendorReviewNotes]);
 
   const tabs: [Section, string][] = [['overview','Overview'],['operations','Operations'],['support','Customer care'],['finance','Finance'],['people','Riders & vendors'],['compliance','Compliance'],['automation','Automation'],['settings','Settings'],['staff','Staff & permissions'],['audit','Audit history']].filter(([id])=>id==='overview'?can('dashboard.view'):id==='operations'?can('orders.view')||can('tasks.manage'):id==='support'?can('support.view')||can('disputes.view'):id==='finance'?can('finance.view')||can('vendor_payments.view')||can('wallets.view')||can('payouts.view')||can('payment_accounts.view'):id==='people'?can('riders.view')||can('vendors.view'):id==='compliance'?can('incidents.view')||can('disputes.view')||can('riders.verify')||can('vendors.view'):id==='automation'?can('dashboard.view'):id==='settings'?can('settings.view')||can('settings.manage')||can('pricing.view')||can('pricing.manage'):id==='staff'?can('staff.view'):can('audit.view')) as [Section,string][];
-  if (isOwner) tabs.push(['reset', 'Test reset']);
+  if (isOwner) { tabs.push(['api','Vendor API']); tabs.push(['reset', 'Test reset']); }
   tabs.push(['account', 'Account']);
   const primaryTabs = tabs.filter(([id]) => ['overview','operations','people','finance'].includes(id));
   const moreTabs = tabs.filter(([id]) => !['overview','operations','people','finance'].includes(id));
   const moreActive = moreTabs.some(([id]) => section === id);
+
+  async function setGlobalApi(enabled:boolean){setApiBusy(true);setError('');setNotice('');try{const {error:e}=await supabase.rpc('rabta_owner_set_vendor_api_global_enabled',{p_enabled:enabled});if(e)throw e;setApiGlobalEnabled(enabled);setNotice(enabled?'Vendor API enabled globally.':'Vendor API disabled globally.');}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setApiBusy(false);}}
+  async function updateApiAccount(vendorId:string,status:'active'|'suspended'|'revoked'){setApiBusy(true);setError('');setNotice('');try{const {data,error:e}=await supabase.functions.invoke('vendor-api',{body:{action:'admin_set_status',vendor_user_id:vendorId,status}});if(e||data?.error)throw e??new Error(data?.error?.message??'Unable to update API account.');setNotice('Vendor API account '+status+'.');void load();}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setApiBusy(false);}}
 
   async function executeReset() {
     if (!isOwner || confirmation.trim() !== RESET_PHRASE) return;
@@ -323,6 +336,11 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
           </View>)}
         </View>}
 
+        {!loading && !error && section === 'api' && <View>
+          <View style={st.card}><Text style={st.rowTitle}>{isRTL?'إعدادات واجهة المتاجر':'Vendor API global settings'}</Text><Text style={st.copy}>{isRTL?'التحكم العام في تكامل المتاجر الإلكترونية':'Owner-only global control for e-commerce API credentials and access.'}</Text><Text style={st.copy}>{apiGlobalEnabled?(isRTL?'الحالة: مفعّل':'Status: Enabled'):(isRTL?'الحالة: متوقف':'Status: Disabled')}</Text><Pressable disabled={apiBusy} onPress={()=>void setGlobalApi(!apiGlobalEnabled)} style={[st.secondaryButton,apiBusy&&st.disabled]}><Text style={st.secondaryText}>{apiBusy?'Saving…':apiGlobalEnabled?'Disable Vendor API':'Enable Vendor API'}</Text></Pressable></View>
+          <View style={st.card}><Text style={st.rowTitle}>{isRTL?'طلبات تكامل المتاجر':'Vendor API applications'}</Text>{apiAccounts.length?apiAccounts.map(a=>{const v=apiVendors.find(x=>x.user_id===a.vendor_user_id);return <View key={a.vendor_user_id} style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:isDark?'#34483D':'#E1E7E1'}}><Text style={st.rowTitle}>{v?.business_name??v?.vendor_number??String(a.vendor_user_id).slice(0,8)}</Text><Text style={st.copy}>Status: {a.status} · Available: {Number(a.available_balance??0).toFixed(3)} KWD · Reserved: {Number(a.reserved_balance??0).toFixed(3)} KWD</Text><View style={st.actions}>{a.status!=='active'&&<Pressable disabled={apiBusy} style={st.smallButton} onPress={()=>void updateApiAccount(a.vendor_user_id,'active')}><Text style={st.secondaryText}>Approve</Text></Pressable>}{a.status==='active'&&<Pressable disabled={apiBusy} style={st.smallButton} onPress={()=>void updateApiAccount(a.vendor_user_id,'suspended')}><Text style={st.secondaryText}>Suspend</Text></Pressable>}{a.status!=='revoked'&&<Pressable disabled={apiBusy} style={st.smallButton} onPress={()=>void updateApiAccount(a.vendor_user_id,'revoked')}><Text style={st.secondaryText}>Revoke</Text></Pressable>}</View></View>;}):<Text style={st.copy}>No Vendor API applications yet.</Text>}</View>
+          <Text style={st.copy}>{isRTL?'تنبيه: استقبال طلبات API وإرسال إشعارات الويب ما زالا قيد التجهيز.':'API order intake and signed webhook delivery are still staged and must not be treated as live.'}</Text>
+        </View>}
         {!loading && !error && section === 'account' && <View style={st.card}><Text style={st.rowTitle}>Administrator account</Text><Text style={st.copy}>Your administrator access is protected by your assigned role and permissions.</Text>
 <Pressable onPress={onSignOut} style={st.dangerButton}><Text style={st.dangerText}>Sign out</Text></Pressable></View>}
         {!loading && !error && section === 'reset' && resetResult && <View style={st.successCard}><Text style={st.rowTitle}>Reset completed</Text><Text style={st.copy}>Vendor profiles removed: {resetResult.vendors_removed ?? 0}</Text><Text style={st.copy}>Rider profiles removed: {resetResult.riders_removed ?? 0}</Text><Text style={st.copy}>Orders removed, including delivered: {resetResult.orders_removed_including_delivered ?? 0}</Text><Text style={st.copy}>Delivery tasks removed: {resetResult.tasks_removed ?? 0}</Text><Text style={st.copy}>Financial and linked records: {JSON.stringify(resetResult.financial_and_related_records_removed ?? {})}</Text><Text style={st.copy}>Admin accounts preserved: {resetResult.admin_accounts_preserved ? 'Yes' : 'Not confirmed'}</Text><Text style={st.copy}>Audit entry recorded: {resetResult.audit_recorded ? 'Yes' : 'Not confirmed'}</Text></View>}
