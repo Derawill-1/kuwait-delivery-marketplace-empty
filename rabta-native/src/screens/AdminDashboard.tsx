@@ -59,7 +59,7 @@ const NATIVE_AR:Record<string,string>={
   "Compliance incidents": "حوادث الامتثال",
   "Support cases": "طلبات الدعم",
   "Saving…": "جارٍ الحفظ…",
-  "API access approved.": "تمت الموافقة على وصول API."",
+  "API access approved.": "تمت الموافقة على وصول API.",
   "BUSINESS APP": "تطبيق الأعمال",
   "Loading your business workspace…": "جارٍ تحميل مساحة عمل نشاطك التجاري…",
   "Loading administrator workspace…": "جارٍ تحميل مساحة عمل الإدارة…",
