@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
         return json({ account: data });
       }
       const account = await vendorAccount(user.id);
-      if (action === "vendor_summary" && !account) return json({ account: null, credentials: [], topups: [], ledger: [], webhooks: [] });
+      if (action === "vendor_summary" && !account) return json({ account: null, credentials: [], webhooks: [], order_intake_enabled: false, billing_mode: "checkout_based_pending" });
       if (!account) throw new Error("Request API access before managing your integration.");
       if (action === "vendor_summary") {
         const [credentials, webhooks] = await Promise.all([
