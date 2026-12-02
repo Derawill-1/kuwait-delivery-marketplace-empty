@@ -39,6 +39,21 @@ jobs:
       - name: Verify TypeScript
         working-directory: rabta-native
         run: npx tsc --noEmit
+      - name: Validate Expo configuration for all app roles
+        working-directory: rabta-native
+        run: |
+          for role in rider vendor admin; do
+            EXPO_PUBLIC_APP_ROLE="$role" npx expo config --type public >/dev/null
+          done
+      - name: Run Expo Doctor
+        working-directory: rabta-native
+        run: npx expo-doctor
+      - name: Verify Android native prebuild for all app roles
+        working-directory: rabta-native
+        run: |
+          for role in rider vendor admin; do
+            EXPO_PUBLIC_APP_ROLE="$role" npx expo prebuild --platform android --clean
+          done
       - name: Commit updated lockfile
         run: |
           git config user.name "github-actions[bot]"
