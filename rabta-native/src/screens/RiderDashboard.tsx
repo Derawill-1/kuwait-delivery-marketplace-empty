@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import {
   Alert,
   Linking,
@@ -1191,43 +1192,102 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     );
   }
 
+  async function captureVerifiedLocation() {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== 'granted') {
+      throw new Error('Location permission is required to confirm pickup or delivery. You can request Customer Care assistance if permission cannot be granted.');
+    }
+    const enabled = await Location.hasServicesEnabledAsync();
+    if (!enabled) throw new Error('Turn on device location services, then try again or request Customer Care assistance.');
+    const fix = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+      mayShowUserSettingsDialog: true,
+    });
+    const mocked = (fix as Location.LocationObject & { mocked?: boolean }).mocked;
+    if (mocked) throw new Error('The device reported a simulated GPS location. Please use a genuine location fix or request Customer Care assistance.');
+    if (!Number.isFinite(fix.coords.accuracy) || (fix.coords.accuracy ?? 0) <= 0) {
+      throw new Error('GPS accuracy could not be verified. Try again or request Customer Care assistance.');
+    }
+    return {
+      p_lat: fix.coords.latitude,
+      p_lng: fix.coords.longitude,
+      p_accuracy_m: fix.coords.accuracy,
+      p_captured_at: new Date(fix.timestamp).toISOString(),
+    };
+  }
+
+  async function requestLocationCare(stop: TaskStop, action: 'pickup' | 'skip' | 'deliver', reason: string, fix?: { p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string } | null) {
+    if (!active) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { data, error: careError } = await supabase.rpc('rider_request_location_exception', {
+        p_task_id: active.id,
+        p_order_id: stop.order_id,
+        p_action: action,
+        p_reason: reason,
+        p_lat: fix?.p_lat ?? null,
+        p_lng: fix?.p_lng ?? null,
+        p_accuracy_m: fix?.p_accuracy_m ?? null,
+      });
+      if (careError) throw careError;
+      setNotice('Customer Care request submitted. Reference: ' + String(data?.case_number ?? 'submitted'));
+      await refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function performVerifiedStopAction(stop: TaskStop, action: 'pickup' | 'skip' | 'deliver', reason?: string) {
+    if (!active) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    let fix: { p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string } | null = null;
+    try {
+      fix = await captureVerifiedLocation();
+      const { error: actionError } = await supabase.rpc('rider_verified_stop_action', {
+        p_task_id: active.id,
+        p_order_id: stop.order_id,
+        p_action: action,
+        ...fix,
+        p_reason: reason ?? null,
+      });
+      if (actionError) throw actionError;
+      setNotice(action === 'pickup' ? 'Package pickup confirmed.' : action === 'deliver' ? 'Delivery completion recorded.' : 'Pickup skip request recorded.');
+      await refresh();
+    } catch (e) {
+      const message = errorMessage(e);
+      showRiderAlert(
+        'Location verification failed',
+        message,
+        [
+          { text: 'Request Customer Care', onPress: () => void requestLocationCare(stop, action, message, fix) },
+          { text: 'Try again', onPress: () => void performVerifiedStopAction(stop, action, reason) },
+          { text: 'Cancel', style: 'cancel' },
+        ],
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function pickupStop(stop: TaskStop) {
     if (!active) return;
-
     showRiderAlert(
       'Confirm package pickup',
       `Have you collected ${stop.order?.order_number ?? 'this package'} from the vendor?`,
       [
         { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm pickup',
-          onPress: () => {
-            void (async () => {
-              setBusy(true);
-              setError('');
-              try {
-                const { error } = await supabase.rpc('rider_pickup_stop', {
-                  p_task_id: active.id,
-                  p_order_id: stop.order_id,
-                });
-                if (error) throw error;
-                setNotice('Package pickup confirmed.');
-                await refresh();
-              } catch (e) {
-                setError(errorMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            })();
-          },
-        },
+        { text: 'Confirm pickup', onPress: () => void performVerifiedStopAction(stop, 'pickup') },
       ],
     );
   }
 
   async function skipStop(stop: TaskStop) {
     if (!active) return;
-
     const reasons = [
       'Vendor has no order',
       'Wrong order supplied',
@@ -1241,33 +1301,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       'Accident/emergency',
       'Other',
     ];
-
     showRiderAlert(
       'Why are you skipping this pickup?',
-      'Select the reason that best describes the situation.',
+      'Select the reason that best describes the situation. Skipping does not cancel the order.',
       [
-        ...reasons.map((reason) => ({
+        ...reasons.map(reason => ({
           text: reason,
-          onPress: () => {
-            void (async () => {
-              setBusy(true);
-              setError('');
-              try {
-                const { error } = await supabase.rpc('rider_skip_stop', {
-                  p_task_id: active.id,
-                  p_order_id: stop.order_id,
-                  p_reason: reason,
-                });
-                if (error) throw error;
-                setNotice('Pickup skip request recorded.');
-                await refresh();
-              } catch (e) {
-                setError(errorMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            })();
-          },
+          onPress: () => void performVerifiedStopAction(stop, 'skip', reason),
         })),
         { text: 'Cancel', style: 'cancel' },
       ],
@@ -1276,36 +1316,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   async function completeStop(stop: TaskStop) {
     if (!active) return;
-
     showRiderAlert(
       'Confirm delivery',
       `Have you successfully delivered ${stop.order?.order_number ?? 'this package'} to the customer?`,
       [
         { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Mark delivered',
-          onPress: () => {
-            void (async () => {
-              setBusy(true);
-              setError('');
-              try {
-                const { error } = await supabase.rpc('rider_complete_stop', {
-                  p_task_id: active.id,
-                  p_order_id: stop.order_id,
-                  p_result: 'delivered',
-                  p_note: 'Delivered successfully',
-                });
-                if (error) throw error;
-                setNotice('Delivery completion recorded.');
-                await refresh();
-              } catch (e) {
-                setError(errorMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            })();
-          },
-        },
+        { text: 'Mark delivered', onPress: () => void performVerifiedStopAction(stop, 'deliver', 'Delivered successfully') },
       ],
     );
   }
