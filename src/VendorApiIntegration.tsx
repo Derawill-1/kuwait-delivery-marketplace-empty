@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import {supabase} from "./lib/supabase";
 import {M3Button} from "./components/ui/M3Components";
-type S={account:{status:string;available_balance:number;reserved_balance:number}|null;global_enabled:boolean;credentials:Array<{id:string;label:string;key_prefix:string;status:string}>;ledger:Array<{id:string;description:string;amount:number;balance_effect:string}>;webhooks:Array<{id:string;endpoint_url:string;status:string}>};
+type S={account:{status:string;billing_mode?:string}|null;global_enabled:boolean;credentials:Array<{id:string;label:string;key_prefix:string;status:string}>;webhooks:Array<{id:string;endpoint_url:string;status:string}>};
 export default function VendorApiIntegration(){
  const [s,setS]=useState<S|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[secret,setSecret]=useState(""),[label,setLabel]=useState("My online store"),[endpoint,setEndpoint]=useState(""),[events,setEvents]=useState(["order.status_changed","order.cancelled","order.returned"]);
  const call=async(body:Record<string,unknown>)=>{const {data,error:e}=await supabase.functions.invoke("vendor-api",{body});if(e||data?.error)throw new Error(data?.error?.message??e?.message??"Request failed.");return data;};
@@ -18,6 +18,6 @@ export default function VendorApiIntegration(){
 
  <div className="vendor-settings-card"><h3>Order status webhooks</h3><p>HTTPS endpoint; remains pending until reviewed and webhook delivery is activated.</p><input value={endpoint} onChange={e=>setEndpoint(e.target.value)} placeholder="https://your-store.example/rabta-webhook"/><div style={{display:"grid",gap:6}}>{["order.status_changed","order.cancelled","order.returned","payment.required","payment.settled"].map(ev=><label key={ev}><input type="checkbox" checked={events.includes(ev)} onChange={e=>setEvents(old=>e.target.checked?[...old,ev]:old.filter(x=>x!==ev))}/> {ev}</label>)}</div><M3Button disabled={busy||a.status!=="active"} onClick={()=>void run({action:"vendor_save_webhook",endpoint_url:endpoint,subscribed_events:events},"Webhook saved for review.")}>Save webhook</M3Button></div>
 
- <div className="vendor-settings-card"><h3>API ledger</h3>{s?.ledger.map(l=><div className="vendor-id" key={l.id}><span>{l.description}</span><strong>{l.balance_effect==="credit"?"+":"−"}{Number(l.amount).toFixed(3)} KWD</strong></div>)}{!s?.ledger.length&&<p>No API transactions yet.</p>}</div>
+
  </>}<M3Button className="vendor-text-button" disabled={busy} onClick={()=>void refresh()}>Refresh API status</M3Button></div>;
 }
