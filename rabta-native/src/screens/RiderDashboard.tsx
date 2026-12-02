@@ -159,12 +159,23 @@ const ARABIC_COPY: Record<string, string> = {
   'Could not open WhatsApp on this device.':'تعذر فتح واتساب على هذا الجهاز.','WhatsApp support':'دعم واتساب',
   'RABTA Rider Support':'دعم سائقي ربط','Could not open your email app.':'تعذر فتح تطبيق البريد الإلكتروني.',
   'Email support':'دعم البريد الإلكتروني','RABTA support contact details will appear here when configured by an authorized administrator.':'ستظهر بيانات التواصل مع دعم ربط هنا بعد إعدادها من مسؤول مخوّل.',
+  'Your account is awaiting approval. You may browse available deliveries, but cannot accept tasks yet.':'حسابك بانتظار الاعتماد. يمكنك تصفح طلبات التوصيل المتاحة، لكن لا يمكنك قبول المهام حتى الآن.',
+  'Accepted:':'تاريخ القبول:','Delivered:':'تاريخ التسليم:','Stop ':'المحطة ','Order ':'الطلب ','Distance:':'المسافة:',
+  'New delivery opportunities':'فرص توصيل جديدة','New delivery opportunity':'فرصة توصيل جديدة',
+  'A new order has entered the RABTA delivery queue. Open the app to check availability.':'تمت إضافة طلب جديد إلى قائمة توصيل ربط. افتح التطبيق للتحقق من توفره.',
+  'Have you successfully delivered ':'هل أكملت تسليم ',' to the customer?':' إلى العميل بنجاح؟',
+  'No active task':'لا توجد مهمة نشطة','Accepted deliveries will appear here.':'ستظهر عمليات التوصيل المقبولة هنا.',
+  'Customer delivery':'توصيل العميل','Vendor pickup':'استلام من المتجر','Delivery stop':'محطة التوصيل',
+  'No notifications yet.':'لا توجد إشعارات حتى الآن.','Cancel':'إلغاء',
   'RABTA update':'تحديث من ربط','Back to previous section':'العودة إلى القسم السابق','Stop ':'المحطة ','Order ':'الطلب ',
   'New delivery opportunity':'فرصة توصيل جديدة','A new order has entered the RABTA delivery queue. Open the app to check availability.':'تمت إضافة طلب جديد إلى قائمة توصيل ربط. افتح التطبيق للتحقق من توفره.',
 };
 function localizeRiderCopy(value: string, language: 'en' | 'ar') {
   if (language !== 'ar') return value;
-  return ARABIC_COPY[value] ?? value;
+  if (ARABIC_COPY[value]) return ARABIC_COPY[value];
+  return Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length).reduce(
+    (result,key)=>result.split(key).join(ARABIC_COPY[key]), value
+  );
 }
 function Text(props: React.ComponentProps<typeof NativeText>) {
   const { language, isRTL } = useRabtaPreferences();
@@ -430,7 +441,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   function chooseRiderImage(kind: 'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path') {
     const label = kind === 'civil_id_front_path' ? 'Civil ID front' : kind === 'civil_id_back_path' ? 'Civil ID back' : 'Profile photo';
-    Alert.alert('Add ' + label, 'Take a new photo or choose an existing image.', [
+    showRiderAlert('Add ' + label, 'Take a new photo or choose an existing image.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Take photo', onPress: () => void uploadRiderImage(kind, true) },
       { text: 'Choose image', onPress: () => void uploadRiderImage(kind, false) },
@@ -547,6 +558,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   }
 
 
+  function showRiderAlert(title: string, message: string, buttons?: Parameters<typeof Alert.alert>[2]) {
+    const localizedButtons = buttons?.map(button => button.text
+      ? { ...button, text: localizeRiderCopy(button.text, language) }
+      : button);
+    Alert.alert(localizeRiderCopy(title, language), localizeRiderCopy(message, language), localizedButtons);
+  }
+
   async function acceptTask(task: AvailableTask) {
     if (!riderApproved) {
       setError('Your Rider account must be approved before accepting deliveries.');
@@ -558,7 +576,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       return;
     }
 
-    Alert.alert(
+    showRiderAlert(
       'Confirm task acceptance',
       'By accepting, you commit to completing this delivery or every delivery in the batch. You cannot cancel an accepted task yourself. Emergencies require RABTA platform review and approval. Do you agree?',
       [
@@ -827,7 +845,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   async function pickupStop(stop: TaskStop) {
     if (!active) return;
 
-    Alert.alert(
+    showRiderAlert(
       'Confirm package pickup',
       `Have you collected ${stop.order?.order_number ?? 'this package'} from the vendor?`,
       [
@@ -875,7 +893,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       'Other',
     ];
 
-    Alert.alert(
+    showRiderAlert(
       'Why are you skipping this pickup?',
       'Select the reason that best describes the situation.',
       [
@@ -910,7 +928,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   async function completeStop(stop: TaskStop) {
     if (!active) return;
 
-    Alert.alert(
+    showRiderAlert(
       'Confirm delivery',
       `Have you successfully delivered ${stop.order?.order_number ?? 'this package'} to the customer?`,
       [
