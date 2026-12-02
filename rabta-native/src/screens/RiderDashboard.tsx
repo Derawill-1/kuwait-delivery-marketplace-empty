@@ -1164,10 +1164,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       {!!notice && <Text style={styles.success}>{notice}</Text>}
 
       {loading ? (
-        <View style={styles.loader}>
-          <ActivityIndicator size="large" color={RABTA_COLORS.primary} />
-          <Text style={styles.muted}>Loading your deliveries...</Text>
-        </View>
+        <View style={{ flex: 1 }} />
       ) : (
         <ScrollView
           ref={scrollRef}
