@@ -5,7 +5,7 @@ import { M3Button } from './components/ui/M3Components';
 type Preview = Record<string, number | boolean>;
 const confirmationPhrase = 'RESET RABTA TEST ENVIRONMENT';
 const labels: Record<string,string> = {
-  owner_login_preserved:'Owner login preserved',other_auth_identities_to_delete:'Other Auth logins to delete',
+  owner_login_preserved:'Owner login preserved',other_auth_identities_to_delete:'Other Auth logins to delete',rider_private_documents:'Private rider documents',
   vendor_profiles:'Vendor profiles',rider_profiles:'Rider profiles',delivery_orders:'Delivery orders',
   delivery_batches:'Delivery batches',rider_tasks:'Rider tasks',vendor_wallets:'Vendor wallets',
   vendor_wallet_transactions:'Wallet transactions',vendor_payments:'Vendor payment records',
