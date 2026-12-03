@@ -1,0 +1,24 @@
+name: Verify RABTA web
+# Runs only when web source changes on this working branch: type-check, source audit and production build.
+on:
+  push:
+    branches: [rabta/native-suite-consolidated]
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+      - 'package.json'
+      - 'vite.config.*'
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:source-audit
+      - run: npm run build
