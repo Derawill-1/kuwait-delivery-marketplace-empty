@@ -11,7 +11,7 @@ const labels: Record<string,string> = {
   vendor_wallet_transactions:'Wallet transactions',vendor_payments:'Vendor payment records',
   rider_earnings:'Rider earnings',rider_payouts:'Rider payouts',api_accounts:'Vendor API accounts',
   api_credentials:'API credentials',api_ledger:'API ledger',api_topups:'API top-ups',api_webhooks:'API webhooks',
-  audit_history:'Audit history',automation_history:'Automation history',compliance_incidents:'Compliance incidents',
+  audit_history:'Audit history selected for deletion',audit_history_preserved:'Audit history preserved',automation_history:'Automation history',compliance_incidents:'Compliance incidents',
   support_cases:'Support cases',vendor_status_requests:'Vendor status requests',admin_staff_to_remove:'Other Admin staff'
 };
 export default function AdminTestDataReset() {
@@ -34,7 +34,16 @@ export default function AdminTestDataReset() {
     setBusy(true); setError(''); setNotice('');
     try {
       const {data,error:e} = await supabase.functions.invoke('owner-environment-reset',{body:{confirmation:confirmationPhrase}});
-      if(e||data?.error) throw e??new Error(data?.error??'Environment reset failed.');
+      if(e) {
+        let detail = e.message || 'Environment reset failed.';
+        try {
+          const response = (e as { context?: Response }).context;
+          const payload = response ? await response.clone().json() as { error?: string } : null;
+          if (payload?.error) detail = payload.error;
+        } catch { /* Keep the original error when no structured response is available. */ }
+        throw new Error(detail);
+      }
+      if(data?.error) throw new Error(String(data.error));
       setResult(data);setPreview(null);setPhrase('');
       setNotice('Fresh environment reset completed. The Platform Owner login and platform configuration were preserved.');
     } catch(e) { setError(e instanceof Error?e.message:String(e)); }
@@ -42,7 +51,7 @@ export default function AdminTestDataReset() {
   }
   return <section className="admin-panel">
     <h2>Fresh test environment</h2>
-    <p className="admin-muted">Owner-only destructive reset. Removes all non-Owner Auth identities, Rider and Vendor profiles, orders, finance, operations, compliance, automation and audit records, plus private rider documents. Preserves the Platform Owner login, owner role, admin roles, platform settings, payment receiving accounts, pricing and payout configuration, and rider help content.</p>
+    <p className="admin-muted">Owner-only destructive reset. Removes all non-Owner Auth identities, Rider and Vendor profiles, orders, finance, operations, compliance and automation test records, plus private rider documents. Preserves the Platform Owner login, owner role, admin roles, complete audit history, platform settings, payment receiving accounts, pricing and payout configuration, and rider help content.</p>
     {error && <div className="admin-error">{error}</div>}
     {notice && <div className="admin-success">{notice}</div>}
     {result&&<div className="admin-success"><strong>Reset report</strong><p>Non-owner logins removed: {result.auth_users_removed??0}</p><p>Private rider documents removed: {result.private_documents_removed??0}</p><p>Database removal report: {JSON.stringify(result.database?.financial_and_operational_records_removed??{})}</p></div>}
