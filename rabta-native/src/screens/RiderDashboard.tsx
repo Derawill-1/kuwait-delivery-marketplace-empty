@@ -19,6 +19,11 @@ import RabtaMap from '../components/RabtaMap';
 import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
 import { RABTA_COLORS } from '../lib/designTokens';
 
+// Show both references: RABTA (RBT-00001) and the vendor's own (PP-00001).
+function refLabel(rbt?: string | null, vendorRef?: string | null) {
+  return [rbt, vendorRef].filter(Boolean).join(' · ');
+}
+
 type Props = {
   canAcceptTasks: boolean;
   onSignOut?: () => void;
@@ -27,6 +32,7 @@ type Props = {
 type Stop = {
   order_id: string;
   order_number: string;
+  vendor_order_number?: string | null;
   customer_name: string;
   delivery_address: string;
   delivery_lat: number | null;
@@ -46,6 +52,7 @@ type AvailableTask = {
   rider_pay?: number | null;
   order_id?: string;
   order_number?: string;
+  vendor_order_number?: string | null;
   batch_number?: string | null;
   pickup_address: string;
   pickup_lat: number | null;
@@ -83,6 +90,7 @@ type TaskStop = {
   stop_status: string;
   order?: {
     order_number: string;
+    vendor_order_number?: string | null;
     customer_name: string;
     delivery_address: string;
     vendor_serial?: number | null;
@@ -443,6 +451,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [active, setActive] = useState<ActiveTask | null>(null);
   const [stops, setStops] = useState<TaskStop[]>([]);
   const [history, setHistory] = useState<HistoryTask[]>([]);
+  const [historyRefs, setHistoryRefs] = useState<Record<string, { label?: string | null; orders?: { vendor_order_number?: string | null; rbt?: string | null }[] }>>({});
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -545,6 +554,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setAvailable((results[0].data ?? []) as AvailableTask[]);
       setActive((results[1].data ?? null) as ActiveTask | null);
       setHistory((results[2].data ?? []) as HistoryTask[]);
+      // Reference numbers for History cards (non-blocking: cards still render without them).
+      const refResult = await supabase.rpc('rider_task_history', { p_limit: 200 });
+      if (!refResult.error) {
+        setHistoryRefs(Object.fromEntries(((refResult.data ?? []) as any[]).map(row => [String(row.task_id), { label: row.label, orders: row.orders }])));
+      }
       setSupportSettings(Object.fromEntries((results[3].data ?? []).map((item:any)=>[item.setting_key,String(item.setting_value ?? '')])));
       setHelpArticles((results[4].data ?? []) as Record<string, any>[]);
 
@@ -1022,11 +1036,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>{task.vendor_name || 'RABTA vendor'}</Text>
             <Text style={styles.muted}>
-              {batch ? `Bulk order · ${taskStops.length} orders` : `Order ${task.order_number ?? ''}`}
+              {batch ? `Bulk order · ${taskStops.length} orders` : `Order ${refLabel(task.order_number, task.vendor_order_number)}`}
             </Text>
             {batch ? taskStops.map((stop, index) => (
               <Text key={stop.order_id} style={styles.muted}>
-                {index + 1}. {stop.order_number}
+                {index + 1}. {refLabel(stop.order_number, stop.vendor_order_number)}
               </Text>
             )) : null}
             <Text style={styles.address}>{task.pickup_address || 'Vendor location'}</Text>
@@ -1125,7 +1139,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             const done = pickupResolved.includes(status);
             return (
               <View key={stop.order_id} style={styles.stopCard}>
-                <Text style={styles.stopTitle}>{index + 1}. {stop.order?.order_number ?? 'Order'}</Text>
+                <Text style={styles.stopTitle}>{index + 1}. {refLabel(stop.order?.order_number, stop.order?.vendor_order_number) || 'Order'}</Text>
                 <Text style={styles.muted}>{done ? (status === 'skipped' ? 'Reported / skipped' : 'Pickup confirmed') : 'Awaiting vendor handover'}</Text>
                 {status === 'pending' ? (
                   <View style={styles.stopActions}>
@@ -1160,7 +1174,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.fieldLabel}>CUSTOMER DELIVERY</Text>
-            <Text style={styles.cardTitle}>Order {currentStop?.order?.order_number ?? ''}</Text>
+            <Text style={styles.cardTitle}>Order {refLabel(currentStop?.order?.order_number, currentStop?.order?.vendor_order_number)}</Text>
             <Text style={styles.muted}>Delivery {safeIndex + 1} of {deliveryStops.length}</Text>
           </View>
           <Text style={styles.tag}>{currentStatus.replace(/_/g, ' ')}</Text>
@@ -1497,6 +1511,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         <Text style={styles.cardTitle}>
           {task.task_type === 'batch' ? 'Bulk delivery' : 'Delivery task'}
         </Text>
+        {historyRefs[task.id]?.label ? (
+          <Text style={styles.muted}>
+            {historyRefs[task.id]?.label}
+            {(historyRefs[task.id]?.orders ?? []).map(o => o.vendor_order_number).filter(Boolean).length
+              ? ' · ' + (historyRefs[task.id]?.orders ?? []).map(o => o.vendor_order_number).filter(Boolean).join(', ')
+              : ''}
+          </Text>
+        ) : null}
         <Text style={[styles.status, { color: '#23834D' }]}>
           ●  {task.status.replace(/_/g, ' ')}
         </Text>

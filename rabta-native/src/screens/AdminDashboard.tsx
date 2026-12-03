@@ -19,6 +19,7 @@ type ResetPreview = {
 type ResetResult = {success?:boolean;auth_users_removed?:number;private_documents_removed?:number;database?:Record<string,unknown>};
 
 const NATIVE_AR:Record<string,string>={
+  'Search RBT-… or vendor reference':'ابحث برقم RBT أو رقم التاجر','Bulk':'مجمّع',
   "Overview": "نظرة عامة",
   "Operations": "العمليات",
   "Customer care": "خدمة العملاء",
@@ -298,6 +299,8 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [section, setSection] = useState<Section>('overview');
+  const [opInput, setOpInput] = useState('');
+  const [opQuery, setOpQuery] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -396,7 +399,10 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         setRows([]);
       } else if (section === 'operations') {
         if (!can('orders.view') && !can('tasks.manage')) throw new Error('Your role does not have operations access.');
-        const { data, error: e } = await supabase.rpc('rabta_admin_list_operations', { p_status: null, p_limit: 100 });
+        const searching = opQuery.trim().length >= 2;
+        const { data, error: e } = searching
+          ? await supabase.rpc('rabta_admin_search_orders', { p_query: opQuery.trim(), p_limit: 100 })
+          : await supabase.rpc('rabta_admin_list_operations', { p_status: null, p_limit: 100 });
         if (e) throw e;
         setRows((data ?? []) as Row[]);
       } else if (section === 'people') {
@@ -454,7 +460,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
     } finally {
       setLoading(false);
     }
-  }, [section, permissions, isOwner]);
+  }, [section, permissions, isOwner, opQuery]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -535,7 +541,16 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
             {target ? <Text style={st.metricHint}>Open workspace →</Text> : null}
           </Pressable>;
         })}</View>}
-        {!loading && !error && section === 'operations' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.order_id ?? r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number ?? r.full_name ?? r.business_name ?? r.name ?? 'RABTA record')}</Text><Text style={st.copy}>Status: {String(r.status ?? '—')} · Vendor: {String(r.vendor_name ?? '—')}</Text><Text style={st.copy}>Rider: {String(r.rider_name ?? 'Unassigned')}{r.rider_status ? ` · Task: ${String(r.rider_status)}` : ''}</Text><Text style={st.copy}>Customer: {String(r.customer_name ?? '—')} · Scheduled: {String(r.scheduled_date ?? '—')}</Text></View>))}
+        {section === 'operations' && (
+          <View style={st.card}>
+            <TextInput value={opInput} onChangeText={setOpInput} onSubmitEditing={() => setOpQuery(opInput)} placeholder="Search RBT-… or vendor reference" autoCapitalize="characters" style={st.input} />
+            <View style={st.actions}>
+              <Pressable style={st.smallButton} onPress={() => setOpQuery(opInput)}><Text style={st.secondaryText}>Search</Text></Pressable>
+              {opQuery ? <Pressable style={st.smallButton} onPress={() => { setOpInput(''); setOpQuery(''); }}><Text style={st.secondaryText}>Clear</Text></Pressable> : null}
+            </View>
+          </View>
+        )}
+        {!loading && !error && section === 'operations' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.order_id ?? r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number ?? r.full_name ?? r.business_name ?? r.name ?? 'RABTA record')}{r.vendor_order_number ? ` · ${String(r.vendor_order_number)}` : ''}{r.is_bulk ? ' · Bulk' : ''}</Text><Text style={st.copy}>Status: {String(r.status ?? '—')} · Vendor: {String(r.vendor_name ?? '—')}</Text><Text style={st.copy}>Rider: {String(r.rider_name ?? 'Unassigned')}{r.rider_status ? ` · Task: ${String(r.rider_status)}` : ''}</Text><Text style={st.copy}>Customer: {String(r.customer_name ?? '—')} · Scheduled: {String(r.scheduled_date ?? '—')}</Text></View>))}
         {!loading && !error && section === 'people' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.full_name ?? r.business_name ?? r.name ?? 'RABTA account')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k, v]) => !['id', 'user_id', 'order_number', 'full_name', 'business_name', 'name'].includes(k) && v !== null && typeof v !== 'object').slice(0, 5).map(([k, v]) => k.replaceAll('_', ' ') + ': ' + String(v)).join(' · ')}</Text></View>))}
         {!loading && !error && ['support','finance','compliance','automation','staff','audit','settings'].includes(section) && <View>
           {section==='support' && can('support.manage') && <View style={st.card}><Text style={st.rowTitle}>Create customer-care case</Text>
