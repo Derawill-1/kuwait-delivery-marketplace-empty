@@ -1,6 +1,7 @@
 import { RiderJobsScreen, RiderHistoryScreen, RiderAccountScreen, RiderHelpScreen, RiderBackBar } from './RiderScreens';
 import { RiderTabs } from './RiderTabs';
 import RiderEarnings from './RiderEarnings';
+import { stopLabel } from './riderJobHelpers';
 
 
 import { useRiderDialogs, } from './RiderDialogs';
@@ -799,7 +800,7 @@ void routeError;
         p_order_id: stop.order_id,
       });
       if (pickupError) throw pickupError;
-      setNotice(`Pickup confirmed for ${stop.order?.order_number ?? "package"}.`);
+      setNotice(`Pickup confirmed for ${stopLabel(stop) || "package"}.`);
       await refreshAll(userId!);
     } catch (e) {
       setError(messageOf(e));
@@ -825,7 +826,7 @@ void routeError;
       "Other",
     ];
 
-    const picked = await dlg.reason(`Why are you skipping ${stop.order?.order_number ?? "this package"}?`, reasons);
+    const picked = await dlg.reason(`Why are you skipping ${stopLabel(stop) || "this package"}?`, reasons);
     if (!picked) return;
     const reason = picked;
 
@@ -838,7 +839,7 @@ void routeError;
         p_reason: reason,
       });
       if (skipError) throw skipError;
-      setNotice(`${stop.order?.order_number ?? "Package"} skipped: ${reason}`);
+      setNotice(`${stopLabel(stop) || "Package"} skipped: ${reason}`);
       await refreshAll(userId!);
     } catch (e) {
       setError(messageOf(e));
@@ -849,7 +850,7 @@ void routeError;
 
   async function completeStop(stop: TaskStop) {
     if (!activeTask) return;
-    const out = await dlg.stopResult(`Stop ${stop.stop_sequence} · ${stop.order?.order_number ?? "delivery"}`, stop.order_id);
+    const out = await dlg.stopResult(`Stop ${stop.stop_sequence} · ${stopLabel(stop) || "delivery"}`, stop.order_id);
     if (!out) return;
     const normalized = out.result;
     const note = out.note;
