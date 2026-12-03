@@ -92,7 +92,7 @@ export function LandingSections({ language, vendorLabel, riderLabel, onVendor, o
       <section className="lp-section lp-cta">
         <h2>{t.ready}</h2>
         <div className="lp-cta-actions">
-          <M3Button type="button" className="button button-primary button-large" onClick={onVendor}>{vendorLabel}</M3Button>
+          <a className="button button-primary button-large" href="/vendor">{vendorLabel}</a>
           <M3Button type="button" className="button button-outline button-large" onClick={onRider}>{riderLabel}</M3Button>
         </div>
       </section>
