@@ -110,6 +110,13 @@ type Tab = 'available' | 'active' | 'history' | 'earnings' | 'help' | 'profile' 
 
 const ARABIC_COPY: Record<string, string> = {
   'RIDER APP':'تطبيق السائق',
+  'Jobs':'المهام','Current':'الحالية','Your earnings':'أرباحك','Distance':'المسافة','Orders':'الطلبات','Bulk':'مجمّع','Single':'فردي',
+  'Pickup':'الاستلام','Delivery':'التوصيل','Waiting for approval':'بانتظار الاعتماد',
+  'Approved riders can accept jobs. You can browse in the meantime.':'يمكن للسائقين المعتمدين قبول المهام. يمكنك التصفح في الوقت الحالي.',
+  'Resume current delivery':'متابعة التوصيل الحالي','IN PROGRESS':'قيد التنفيذ','Help & training':'المساعدة والتدريب',
+  'Instant':'فوري','Same day':'في اليوم نفسه','Recent earnings':'آخر الأرباح','No earnings recorded yet.':'لا توجد أرباح مسجلة بعد.',
+  'Open help articles, training guides and support contacts.':'افتح مقالات المساعدة وأدلة التدريب وجهات الدعم.',
+  'Packages':'الطرود','Pickup stage':'مرحلة الاستلام','Delivery stage':'مرحلة التوصيل',
   'PICKUP':'الاستلام',
   'DELIVERY':'التوصيل',
   'No active delivery':'لا توجد مهمة توصيل نشطة',
@@ -451,6 +458,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [active, setActive] = useState<ActiveTask | null>(null);
   const [stops, setStops] = useState<TaskStop[]>([]);
   const [history, setHistory] = useState<HistoryTask[]>([]);
+  const [earningRows, setEarningRows] = useState<Record<string, any>[]>([]);
   const [historyRefs, setHistoryRefs] = useState<Record<string, { label?: string | null; orders?: { vendor_order_number?: string | null; rbt?: string | null }[] }>>({});
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -554,6 +562,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setAvailable((results[0].data ?? []) as AvailableTask[]);
       setActive((results[1].data ?? null) as ActiveTask | null);
       setHistory((results[2].data ?? []) as HistoryTask[]);
+      const earnResult = await supabase.rpc('rider_my_earnings', { p_limit: 50 });
+      if (!earnResult.error) setEarningRows((earnResult.data ?? []) as Record<string, any>[]);
       // Reference numbers for History cards (non-blocking: cards still render without them).
       const refResult = await supabase.rpc('rider_task_history', { p_limit: 200 });
       if (!refResult.error) {
@@ -1030,46 +1040,69 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     const eta = Number(task.roadMinutes ?? task.eta_minutes ?? taskStops.reduce((sum, stop) => sum + Number(stop.eta_minutes ?? 0), 0));
     const hasPickupPin = task.pickup_lat != null && task.pickup_lng != null;
 
+    const orderCount = batch ? taskStops.length : 1;
+    const whenLabel = task.schedule_type === 'scheduled' ? `Scheduled · ${task.scheduled_date ?? ''}` : task.schedule_type === 'same_day' ? 'Same day' : 'Instant';
+    const windowLabel = task.window_start ? ` · ${String(task.window_start).slice(0, 5)}–${String(task.window_end ?? '').slice(0, 5)}` : '';
     return (
-      <View key={task.task_key} style={styles.card}>
+      <View key={task.task_key} style={styles.jobCard}>
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>{task.vendor_name || 'RABTA vendor'}</Text>
-            <Text style={styles.muted}>
-              {batch ? `Bulk order · ${taskStops.length} orders` : `Order ${refLabel(task.order_number, task.vendor_order_number)}`}
-            </Text>
-            {batch ? taskStops.map((stop, index) => (
-              <Text key={stop.order_id} style={styles.muted}>
-                {index + 1}. {refLabel(stop.order_number, stop.vendor_order_number)}
-              </Text>
-            )) : null}
-            <Text style={styles.address}>{task.pickup_address || 'Vendor location'}</Text>
-            <Text style={styles.muted}>
-              {distance > 0 ? `${distance.toFixed(1)} km` : 'Distance pending'}
-              {eta > 0 ? ` · ${Math.round(eta)} min` : ''}
-              {pay > 0 ? ` · ${pay.toFixed(3)} KWD` : ''}
-            </Text>
+            <Text style={styles.refText}>{batch ? (task.batch_number ?? '') : refLabel(task.order_number, task.vendor_order_number)}</Text>
           </View>
-          <Text style={styles.tag}>{batch ? 'Bulk' : 'Single'}</Text>
+          <Text style={[styles.chip, batch && styles.chipAccent]}>{batch ? 'Bulk' : 'Single'}</Text>
         </View>
+        {batch ? (
+          <View style={styles.refList}>
+            {taskStops.map((stop, index) => (
+              <Text key={stop.order_id} style={styles.muted}>{index + 1}. {stop.vendor_order_number || stop.order_number}</Text>
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.payRow}>
+          <View>
+            <Text style={styles.fieldLabel}>YOUR EARNINGS</Text>
+            <Text style={styles.payAmount}>{pay > 0 ? pay.toFixed(3) : '—'} <Text style={styles.payUnit}>KWD</Text></Text>
+          </View>
+        </View>
+        <View style={styles.statRow}>
+          <View style={styles.stat}><Text style={styles.statValue}>{distance > 0 ? `${distance.toFixed(1)} km` : '—'}</Text><Text style={styles.statLabel}>Distance</Text></View>
+          <View style={styles.stat}><Text style={styles.statValue}>{eta > 0 ? `${Math.round(eta)} min` : '—'}</Text><Text style={styles.statLabel}>ETA</Text></View>
+          <View style={styles.stat}><Text style={styles.statValue}>{orderCount}</Text><Text style={styles.statLabel}>Orders</Text></View>
+        </View>
+        <Text style={styles.muted}>{whenLabel}{windowLabel}</Text>
+        <Text style={styles.address}>{task.pickup_address || 'Vendor location'}</Text>
         {hasPickupPin ? (
-          <RabtaMap height={190} points={[
+          <RabtaMap height={150} points={[
             { lat: task.pickup_lat, lng: task.pickup_lng, label: task.vendor_name || localizeRiderCopy('Vendor pickup', language), color: '#16834a' },
           ]} />
         ) : (
           <View style={styles.stopCard}><Text style={styles.muted}>Pickup map unavailable</Text></View>
         )}
-        <Text style={styles.muted}>
-          {task.schedule_type === 'scheduled'
-            ? `Scheduled: ${task.scheduled_date ?? 'Date pending'}`
-            : 'Instant / same-day delivery'}
-          {task.window_start ? ` · ${task.window_start}–${task.window_end}` : ''}
-        </Text>
+        {!riderApproved ? <Text style={styles.notice}>Approved riders can accept jobs. You can browse in the meantime.</Text> : null}
         <Button
           label={busy ? 'Please wait...' : 'Accept order'}
           disabled={busy || !riderApproved || !!active}
           onPress={() => void acceptTask(task)}
         />
+      </View>
+    );
+  }
+
+  function renderTaskProgress(phase: 'pickup' | 'delivery', done: number, total: number) {
+    const ref = stops.length > 1 ? `Bulk · ${stops.length} orders` : refLabel(stops[0]?.order?.order_number, stops[0]?.order?.vendor_order_number);
+    const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    return (
+      <View style={styles.progressBlock}>
+        <View style={styles.cardHeader}>
+          <Text style={styles.refText}>{ref}</Text>
+          <Text style={styles.chipBlue}>IN PROGRESS</Text>
+        </View>
+        <View style={styles.stepRow}>
+          <Text style={[styles.stepLabel, phase === 'pickup' && styles.stepLabelOn]}>1 · Pickup stage</Text>
+          <Text style={[styles.stepLabel, phase === 'delivery' && styles.stepLabelOn]}>2 · Delivery stage</Text>
+        </View>
+        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${pct}%` }]} /></View>
       </View>
     );
   }
@@ -1110,6 +1143,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     if (active.status === 'accepted' || !pickupPhaseDone) {
       return (
         <View style={styles.card}>
+          {renderTaskProgress('pickup', stops.filter(stop => pickupResolved.includes(stop.stop_status)).length, stops.length)}
           <Text style={styles.fieldLabel}>VENDOR DETAILS</Text>
           <Text style={styles.cardTitle}>{vendorName}</Text>
           {!!vendorDetails.vendor_number && <Text style={styles.muted}>{String(vendorDetails.vendor_number)}</Text>}
@@ -1171,6 +1205,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
     return (
       <View style={styles.card}>
+        {renderTaskProgress('delivery', deliveryStops.filter(stop => ['delivered', 'failed', 'returned'].includes(stop.stop_status)).length, deliveryStops.length)}
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.fieldLabel}>CUSTOMER DELIVERY</Text>
@@ -1576,6 +1611,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />
           }
         >
+          {tab === 'available' && active ? (
+            <Pressable accessibilityRole="button" onPress={() => setTab('active')} style={styles.resumeCard}>
+              <Text style={styles.resumeKicker}>IN PROGRESS</Text>
+              <Text style={styles.resumeTitle}>Resume current delivery</Text>
+              <Text style={styles.resumeSub}>{String(active.status).replace(/_/g, ' ')} →</Text>
+            </Pressable>
+          ) : null}
           {tab === 'available' && (
             available.length
               ? available.map(renderAvailable)
@@ -1619,6 +1661,16 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <Text style={styles.muted}>Available balance: {Number(payoutOverview.available_balance ?? payoutOverview.available_amount ?? payoutOverview.available ?? 0).toFixed(3)} KWD</Text>
               <Text style={styles.muted}>Reserved / processing: {Number(payoutOverview.reserved_balance ?? payoutOverview.processing_amount ?? payoutOverview.processing ?? 0).toFixed(3)} KWD</Text>
               <Text style={styles.muted}>Total paid: {Number(payoutOverview.paid_balance ?? payoutOverview.paid_amount ?? payoutOverview.paid ?? 0).toFixed(3)} KWD</Text>
+              <Text style={styles.fieldLabel}>{'RECENT EARNINGS'}</Text>
+              {earningRows.length ? earningRows.slice(0, 15).map((row, i) => (
+                <View key={String(row.id ?? i)} style={styles.stopCard}>
+                  <View style={styles.cardHeader}>
+                    <Text style={styles.stopTitle}>{refLabel(row.order_number, row.vendor_order_number) || 'Delivery'}</Text>
+                    <Text style={styles.stopTitle}>{Number(row.amount ?? 0).toFixed(3)} KWD</Text>
+                  </View>
+                  <Text style={styles.muted}>{row.vendor_name ? `${row.vendor_name} · ` : ''}{String(row.status ?? '').replace(/_/g, ' ')} · {row.created_at ? new Date(row.created_at).toLocaleDateString() : ''}</Text>
+                </View>
+              )) : <Text style={styles.muted}>No earnings recorded yet.</Text>}
               <Text style={styles.fieldLabel}>REQUEST A WITHDRAWAL</Text>
               <TextInput value={withdrawalAmount} onChangeText={setWithdrawalAmount} keyboardType="decimal-pad" placeholder="Amount in KWD" style={styles.accountInput}/>
               <Button label={accountBusy ? 'Please wait…' : 'Submit withdrawal request'} disabled={accountBusy} onPress={() => void requestPayout()}/>
@@ -1628,6 +1680,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           )}
           {tab === 'profile' && (
             <>
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Help & training</Text>
+                <Text style={styles.muted}>Open help articles, training guides and support contacts.</Text>
+                <Button label="Help & training" onPress={() => setTab('help')} />
+              </View>
               <View style={styles.card}>
                 <View style={styles.cardHeader}><Text style={styles.cardTitle}>Personal & vehicle profile</Text><Text style={styles.tag}>Profile</Text></View>
                 <Text style={styles.muted}>Keep your personal and vehicle information accurate so RABTA can identify and contact you.</Text>
@@ -1682,15 +1739,19 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       )}
       {tab !== 'alerts' ? <View style={styles.bottomTabs}>
         {([
-          ['available', 'Home', '⌂'], ['history', 'History', '↺'],
-          ['earnings', 'Earnings', '↗'], ['help', 'Help', '?'], ['profile', 'Account', '♙'],
-        ] as const).map(([value, label, glyph]) => (
-          <Pressable key={value} accessibilityRole="tab" accessibilityLabel={localizeRiderCopy(label, language)} accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={styles.bottomTab}>
-            <Text accessible={false} style={[styles.bottomTabIcon, tab === value && styles.bottomTabTextActive]}>{glyph}</Text>
-            <Text numberOfLines={1} style={[styles.bottomTabText, tab === value && styles.bottomTabTextActive]}>{label}</Text>
-            {tab === value ? <View style={styles.bottomTabIndicator} /> : null}
+          ['available', 'Jobs', '⌂'], ['active', 'Current', '➤'], ['history', 'History', '↺'],
+          ['earnings', 'Earnings', '↗'], ['profile', 'Account', '♙'],
+        ] as const).map(([value, label, glyph]) => {
+          const selected = tab === value || (value === 'profile' && tab === 'help');
+          return (
+          <Pressable key={value} accessibilityRole="tab" accessibilityLabel={localizeRiderCopy(label, language)} accessibilityState={{ selected }} onPress={() => setTab(value)} style={styles.bottomTab}>
+            <Text accessible={false} style={[styles.bottomTabIcon, selected && styles.bottomTabTextActive]}>{glyph}</Text>
+            <Text numberOfLines={1} style={[styles.bottomTabText, selected && styles.bottomTabTextActive]}>{label}</Text>
+            {value === 'active' && active && !selected ? <View style={styles.tabBadge} /> : null}
+            {selected ? <View style={styles.bottomTabIndicator} /> : null}
           </Pressable>
-        ))}
+          );
+        })}
       </View> : null}
     </View>
   );
@@ -1721,7 +1782,7 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
   signOutText: { color: '#FFFFFF', fontWeight: '700' },
   headerNotification: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: '#78978C', alignItems: 'center', justifyContent: 'center', position: 'relative' },
   headerNotificationIcon: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
-  notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: 'RABTA_COLORS.accent', borderWidth: 1, borderColor: RABTA_COLORS.primary },
+  notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: RABTA_COLORS.accent, borderWidth: 1, borderColor: RABTA_COLORS.primary },
   signOutAccount: { borderWidth: 1, borderColor: isDark ? '#805B5B' : '#D9BABA', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 2, marginBottom: 18, backgroundColor: isDark ? '#302020' : '#FFF9F8' },
   signOutAccountText: { color: isDark ? '#F0B5B5' : '#8B3434', fontWeight: '800', fontSize: 14 },
   accountInput: { borderWidth: 1, borderColor: isDark ? '#40564A' : '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: isDark ? '#E3ECE6' : '#26342C', backgroundColor: isDark ? '#1B2822' : '#FFFFFF' },
@@ -1902,4 +1963,28 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
     justifyContent: 'center',
     gap: 12,
   },
+  jobCard: { backgroundColor: isDark ? '#1B2822' : '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: isDark ? '#34483D' : '#E3E8E6', padding: 18, marginBottom: 16, gap: 12 },
+  refText: { color: isDark ? '#E3ECE6' : '#0E1A2B', fontWeight: '800', fontSize: 14, marginTop: 2 },
+  refList: { gap: 2 },
+  chip: { backgroundColor: isDark ? '#12352D' : '#E6F6F1', color: isDark ? '#2DD4A8' : '#00574A', fontWeight: '800', fontSize: 12, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' },
+  chipAccent: { backgroundColor: isDark ? '#3A2A06' : '#FFF3D6', color: isDark ? '#FFB020' : '#6B4600' },
+  chipBlue: { backgroundColor: '#EAF2FF', color: '#174A91', fontWeight: '800', fontSize: 11, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden', letterSpacing: 1 },
+  payRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  payAmount: { color: isDark ? '#F1F5F2' : '#0E1A2B', fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
+  payUnit: { fontSize: 14, fontWeight: '700', color: isDark ? '#AAB9AF' : '#5B6B77' },
+  statRow: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, backgroundColor: isDark ? '#14201A' : '#F6F8F7', borderRadius: 14, paddingVertical: 10, alignItems: 'center' },
+  statValue: { color: isDark ? '#F1F5F2' : '#0E1A2B', fontWeight: '800', fontSize: 15 },
+  statLabel: { color: isDark ? '#AAB9AF' : '#5B6B77', fontSize: 11, fontWeight: '600', marginTop: 2 },
+  progressBlock: { backgroundColor: '#EAF2FF', borderColor: '#8DB5F2', borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 14, gap: 8 },
+  stepRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  stepLabel: { color: '#5B7BA8', fontWeight: '700', fontSize: 12 },
+  stepLabelOn: { color: '#174A91', fontWeight: '900' },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: '#CFE0F7', overflow: 'hidden' },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: '#174A91' },
+  resumeCard: { backgroundColor: '#174A91', borderRadius: 22, padding: 18, marginBottom: 16, gap: 4 },
+  resumeKicker: { color: '#BFD6F5', fontSize: 11, fontWeight: '800', letterSpacing: 2 },
+  resumeTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  resumeSub: { color: '#DCE9FB', fontWeight: '700', textTransform: 'capitalize' },
+  tabBadge: { position: 'absolute', top: 4, right: '30%', width: 9, height: 9, borderRadius: 5, backgroundColor: '#174A91' },
 });
