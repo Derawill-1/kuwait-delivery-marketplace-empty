@@ -1,6 +1,11 @@
 name: Build RABTA static preview
 
 on:
+  push:
+    branches:
+      - rabta/native-suite-consolidated
+    paths:
+      - '.github/workflows/build-rabta-static-preview.yml'
   workflow_dispatch:
 
 permissions:
