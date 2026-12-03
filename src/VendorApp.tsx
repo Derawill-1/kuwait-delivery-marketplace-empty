@@ -1,6 +1,7 @@
 import { useAutoTranslate } from './lib/autoTranslate';
 import { VendorPayDialog } from './VendorPayDialog';
 import { VendorWallet } from './VendorWallet';
+import VendorApiIntegration from './VendorApiIntegration';
 import { VendorAlerts } from './VendorAlerts';
 import { VendorCancelDialog } from './VendorCancelDialog';
 import { reverseGeocode } from './lib/geocode';
