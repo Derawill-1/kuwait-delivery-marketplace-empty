@@ -9,6 +9,10 @@ for (const role of ['rider', 'vendor', 'admin']) {
   assert.ok(existsSync(`public/icons/rabta-${role}-192.png`), `Missing ${role} launcher icon`);
   assert.ok(existsSync(`public/icons/rabta-${role}-512.png`), `Missing ${role} high-resolution icon`);
 }
+for (const role of ['rider', 'vendor', 'admin']) {
+  assert.ok(existsSync(`rabta-native/assets/icon-${role}.png`), `Missing ${role} native app icon`);
+  assert.ok(existsSync(`rabta-native/assets/adaptive-${role}.png`), `Missing ${role} Android adaptive icon`);
+}
 assert.ok(existsSync('public/icons/rabta-master.svg'), 'Missing shared RABTA master logo');
 
 has('src/main.tsx', /RiderSplash role="rider"/, 'Rider route must show its branded splash');
@@ -37,8 +41,8 @@ has('src/AdminApp.tsx', /section==='Account'/, 'Admin must have an Account secti
 has('src/AdminApp.tsx', /className="admin-summary-card".*?onClick=/s, 'Admin dashboard metric cards must navigate');
 has('src/AdminApp.tsx', /window\.setTimeout\(\(\)=>void load\(section\),250\)/, 'Admin search must debounce and refresh');
 
-has('rabta-native/app.config.ts', /rabta-rider-512\.png/, 'Rider native launcher icon must be configured');
-has('rabta-native/app.config.ts', /rabta-vendor-512\.png/, 'Vendor native launcher icon must be configured');
-has('rabta-native/app.config.ts', /rabta-admin-512\.png/, 'Admin native launcher icon must be configured');
+has('rabta-native/app.config.ts', /icon-rider\.png/, 'Rider native launcher icon must be configured');
+has('rabta-native/app.config.ts', /icon-vendor\.png/, 'Vendor native launcher icon must be configured');
+has('rabta-native/app.config.ts', /icon-admin\.png/, 'Admin native launcher icon must be configured');
 
 console.log('RABTA source audit passed: role routes, logos, splash screens, Arabic, Account controls, order actions, history integrity, Admin actions and Android icons.');

@@ -8,6 +8,7 @@ on:
       - 'index.html'
       - 'public/**'
       - 'package.json'
+      - 'scripts/**'
       - '.github/workflows/verify-rabta-web.yml'
       - 'vite.config.*'
   workflow_dispatch:
