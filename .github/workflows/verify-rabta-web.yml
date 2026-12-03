@@ -8,6 +8,7 @@ on:
       - 'index.html'
       - 'public/**'
       - 'package.json'
+      - '.github/workflows/verify-rabta-web.yml'
       - 'vite.config.*'
   workflow_dispatch:
 jobs:
@@ -19,6 +20,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npm run test:source-audit
       - run: npm run build
