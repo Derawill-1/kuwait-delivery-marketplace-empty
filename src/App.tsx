@@ -548,12 +548,12 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
               </h1>
               <p>{t.homeText}</p>
               <div className="hero-actions">
-                <M3Button
+                <a
                   className="button button-primary button-large"
-                  onClick={() => { window.location.href = "/vendor"; }}
+                  href="/vendor"
                 >
                   {t.joinVendor}
-                </M3Button>
+                </a>
                 <M3Button
                   className="button button-outline button-large"
                   onClick={() => navigate("signup")}
@@ -600,13 +600,12 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
                 )}
 
                 {info === "vendors" && (
-                  <M3Button
+                  <a
                     className="button button-primary button-full"
-                    type="button"
-                    onClick={() => window.location.assign("/vendor")}
+                    href="/vendor"
                   >
                     {t.registerVendor}
-                  </M3Button>
+                  </a>
                 )}
               </div>
             </div>
