@@ -460,18 +460,19 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     if(!result?.batch_number||!result.orders?.length) throw new Error('Batch submission confirmation was incomplete. Check Orders before retrying.');
     const batch=await supabase.from('delivery_batches').select('id').eq('batch_number',result.batch_number).maybeSingle();
     if(batch.error||!batch.data) throw new Error('Bulk request was created, but its payment batch could not be loaded. Open Orders and retry payment.');
-    const batchOrders=await supabase.from('delivery_orders').select('id').eq('batch_id',batch.data.id);
+    const batchOrders=await supabase.from('delivery_orders').select('id,vendor_order_number').eq('batch_id',batch.data.id).order('vendor_serial',{ascending:true});
     if(batchOrders.error) throw new Error('Bulk request was created, but its payment details could not be loaded. Open Orders and retry payment.');
-    const ids=((batchOrders.data??[]) as {id:string}[]).map(x=>x.id);
+    const ids=((batchOrders.data??[]) as {id:string;vendor_order_number?:string|null}[]).map(x=>x.id);
+    const childRefs=((batchOrders.data??[]) as {vendor_order_number?:string|null}[]).map(x=>x.vendor_order_number).filter(Boolean).join(', ');
     if(ids.length){
       const payment=await supabase.rpc('vendor_pay_orders_with_credit',{p_order_ids:ids});
       if(payment.error) setError('Bulk request created. Available credit could not be applied automatically: '+payment.error.message);
       else {
         const due=Number((payment.data as any)?.amount_to_pay??0);
         if(due>0.0004) setPayTarget({ids,amount:due});
-        else setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries. Covered by available credit.');
+        else setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries ('+childRefs+'). Covered by available credit.');
       }
-    }    if(!ids.length) setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries.');
+    }    if(!ids.length) setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries ('+childRefs+').');
     setBulk([blankBulk(),blankBulk()]);await loadOrders();await loadFinance();setCreateStep(0);setSection('orders');
   }  async function submitOrder() {
     setBusy(true);setError('');setNotice('');

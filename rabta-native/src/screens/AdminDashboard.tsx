@@ -388,6 +388,15 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
       </View>}
     </View>;
   }
+  // Adds a readable "RBT-… · PP-…" reference to rows that point at an order (Customer Care, charges, incidents).
+  async function withOrderRefs(list: Row[]): Promise<Row[]> {
+    const ids = Array.from(new Set(list.map(r => r.order_id).filter((v): v is string => typeof v === 'string')));
+    if (!ids.length) return list;
+    const { data, error: refError } = await supabase.rpc('rabta_admin_order_refs', { p_order_ids: ids });
+    if (refError || !data) return list;
+    const refs = new Map((data as { order_id: string; order_number: string; vendor_order_number: string | null }[]).map(x => [x.order_id, [x.order_number, x.vendor_order_number].filter(Boolean).join(' · ')]));
+    return list.map(r => (typeof r.order_id === 'string' && refs.has(r.order_id) ? { order_reference: refs.get(r.order_id), ...r } : r));
+  }
   const load = useCallback(async () => {
     setError('');
     setLoading(true);
@@ -410,7 +419,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         const { data, error: e } = await supabase.rpc('rabta_admin_list_people', { p_search: null, p_kind: null });
         if (e) throw e; setRows((data ?? []) as Row[]);
       } else if (section === 'support') {
-        if (!can('support.view') && !can('disputes.view')) throw new Error('Your role does not have customer-care access.');        const {data,error:e}=await supabase.rpc('rabta_admin_list_support_cases',{p_status:null,p_limit:150}); if(e) throw e; setRows((data??[]) as Row[]);
+        if (!can('support.view') && !can('disputes.view')) throw new Error('Your role does not have customer-care access.');        const {data,error:e}=await supabase.rpc('rabta_admin_list_support_cases',{p_status:null,p_limit:150}); if(e) throw e; setRows(await withOrderRefs((data??[]) as Row[]));
       } else if (section === 'compliance') {
         if (!can('incidents.view') && !can('disputes.view') && !can('riders.verify') && !can('vendors.view')) throw new Error('Your role does not have compliance access.');
         const [a,b,d]=await Promise.all([
