@@ -1,0 +1,36 @@
+name: Build RABTA static preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest RABTA branch
+        uses: actions/checkout@v4
+        with:
+          ref: rabta/native-suite-consolidated
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build website
+        run: npm run build
+
+      - name: Package static website
+        uses: actions/upload-artifact@v4
+        with:
+          name: rabta-static-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
