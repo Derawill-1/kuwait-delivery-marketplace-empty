@@ -567,7 +567,7 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
           </section>
         )}
 
-        {page === "home" && <LandingSections language={language} vendorLabel={t.joinVendor} riderLabel={t.joinRider} onVendor={() => { window.location.href = "/vendor"; }} onRider={() => navigate("signup")} />}
+        {page === "home" && <LandingSections language={language} vendorLabel={t.joinVendor} riderLabel={t.joinRider} onRider={() => navigate("signup")} />}
 
         {page === "info" && (
           <section className="form-section">
