@@ -110,8 +110,8 @@ type Tab = 'available' | 'active' | 'history' | 'earnings' | 'help' | 'profile' 
 
 const ARABIC_COPY: Record<string, string> = {
   'RIDER APP':'تطبيق السائق',
-  'Jobs':'المهام','Current':'الحالية','Your earnings':'أرباحك','Distance':'المسافة','Orders':'الطلبات','Bulk':'مجمّع','Single':'فردي',
-  'Pickup':'الاستلام','Delivery':'التوصيل','Waiting for approval':'بانتظار الاعتماد',
+  'Current':'الحالية','Your earnings':'أرباحك','Distance':'المسافة','Orders':'الطلبات',
+  'Waiting for approval':'بانتظار الاعتماد',
   'Approved riders can accept jobs. You can browse in the meantime.':'يمكن للسائقين المعتمدين قبول المهام. يمكنك التصفح في الوقت الحالي.',
   'Resume current delivery':'متابعة التوصيل الحالي','IN PROGRESS':'قيد التنفيذ','Help & training':'المساعدة والتدريب',
   'Instant':'فوري','Same day':'في اليوم نفسه','Recent earnings':'آخر الأرباح','No earnings recorded yet.':'لا توجد أرباح مسجلة بعد.',
