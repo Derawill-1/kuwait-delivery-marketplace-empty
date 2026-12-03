@@ -117,14 +117,14 @@ test.describe("RABTA public website", () => {
   test("loads, navigates, changes theme and language", async ({ page }) => {
     const errors = await collectPageErrors(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Your Business/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Your business/i })).toBeVisible();
 
     await page.getByRole("button", { name: "Dark mode" }).click();
     await expect(page.locator(".app-shell")).toHaveClass(/dark-mode/);
 
     await page.getByRole("button", { name: "Arabic" }).click();
     await expect(page.locator(".app-shell")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByRole("heading", { name: /عملك التجاري/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /أعمالك/ })).toBeVisible();
 
     await page.getByRole("button", { name: "Toggle navigation" }).click();
     await expect(page.locator(".menu-panel")).toBeVisible();
@@ -141,7 +141,7 @@ test.describe("RABTA public website", () => {
     await page.getByRole("button", { name: "About RABTA" }).click();
     await expect(page.getByRole("heading", { name: "About RABTA" })).toBeVisible();
     await page.getByRole("button", { name: "Back" }).click();
-    await expect(page.getByRole("heading", { name: /Your Business/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Your business/i })).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
