@@ -7,19 +7,25 @@ const apps = {
     name: 'RABTA Rider',
     slug: 'rabta-rider',
     package: 'com.rabta.rider',
-    icon: './assets/rabta-rider-512.png',
+    icon: './assets/icon-rider.png',
+    adaptive: './assets/adaptive-rider.png',
+    color: '#00826A',
   },
   vendor: {
     name: 'RABTA Vendor',
     slug: 'rabta-vendor',
     package: 'com.rabta.vendor',
-    icon: './assets/rabta-vendor-512.png',
+    icon: './assets/icon-vendor.png',
+    adaptive: './assets/adaptive-vendor.png',
+    color: '#3949D8',
   },
   admin: {
     name: 'RABTA Super Admin',
     slug: 'rabta-admin',
     package: 'com.rabta.admin',
-    icon: './assets/rabta-admin-512.png',
+    icon: './assets/icon-admin.png',
+    adaptive: './assets/adaptive-admin.png',
+    color: '#1B2B45',
   },
 } as const;
 
@@ -42,8 +48,8 @@ const config: ExpoConfig = {
     package: app.package,
     versionCode: 3,
     adaptiveIcon: {
-      foregroundImage: app.icon,
-      backgroundColor: '#173F35',
+      foregroundImage: app.adaptive,
+      backgroundColor: app.color,
     },
     permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'VIBRATE', 'POST_NOTIFICATIONS'],
   },
@@ -56,7 +62,9 @@ const config: ExpoConfig = {
       microphonePermission: false,
     }],
     ['expo-splash-screen', {
-      backgroundColor: '#071F1A',
+      backgroundColor: app.color,
+      image: app.adaptive,
+      imageWidth: 200,
     }],
   ],
   extra: {

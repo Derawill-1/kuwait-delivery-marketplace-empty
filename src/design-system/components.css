@@ -1295,3 +1295,13 @@ button.rrow{width:100%;background:transparent;border:0;border-bottom:1px solid v
 }
 .admin-header,.vendor-header,.topbar{min-height:64px}
 /* ===== END RIDER APP V4 ===== */
+
+/* RABTA public site: role cards and route animation */
+.lp-card--vendor{background:#3949D8;color:#fff;border-color:transparent;border-radius:32px;padding:32px}
+.lp-card--rider{background:#00826A;color:#fff;border-color:transparent;border-radius:32px;padding:32px}
+.lp-card--vendor li::before,.lp-card--rider li::before{background:#FFB020}
+.lp-card--vendor h3,.lp-card--rider h3{font-size:24px}
+.lp-route-line{stroke-dasharray:1;stroke-dashoffset:1;animation:lp-draw 2.4s .3s ease-out forwards}
+@keyframes lp-draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.lp-route-line{animation:none;stroke-dashoffset:0}}
+.lp-band{background:#0E1A2B;color:#fff}

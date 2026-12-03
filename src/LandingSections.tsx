@@ -36,14 +36,15 @@ export function HeroVisual({ language }: { language: Lang }) {
   const t = T[language];
   return (
     <div className="hero-visual">
-      <div className="lp-route">
-        <div className="lp-node"><span className="lp-dot">1</span><strong>{t.vendor}</strong></div>
-        <span className="lp-link" />
-        <div className="lp-node"><span className="lp-dot">2</span><strong>{t.rider}</strong></div>
-        <span className="lp-link" />
-        <div className="lp-node"><span className="lp-dot">3</span><strong>{t.delivered}</strong></div>
-        <span className="lp-pill">{t.locked}</span>
-      </div>
+      <svg viewBox="0 0 420 420" width="100%" role="img" aria-label={language === 'ar' ? 'مسار يربط المتجر بالعميل' : 'A route linking a business to a customer'} style={{ maxWidth: 440, display: 'block' }}>
+        <rect width="420" height="420" fill="#0E1A2B" />
+        <path d="M0 300H420M0 130H420M130 0V420M290 0V420" stroke="#1B2B45" strokeWidth="14" />
+        <path className="lp-route-line" d="M90 340 130 300V130H290" fill="none" stroke="#2DD4A8" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+        <circle cx="90" cy="340" r="16" fill="#FFB020" />
+        <circle cx="290" cy="130" r="16" fill="#FFB020" />
+        <rect x="150" y="56" width="190" height="46" rx="14" fill="#fff" />
+        <text x="245" y="85" textAnchor="middle" fontFamily="Plus Jakarta Sans, Noto Sans Arabic, sans-serif" fontSize="16" fontWeight="700" fill="#0E1A2B">{t.locked}</text>
+      </svg>
     </div>
   );
 }
@@ -58,11 +59,11 @@ export function LandingSections({ language, vendorLabel, riderLabel, onVendor, o
         <h2>{t.bothTitle}</h2>
         <p className="lp-lead">{t.bothLead}</p>
         <div className="lp-grid lp-grid--2">
-          <article className="lp-card">
+          <article className="lp-card lp-card--vendor">
             <h3>{t.forVendors}</h3>
             <ul>{t.v.map(x => <li key={x}>{x}</li>)}</ul>
           </article>
-          <article className="lp-card">
+          <article className="lp-card lp-card--rider">
             <h3>{t.forRiders}</h3>
             <ul>{t.r.map(x => <li key={x}>{x}</li>)}</ul>
           </article>

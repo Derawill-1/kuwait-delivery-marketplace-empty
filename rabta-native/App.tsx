@@ -22,6 +22,7 @@ const roleLogo = role === 'admin'
     ? require('./assets/rabta-vendor-512.png')
     : require('./assets/rabta-rider-512.png');
 
+const roleBackground = role === 'admin' ? '#0E1A2B' : role === 'vendor' ? '#2430A0' : '#00574A';
 const roleTitle = role === 'admin' ? 'ADMINISTRATION' : role === 'vendor' ? 'BUSINESS' : 'RIDER';
 const roleTagline = role === 'admin'
   ? 'Control. Clarity. Confidence.'
@@ -76,15 +77,16 @@ function LaunchAnimation({ onFinished }: { onFinished: () => void }) {
   const adminScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });
 
   return (
-    <View style={styles.splash}>
+    <View style={[styles.splash, { backgroundColor: roleBackground }]}>
       <StatusBar hidden />
       <View pointerEvents="none" style={styles.splashBackdropRing} />
-      <View style={styles.splashIntro}>
-        <Text style={styles.splashEyebrow}>{language === 'ar' ? 'طريقة أفضل للتنقل' : 'A BETTER WAY TO MOVE'}</Text>
+      <Animated.View style={[styles.splashIntro, { opacity: progress.interpolate({ inputRange: [0, 0.25], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ scale: progress.interpolate({ inputRange: [0, 0.35], outputRange: [0.82, 1], extrapolate: 'clamp' }) }] }]}>
+        <Image source={roleLogo} style={styles.splashLogo} accessibilityLabel="RABTA" />
         <Text style={styles.splashWordmark}>RABTA</Text>
         <View style={styles.splashAccentLine} />
-        <Text style={styles.splashPromise}>{language === 'ar' ? (role === 'rider' ? 'كل عملية توصيل، مترابطة.' : role === 'vendor' ? 'أعمالك تتحرك إلى الأمام.' : 'تحكم. وضوح. ثقة.') : (role === 'rider' ? 'EVERY DELIVERY, CONNECTED.' : role === 'vendor' ? 'YOUR BUSINESS, IN MOTION.' : 'CONTROL. CLARITY. CONFIDENCE.')}</Text>
-      </View>
+        <Text style={styles.splashPromise}>{language === 'ar' ? 'أعمالك، مترابطة.' : 'BUSINESS, LINKED.'}</Text>
+        <Text style={styles.splashRole}>{language === 'ar' ? (role === 'rider' ? 'السائق' : role === 'vendor' ? 'التاجر' : 'المالك') : roleTitle}</Text>
+      </Animated.View>
 
       {!reduceMotion && role === 'rider' && (
         <View style={styles.riderMotion} accessibilityLabel="A route connecting pickup and delivery">
@@ -248,6 +250,8 @@ const styles = StyleSheet.create({
   splashBackdropRing: { position: 'absolute', width: 330, height: 330, borderRadius: 165, borderWidth: 1, borderColor: 'rgba(95,211,200,0.10)' },
   splashIntro: { alignItems: 'center', justifyContent: 'center', marginBottom: 52 },
   splashEyebrow: { color: '#9CCDB5', fontSize: 10, fontWeight: '800', letterSpacing: 4, marginBottom: 17 },
+  splashLogo: { width: 96, height: 96, borderRadius: 26, marginBottom: 20 },
+  splashRole: { color: '#FFB020', fontSize: 11, fontWeight: '800', letterSpacing: 3, marginTop: 14 },
   splashWordmark: { color: '#F4F8F4', fontSize: 54, fontWeight: '900', letterSpacing: 9, marginLeft: 9 },
   splashAccentLine: { width: 54, height: 3, borderRadius: 3, backgroundColor: '#F5A524', marginTop: 19, marginBottom: 17 },
   splashPromise: { color: '#C4D8CC', fontSize: 9, fontWeight: '700', letterSpacing: 2.2, textAlign: 'center' },

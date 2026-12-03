@@ -9,15 +9,15 @@
   color-scheme: light;
 
   /* RABTA BRAND IDENTITY — ROUTE LINE */
-  --rabta-color-primary: #0A6C74;
-  --rabta-color-primary-strong: #07565D;
-  --rabta-color-accent: #F5A524;
+  --rabta-color-primary: #00826A;
+  --rabta-color-primary-strong: #00574A;
+  --rabta-color-accent: #FFB020;
   --rabta-color-accent-strong: #D98C08;
   --rabta-color-on-accent: #352300;
   --rabta-color-accent-container: #FFF1D2;
-  --rabta-color-route-line: #0A6C74;
+  --rabta-color-route-line: #00826A;
   --rabta-color-route-start: #F5A524;
-  --rabta-color-route-end: #0A6C74;
+  --rabta-color-route-end: #00826A;
   --rabta-color-success: #23865A;
   --rabta-color-warning: #A86B08;
   --rabta-color-danger: #B3261E;
@@ -574,3 +574,32 @@ select:focus-visible, textarea:focus-visible {
   .admin-actions, .rp-form-footer { flex-wrap: wrap; }
   .vas-panel select, .vas-panel textarea, .vas-panel input { width: 100%; box-sizing: border-box; }
 }
+
+
+/* Role identity: Vendor web portal = Indigo, departmental Admin web portal = Deep Navy. */
+.vendor-app {
+  --rabta-color-primary: #3949D8;
+  --rabta-color-primary-strong: #2430A0;
+  --rabta-color-route-line: #3949D8;
+  --rabta-color-route-end: #3949D8;
+  --md-sys-color-primary: #3949D8;
+  --md-sys-color-primary-container: #E8EAFB;
+  --md-sys-color-on-primary-container: #14196B;
+  --md-sys-color-background: #F6F7FB;
+  --md-sys-color-surface: #F6F7FB;
+  --md-sys-color-inverse-primary: #8E9BFF;
+}
+.admin-app {
+  --rabta-color-primary: #1B2B45;
+  --rabta-color-primary-strong: #0E1A2B;
+  --rabta-color-route-line: #1B2B45;
+  --rabta-color-route-end: #1B2B45;
+  --md-sys-color-primary: #1B2B45;
+  --md-sys-color-primary-container: #E3E8F0;
+  --md-sys-color-on-primary-container: #0E1A2B;
+  --md-sys-color-background: #F4F6FA;
+  --md-sys-color-surface: #F4F6FA;
+  --md-sys-color-inverse-primary: #FFB020;
+}
+.vendor-app.dark-mode { --md-sys-color-primary: #8E9BFF; --rabta-color-primary: #8E9BFF; }
+.admin-app.dark-mode { --md-sys-color-primary: #FFB020; --rabta-color-primary: #FFB020; }
