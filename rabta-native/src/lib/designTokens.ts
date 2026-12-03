@@ -3,10 +3,20 @@
  * Keep these values aligned with src/design-system/tokens.css.
  * Route-line identity: deep teal + saffron, neutral surfaces, semantic status colors.
  */
+// Role identity (approved brand): Rider = Link Green, Vendor = Indigo, Owner/Admin = Deep Navy + Amber.
+const APP_ROLE = process.env.EXPO_PUBLIC_APP_ROLE;
+const ROLE_PALETTE = APP_ROLE === 'vendor'
+  ? { primary: '#3949D8', pressed: '#2430A0', onDark: '#8E9BFF' }
+  : APP_ROLE === 'admin'
+    ? { primary: '#1B2B45', pressed: '#0E1A2B', onDark: '#FFB020' }
+    : { primary: '#00826A', pressed: '#00574A', onDark: '#2DD4A8' };
+
 export const RABTA_COLORS = {
-  primary: '#0A6C74',
-  primaryPressed: '#07565D',
-  accent: '#F5A524',
+  primary: ROLE_PALETTE.primary,
+  primaryPressed: ROLE_PALETTE.pressed,
+  /** Readable tint of the role colour on dark surfaces. */
+  primaryOnDark: ROLE_PALETTE.onDark,
+  accent: '#FFB020',
   accentPressed: '#D98C08',
   onAccent: '#352300',
   light: {

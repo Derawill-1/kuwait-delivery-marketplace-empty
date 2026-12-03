@@ -242,8 +242,8 @@ function TextInput(props:React.ComponentProps<typeof RNTextInput>){
  return <RNTextInput {...props} placeholder={props.placeholder?nativeArabic(props.placeholder,language):undefined} style={[{writingDirection:ltrField?'ltr':isRTL?'rtl':'ltr',textAlign:ltrField?'left':isRTL?'right':'left'},props.style]}/>;
 }
 
-const LIGHT_C = { green: RABTA_COLORS.primary, bg: '#F4F6F3', ink: '#202824', muted: '#66716B', line: '#E1E7E1', white: '#FFFFFF', red: '#A83228' };
-const DARK_C = { green: '#8FC7A6', bg: '#0D1712', ink: '#F1F5F2', muted: '#AAB9AF', line: '#34483D', white: '#1B2822', red: '#FF8A80' };
+const LIGHT_C = { green: RABTA_COLORS.primary, bg: '#F6F7FB', ink: '#202824', muted: '#66716B', line: '#E1E7E1', white: '#FFFFFF', red: '#A83228' };
+const DARK_C = { green: RABTA_COLORS.primaryOnDark, bg: '#0D1712', ink: '#F1F5F2', muted: '#AAB9AF', line: '#34483D', white: '#1B2822', red: '#FF8A80' };
 const WINDOWS = [{start:'08:00',end:'11:00',label:'8:00 AM – 11:00 AM'},{start:'11:00',end:'14:00',label:'11:00 AM – 2:00 PM'},{start:'14:00',end:'17:00',label:'2:00 PM – 5:00 PM'},{start:'17:00',end:'20:00',label:'5:00 PM – 8:00 PM'},{start:'21:00',end:'00:00',label:'9:00 PM – 12:00 AM'}];
 const BUSINESS_CATEGORIES = ['Clothing/Fashion','Footwear','Beauty','Books','Food','Other'];
 const money = (v: unknown) => v == null ? 'Awaiting confirmation' : Number(v).toFixed(3) + ' KWD';

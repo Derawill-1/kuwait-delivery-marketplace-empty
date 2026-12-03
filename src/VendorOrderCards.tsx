@@ -13,8 +13,8 @@ type Props = {
 const wa = (mobile: string) => { const d = String(mobile || '').replace(/\D/g, ''); return d.startsWith('965') ? d : `965${d}`; };
 const mapUrl = (addr: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr || '')}`;
 const clean = (s: string) => String(s || '').replace(/_/g, ' ');
-const serial = (o: any) => (o.vendor_serial ? '#' + String(o.vendor_serial).padStart(6, '0') : o.order_number);
-const singleTitle = (o: any) => (o.vendor_serial ? <>{serial(o)}<span className="m3-muted">{o.order_number}</span></> : o.order_number);
+const serial = (o: any) => o.vendor_order_number || (o.vendor_serial ? '#' + String(o.vendor_serial).padStart(6, '0') : o.order_number);
+const singleTitle = (o: any) => ((o.vendor_order_number || o.vendor_serial) ? <>{serial(o)}<span className="m3-muted">{o.order_number}</span></> : o.order_number);
 const payTone = (s: string): 'success' | 'attention' | 'neutral' => (s === 'paid' ? 'success' : s === 'awaiting_verification' ? 'attention' : 'neutral');
 const payText = (s: string) => (s === 'paid' ? 'Paid' : s === 'refunded' ? 'Refunded' : s === 'awaiting_verification' ? 'Awaiting verification' : 'Unpaid');
 const typeTone = (o: any) => (o.schedule_type === 'instant' ? 'attention' : 'neutral');

@@ -136,6 +136,7 @@ type DeliveryOrder = {
   status: string;
   created_at: string;
   vendor_serial?: number | null;
+  vendor_order_number?: string | null;
   rabta_service_fee?: number | null;
   payment_status?: string;
   credit_applied?: number | null;
@@ -524,7 +525,7 @@ export default function VendorApp() {
     setError("");
     const { data, error: readError } = await supabase
       .from("delivery_orders")
-      .select("id, order_number, vendor_serial, rabta_service_fee, payment_status, credit_applied, paid_at, source_channel, api_integration_vendor_user_id, external_order_reference, customer_name, customer_mobile, delivery_address, status, created_at, schedule_type, scheduled_date, delivery_window_start, delivery_window_end, batch_id, batch:delivery_batches(batch_number)")
+      .select("id, order_number, vendor_order_number, vendor_serial, rabta_service_fee, payment_status, credit_applied, paid_at, source_channel, api_integration_vendor_user_id, external_order_reference, customer_name, customer_mobile, delivery_address, status, created_at, schedule_type, scheduled_date, delivery_window_start, delivery_window_end, batch_id, batch:delivery_batches(batch_number)")
       .order("created_at", { ascending: false });
 
     if (readError) {
@@ -552,7 +553,7 @@ export default function VendorApp() {
       const info = (data ?? {}) as { charge_amount?: number; refunded_amount?: number };
       const charge = Number(info.charge_amount ?? 0);
       const refunded = Number(info.refunded_amount ?? 0);
-      const label = cancelTarget.vendor_serial ? "#" + String(cancelTarget.vendor_serial).padStart(6, "0") : cancelTarget.order_number;
+      const label = cancelTarget.vendor_order_number || (cancelTarget.vendor_serial ? "#" + String(cancelTarget.vendor_serial).padStart(6, "0") : cancelTarget.order_number);
       setMessage("Order " + label + " cancelled · " + (refunded > 0 ? refunded.toFixed(3) + " KWD returned to your credit" : "") + (refunded > 0 && charge > 0 ? " · " : "") + (charge > 0 ? "charge " + charge.toFixed(3) + " KWD" : refunded > 0 ? "" : "no charge"));
       setCancelTarget(null);
       await loadOrders();
@@ -768,7 +769,7 @@ export default function VendorApp() {
           pickup_instructions: profile.pickup_instructions || "",
           ...scheduleValues,
         })
-        .select("id, order_number, vendor_serial")
+        .select("id, order_number, vendor_order_number, vendor_serial")
         .single();
 
       if (insertError) throw insertError;
@@ -789,7 +790,7 @@ export default function VendorApp() {
       }
       setQuoteInput(null);
 
-      setMessage(`Request sent · ${data.vendor_serial ? "#" + String(data.vendor_serial).padStart(6, "0") + " · " : ""}${data.order_number}${typeof priceNote === "string" ? priceNote : ""}`);
+      setMessage(`Request sent · ${data.vendor_order_number ? data.vendor_order_number + " · " : data.vendor_serial ? "#" + String(data.vendor_serial).padStart(6, "0") + " · " : ""}${data.order_number}${typeof priceNote === "string" ? priceNote : ""}`);
       setToastOrders(true);
       if (data?.id) { void startPayment([data.id]).then((r) => { if (r === "paid") setMessage((prev) => prev + " · paid from credit"); }); }
       setCustomerName("");

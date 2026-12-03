@@ -1740,7 +1740,7 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
   bottomTab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
   bottomTabIcon: { color: isDark ? '#AAB9AF' : '#68716B', fontSize: 18, lineHeight: 21, fontWeight: '700', marginBottom: 1 },
   bottomTabText: { color: isDark ? '#AAB9AF' : '#68716B', fontWeight: '700', fontSize: 10 },
-  bottomTabTextActive: { color: isDark ? '#8FC7A6' : RABTA_COLORS.primary, fontWeight: '900' },
+  bottomTabTextActive: { color: isDark ? RABTA_COLORS.primaryOnDark : RABTA_COLORS.primary, fontWeight: '900' },
   bottomTabIndicator: { width: 18, height: 3, borderRadius: 2, backgroundColor: RABTA_COLORS.primary, marginTop: 5 },
   content: {
     padding: 16,
@@ -1767,7 +1767,7 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
     fontWeight: '800',
   },
   tag: {
-    color: isDark ? '#8FC7A6' : RABTA_COLORS.primary,
+    color: isDark ? RABTA_COLORS.primaryOnDark : RABTA_COLORS.primary,
     backgroundColor: isDark ? '#263B30' : '#E6F0EA',
     borderRadius: 20,
     paddingHorizontal: 10,
@@ -1802,7 +1802,7 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
     borderBottomColor: isDark ? '#2C3D33' : '#EEF0ED',
   },
   stopNumber: {
-    color: isDark ? '#8FC7A6' : RABTA_COLORS.primary,
+    color: isDark ? RABTA_COLORS.primaryOnDark : RABTA_COLORS.primary,
     fontWeight: '800',
     marginRight: 10,
   },
@@ -1845,7 +1845,7 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
     fontWeight: '700',
   },
   status: {
-    color: isDark ? '#8FC7A6' : RABTA_COLORS.primary,
+    color: isDark ? RABTA_COLORS.primaryOnDark : RABTA_COLORS.primary,
     fontWeight: '800',
     textTransform: 'capitalize',
     marginTop: 8,
@@ -1890,7 +1890,7 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
     borderRadius: 10,
   },
   success: {
-    color: isDark ? '#8FC7A6' : '#17613D',
+    color: isDark ? RABTA_COLORS.primaryOnDark : '#17613D',
     backgroundColor: isDark ? '#20392B' : '#E4F3E9',
     padding: 12,
     margin: 12,

@@ -41,7 +41,7 @@ export default function RiderEarnings() {
           {rows.slice(0, n).map((r: any) => (
             <div className="rearn__row" key={r.id}>
               <span>
-                <strong>{r.vendor_serial ? '#' + String(r.vendor_serial).padStart(6, '0') : (r.order_number || 'Delivery')}</strong>
+                <strong>{[r.order_number, r.vendor_order_number].filter(Boolean).join(' · ') || (r.vendor_serial ? '#' + String(r.vendor_serial).padStart(6, '0') : 'Delivery')}</strong>
                 <small>{[r.vendor_name, new Date(r.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ')}</small>
               </span>
               <span className="rearn__amt">

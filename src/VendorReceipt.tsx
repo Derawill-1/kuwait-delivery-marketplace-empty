@@ -2,7 +2,7 @@
 const kd = (n: unknown) => Number(n ?? 0).toFixed(3);
 
 export function VendorReceipt({ order }: { order: any }) {
-  const label = order.vendor_serial ? '#' + String(order.vendor_serial).padStart(6, '0') : order.order_number;
+  const label = order.vendor_order_number || (order.vendor_serial ? '#' + String(order.vendor_serial).padStart(6, '0') : order.order_number);
   const lines = [
     'RABTA receipt',
     'Order ' + label + ' · ' + order.order_number,

@@ -18,7 +18,7 @@ export function VendorCancelDialog({ order, busy, onClose, onConfirm }: Props) {
   const assigned = String(order.status).toLowerCase() === 'assigned';
   const reason = pick === 'Other' || !pick ? note.trim() : [pick, note.trim()].filter(Boolean).join(' — ');
   const ok = reason.length >= 5;
-  const label = order.vendor_serial ? '#' + String(order.vendor_serial).padStart(6, '0') : order.order_number;
+  const label = order.vendor_order_number || (order.vendor_serial ? '#' + String(order.vendor_serial).padStart(6, '0') : order.order_number);
   return (
     <div className="m3-dialog-scrim" onClick={() => { if (!busy) onClose(); }}>
       <div className="m3-dialog" role="dialog" aria-modal="true" aria-labelledby="cancel-title" onClick={e => e.stopPropagation()}>
