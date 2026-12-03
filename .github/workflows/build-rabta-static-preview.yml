@@ -30,6 +30,9 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build website
+        env:
+          VITE_SUPABASE_URL: https://wqsmorcuqyqbecacazpq.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_vT70QrbqnzDYYCn3ePK4Ug_Ek7YBfnw
         run: npm run build
 
       - name: Package static website
