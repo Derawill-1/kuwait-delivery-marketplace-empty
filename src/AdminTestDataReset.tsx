@@ -16,7 +16,6 @@ const labels: Record<string,string> = {
 };
 export default function AdminTestDataReset() {
   const [preview,setPreview] = useState<Preview|null>(null);
-  const [phrase,setPhrase] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
@@ -30,7 +29,6 @@ export default function AdminTestDataReset() {
     setBusy(false);
   }
   async function reset() {
-    if(phrase !== confirmationPhrase) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const {data,error:e} = await supabase.functions.invoke('owner-environment-reset',{body:{confirmation:confirmationPhrase}});
@@ -44,14 +42,14 @@ export default function AdminTestDataReset() {
         throw new Error(detail);
       }
       if(data?.error) throw new Error(String(data.error));
-      setResult(data);setPreview(null);setPhrase('');
+      setResult(data);setPreview(null);
       setNotice('Fresh environment reset completed. The Platform Owner login and platform configuration were preserved.');
     } catch(e) { setError(e instanceof Error?e.message:String(e)); }
     finally { setBusy(false); }
   }
   return <section className="admin-panel">
     <h2>Fresh test environment</h2>
-    <p className="admin-muted">Owner-only destructive reset. Removes all non-Owner Auth identities, Rider and Vendor profiles, orders, finance, operations, compliance and automation test records, plus private rider documents. Preserves the Platform Owner login, owner role, admin roles, complete audit history, platform settings, payment receiving accounts, pricing and payout configuration, and rider help content.</p>
+    <p className="admin-muted">Owner-only reset. Removes all non-Owner Auth identities, Rider and Vendor profiles, orders, finance, operations, compliance, audit and automation test records, plus private rider documents. Preserves the Platform Owner login, owner role, admin roles, platform settings, payment receiving accounts, pricing and payout configuration, and rider help content.</p>
     {error && <div className="admin-error">{error}</div>}
     {notice && <div className="admin-success">{notice}</div>}
     {result&&<div className="admin-success"><strong>Reset report</strong><p>Non-owner logins removed: {result.auth_users_removed??0}</p><p>Private rider documents removed: {result.private_documents_removed??0}</p><p>Database removal report: {JSON.stringify(result.database?.financial_and_operational_records_removed??{})}</p></div>}
@@ -59,10 +57,8 @@ export default function AdminTestDataReset() {
     {preview && <div className="admin-reset-preview">
       <h3>Records scheduled for removal</h3>
       <dl>{Object.entries(preview).map(([key,value])=><div key={key}><dt>{labels[key]??key.replaceAll('_',' ')}</dt><dd>{String(value)}</dd></div>)}</dl>
-      <p className="admin-footnote">The operation also removes files from the private rider-document bucket. It preserves the Owner login and configuration listed above. This action cannot be undone.</p>
-      <label htmlFor="reset-confirmation">Type exactly: {confirmationPhrase}</label>
-      <input id="reset-confirmation" value={phrase} onChange={e=>setPhrase(e.target.value)} autoComplete="off" />
-      <M3Button className="admin-button danger" disabled={busy || phrase!==confirmationPhrase} onClick={()=>void reset()}>{busy?'Resetting…':'Permanently reset the environment'}</M3Button>
+      <p className="admin-footnote">This irreversible operation removes the displayed test records and private rider documents. The Platform Owner login and listed platform configuration remain.</p>
+      <M3Button className="admin-button danger" disabled={busy} onClick={()=>void reset()}>{busy?'Resetting…':'Permanently reset the environment'}</M3Button>
     </div>}
   </section>;
 }
