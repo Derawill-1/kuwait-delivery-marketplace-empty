@@ -49,8 +49,8 @@ export function HeroVisual({ language }: { language: Lang }) {
   );
 }
 
-export function LandingSections({ language, vendorLabel, riderLabel, onVendor, onRider }: {
-  language: Lang; vendorLabel: string; riderLabel: string; onVendor: () => void; onRider: () => void;
+export function LandingSections({ language, vendorLabel, riderLabel, onRider }: {
+  language: Lang; vendorLabel: string; riderLabel: string; onRider: () => void;
 }) {
   const t = T[language];
   return (
