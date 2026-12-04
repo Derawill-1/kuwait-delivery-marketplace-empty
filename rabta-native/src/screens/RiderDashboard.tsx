@@ -357,6 +357,7 @@ const ARABIC_COPY: Record<string, string> = {
   'Customer unavailable':'العميل غير متاح',
   'Customer not answering':'العميل لا يجيب','Incorrect customer mobile / WhatsApp number':'رقم هاتف العميل أو واتساب غير صحيح',
   'Recovery delivery':'توصيل استبدال','Replacement Rider handover':'تسليم إلى سائق بديل',
+  'Account temporarily suspended':'تم تعليق الحساب مؤقتًا','Your account cannot accept new tasks until ':'لا يمكن لحسابك قبول مهام جديدة حتى ','Contact Customer Care if you believe this decision is incorrect.':'تواصل مع خدمة العملاء إذا كنت تعتقد أن هذا القرار غير صحيح.',
   'Your task is paused. Meet the replacement Rider at the shared location and confirm the physical handover together.':'تم إيقاف مهمتك مؤقتًا. قابل السائق البديل في الموقع المحدد وأكد تسليم الطرد معه.',
   'Waiting for an eligible replacement Rider to accept.':'بانتظار قبول سائق بديل مؤهل.',
   'Confirm physical handover':'تأكيد التسليم الفعلي','Handover confirmation recorded':'تم تسجيل تأكيد التسليم',
