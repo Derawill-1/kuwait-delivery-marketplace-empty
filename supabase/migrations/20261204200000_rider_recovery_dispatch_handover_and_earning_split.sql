@@ -209,6 +209,9 @@ begin
   where id=p_recovery_job_id and status='published'
   for update;
   if not found then raise exception 'This recovery task is no longer available.'; end if;
+  if not exists(select 1 from public.rider_tasks where id=v_job.original_task_id and status='review_required') then
+    raise exception 'The original Rider task is no longer paused for recovery.';
+  end if;
   if v_job.original_rider_user_id=v_rider then raise exception 'You cannot accept your own recovery task.'; end if;
 
   insert into public.rider_tasks(rider_user_id,task_type,batch_id)
@@ -302,6 +305,11 @@ begin
     return jsonb_build_object('success',true,'status','handed_over',
       'original_handover_confirmed',v_job.original_handover_confirmed,
       'replacement_handover_confirmed',v_job.replacement_handover_confirmed);
+  end if;
+
+  if not exists(select 1 from public.rider_tasks where id=v_job.original_task_id and status='review_required')
+     or not exists(select 1 from public.rider_tasks where id=v_job.replacement_task_id and status='accepted') then
+    raise exception 'Both Rider tasks must remain in the expected recovery state before handover confirmation.';
   end if;
 
   if v_rider=v_job.original_rider_user_id then
