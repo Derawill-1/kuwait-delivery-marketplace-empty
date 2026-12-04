@@ -148,7 +148,7 @@ declare
   v_rider uuid:=auth.uid();
 begin
   if v_rider is null then raise exception 'Please sign in.'; end if;
-  if not exists(select 1 from public.rider_profiles where user_id=v_rider and verification_status='approved'
+  if not exists(select 1 from public.rider_profiles where user_id=v_rider
     and (suspended_until is null or suspended_until<=now())) then
     return '[]'::jsonb;
   end if;
