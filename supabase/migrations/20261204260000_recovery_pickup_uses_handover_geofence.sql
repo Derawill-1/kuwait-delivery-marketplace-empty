@@ -17,6 +17,9 @@ begin
   if p_action not in ('pickup','skip','deliver','return') then raise exception 'Unsupported location-verified action.'; end if;
   select * into v_task from public.rider_tasks where id=p_task_id and rider_user_id=v_rider for update;
   if not found then raise exception 'This task does not belong to your account.'; end if;
+  if v_task.task_type='recovery' and p_action='skip' then
+    raise exception 'A recovery package cannot be skipped as a vendor dispute. Contact Customer Care for assistance.';
+  end if;
   select * into v_order from public.delivery_orders where id=p_order_id and rider_task_id=p_task_id;
   if not found then raise exception 'This order is not assigned to this task.'; end if;
 
