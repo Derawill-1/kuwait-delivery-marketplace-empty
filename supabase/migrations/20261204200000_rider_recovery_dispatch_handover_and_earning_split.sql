@@ -27,6 +27,8 @@ create table if not exists public.rider_recovery_jobs (
 
 create index if not exists rider_recovery_jobs_dispatch_idx
   on public.rider_recovery_jobs(status,created_at desc);
+create unique index if not exists rider_recovery_one_active_job_per_order
+  on public.rider_recovery_jobs(order_id) where status in ('published','assigned','handed_over');
 alter table public.rider_recovery_jobs enable row level security;
 revoke all on public.rider_recovery_jobs from public,anon,authenticated;
 
@@ -486,7 +488,7 @@ begin
 
   begin
     select * into v_job from public.rider_recovery_jobs
-    where replacement_task_id=v_task and status='handed_over'
+    where replacement_task_id=v_task and status in ('handed_over','completed')
     order by created_at desc limit 1;
 
     if found then
@@ -512,6 +514,20 @@ begin
         v_job.replacement_rider_share,'KWD','delivery','unpaid','recovery-replacement:'||new.id::text
       )
       on conflict(idempotency_key) do nothing;
+
+      if not exists(select 1 from public.rider_task_events
+        where task_id=v_job.original_task_id and event_type='recovery_earnings_split_recorded'
+          and event_note like '%'||v_job.id::text||'%') then
+        insert into public.rider_task_events(task_id,rider_user_id,event_type,event_note)
+        values(v_job.original_task_id,v_job.original_rider_user_id,'recovery_earnings_split_recorded',
+          jsonb_build_object('recovery_job_id',v_job.id,'order_id',new.id,
+            'original_rider_share',v_job.original_rider_share,
+            'replacement_rider_share',v_job.replacement_rider_share)::text),
+          (v_task,v_job.replacement_rider_user_id,'recovery_earnings_split_recorded',
+          jsonb_build_object('recovery_job_id',v_job.id,'order_id',new.id,
+            'original_rider_share',v_job.original_rider_share,
+            'replacement_rider_share',v_job.replacement_rider_share)::text);
+      end if;
 
       update public.rider_recovery_jobs set status='completed',updated_at=now() where id=v_job.id;
     else
