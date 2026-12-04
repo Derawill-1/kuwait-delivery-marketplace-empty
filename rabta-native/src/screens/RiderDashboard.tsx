@@ -573,6 +573,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setHistory((results[2].data ?? []) as HistoryTask[]);
       // The event table is protected by the rider-own-events RLS policy. Keep this
       // supplemental query non-blocking so a history permission issue cannot hide jobs.
+      setHistoryEvents({});
       const eventResult = await supabase
         .from('rider_task_events')
         .select('id,task_id,event_type,event_note,created_at')
@@ -1565,7 +1566,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             {(historyEvents[active.id] ?? []).map(event => (
               <View key={event.id} style={styles.stopCard}>
                 <Text style={styles.muted}>{event.event_type.replace(/_/g, ' ')} · {new Date(event.created_at).toLocaleString()}</Text>
-                {event.event_note ? <Text style={styles.muted}>{event.event_note}</Text> : null}
               </View>
             ))}
           </Pressable>
@@ -1602,8 +1602,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         {(historyEvents[task.id] ?? []).map(event => (
           <View key={event.id} style={styles.stopCard}>
             <Text style={styles.muted}>{event.event_type.replace(/_/g, ' ')} · {new Date(event.created_at).toLocaleString()}</Text>
-            {event.event_note ? <Text style={styles.muted}>{event.event_note}</Text> : null}
-          </View>
+            </View>
         ))}
       </View>
         ))}
