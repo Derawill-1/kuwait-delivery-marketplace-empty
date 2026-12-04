@@ -1027,8 +1027,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     if (!active) return;
     const reasons = ['Vehicle breakdown', 'Accident', 'Other emergency'];
     showRiderAlert(
-      stage === 'pre_arrival' ? 'Emergency before reaching the vendor' : 'Emergency after collecting the order',
-      'Choose the emergency reason. RABTA will receive your current location link and pause the task for Customer Care.',
+      stage === 'pre_arrival' ? t('Emergency before reaching the vendor','حالة طارئة قبل الوصول إلى المتجر') : t('Emergency after collecting the order','حالة طارئة بعد استلام الطلب'),
+      t('Choose the emergency reason. RABTA will receive your current location link and pause the task for Customer Care.','اختر سبب الحالة الطارئة. ستتلقى ربط رابط موقعك الحالي وستوقف المهمة لمراجعة خدمة العملاء.'),
       [
         ...reasons.map(reason => ({
           text: reason,
@@ -1046,7 +1046,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                   ...fix,
                 });
                 if (requestError) throw requestError;
-                setNotice('Emergency sent to Customer Care. Your task is paused. Reference: ' + String(data?.case_number ?? 'submitted'));
+                setNotice(t('Emergency sent to Customer Care. Your task is paused. Reference: ','تم إرسال الحالة الطارئة إلى خدمة العملاء. تم إيقاف المهمة مؤقتًا. المرجع: ') + String(data?.case_number ?? 'submitted'));
                 await refresh();
               } catch (e) {
                 setError(errorMessage(e));
@@ -1176,7 +1176,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     if (active.status === 'accepted' || !pickupPhaseDone) {
       return (
         <View style={styles.card}>
-          {active.delivery_deadline_at ? <Text style={styles.notice}>Updated delivery deadline: {new Date(active.delivery_deadline_at).toLocaleString()}</Text> : null}
+          {active.delivery_deadline_at ? <Text style={styles.notice}>{t('Updated delivery deadline: ','الموعد النهائي المحدّث للتوصيل: ')}{new Date(active.delivery_deadline_at).toLocaleString()}</Text> : null}
           {renderTaskProgress('pickup', stops.filter(stop => pickupResolved.includes(stop.stop_status)).length, stops.length)}
           <Text style={styles.fieldLabel}>VENDOR DETAILS</Text>
           <Text style={styles.cardTitle}>{vendorName}</Text>
@@ -1203,7 +1203,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               const pendingStop = stops.find(stop => stop.stop_status === 'pending');
               if (pendingStop) void reportEmergency(pendingStop, 'pre_arrival');
             }}>
-              <Text style={styles.smallButtonText}>Emergency before reaching vendor / Request assistance</Text>
+              <Text style={styles.smallButtonText}>{t('Emergency before reaching vendor / Request assistance','حالة طارئة قبل الوصول إلى المتجر / طلب المساعدة')}</Text>
             </Pressable>
           ) : null}
           <View style={[styles.cardHeader, { marginTop: 18, marginBottom: 4 }]}>
