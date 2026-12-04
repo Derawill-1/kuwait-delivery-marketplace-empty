@@ -20,7 +20,7 @@ type Props = {
   scheduleType: string;
   windowValue: string;
   onWindows?: (w: any[] | null) => void;
-  onQuote?: (q: { legs: any[]; singles: any[] | null } | null) => void;
+  onQuote?: (q: { legs: any[]; singles: any[] | null; total: number } | null) => void;
 };
 
 const kd = (n: unknown) => Number(n ?? 0).toFixed(3);
@@ -54,7 +54,7 @@ export function VendorQuote({ pickup, stops, scheduleType, windowValue, onWindow
           const r = await supabase.rpc('rabta_quote_windows', { p_legs: legsJson, p_schedule_type: scheduleType, p_singles: singlesJson });
           if (!r.error) w = r.data as any[];
         }
-        if (my === seq.current) { setState({ loading: false, error: '', quote: q.data }); onWindows?.(w); onQuote?.({ legs: legsJson, singles: singlesJson }); }
+        if (my === seq.current) { setState({ loading: false, error: '', quote: q.data }); onWindows?.(w); onQuote?.({ legs: legsJson, singles: singlesJson, total: Number((q.data as any)?.vendor_total ?? 0) }); }
       } catch (e) {
         if (my === seq.current) {
           const m = e instanceof Error ? e.message : (e as { message?: string })?.message;

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { normStatus } from './orderStatus';
 const WAIT = ['pending', 'confirmed'];
 const WAY = ['assigned', 'picked_up', 'in_transit'];
 const CLOSED = ['cancelled', 'returned'];
@@ -7,7 +8,8 @@ export const ORDER_FILTERS: [string, string][] = [
   ['all', 'All'], ['waiting', 'Waiting for a rider'], ['onway', 'On the way'], ['delivered', 'Delivered'], ['closed', 'Cancelled'],
 ];
 
-export function orderMatches(filter: string, status: string): boolean {
+export function orderMatches(filter: string, rawStatus: string): boolean {
+  const status = normStatus(rawStatus);
   switch (filter) {
     case 'waiting': return WAIT.includes(status);
     case 'onway': return WAY.includes(status);

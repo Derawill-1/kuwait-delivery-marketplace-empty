@@ -9,6 +9,9 @@ type Props = {
   busy: boolean;
   onSend: (amount: number, reference: string) => void;
   onLater: () => void;
+  title?: string;
+  sendLabel?: string;
+  laterLabel?: string;
 };
 
 const kd = (n: number) => n.toFixed(3);
@@ -28,7 +31,7 @@ function Copy({ text }: { text: string }) {
   return <button type="button" className="vendor-linkbtn vendor-copy" onClick={copy}>{done ? 'Copied' : 'Copy'}</button>;
 }
 
-export function VendorPayDialog({ amount, orderIds, account, busy, onSend, onLater }: Props) {
+export function VendorPayDialog({ amount, orderIds, account, busy, onSend, onLater, title = 'Pay for your request', sendLabel = 'Send payment details', laterLabel = 'Pay later' }: Props) {
   const [reference, setReference] = useState('');
   const rows: [string, string, boolean][] = account ? ([
     ['Account holder', String(account.account_holder_name ?? ''), false],
@@ -41,7 +44,7 @@ export function VendorPayDialog({ amount, orderIds, account, busy, onSend, onLat
   return (
     <div className="m3-dialog-scrim">
       <div className="m3-dialog" role="dialog" aria-modal="true" aria-labelledby="pay-title">
-        <h3 id="pay-title">Pay for your request</h3>
+        <h3 id="pay-title">{title}</h3>
         <div className="vendor-pay__amount">
           <span>Amount to pay</span>
           <strong>{kd(amount)} KWD</strong>
@@ -61,8 +64,8 @@ export function VendorPayDialog({ amount, orderIds, account, busy, onSend, onLat
           <input value={reference} onChange={e => setReference(e.target.value)} placeholder="From your bank app after the transfer" />
         </label>
         <div className="m3-dialog__actions">
-          <M3Button type="button" className="vendor-text-button" disabled={busy} onClick={onLater}>Pay later</M3Button>
-          <M3Button type="button" className="vendor-primary-button" disabled={!ok || busy} onClick={() => onSend(amount, reference.trim())}>{busy ? 'Sending…' : 'Send payment details'}</M3Button>
+          <M3Button type="button" className="vendor-text-button" disabled={busy} onClick={onLater}>{laterLabel}</M3Button>
+          <M3Button type="button" className="vendor-primary-button" disabled={!ok || busy} onClick={() => onSend(amount, reference.trim())}>{busy ? 'Sending…' : sendLabel}</M3Button>
         </div>
       </div>
     </div>

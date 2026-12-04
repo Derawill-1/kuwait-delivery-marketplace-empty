@@ -9,6 +9,7 @@ import { M3Toast } from './components/ui/M3Toast';
 import { VendorWhen } from './VendorWhen';
 import { VendorHome } from './VendorHome';
 import { VendorOrdersFilter, filterOrderGroups } from './VendorOrdersFilter';
+import { orderMatches as orderTextMatches } from './orderStatus';
 import { VendorQuote, vqPickup, vqPt } from './VendorQuote';
 import { VendorOrderList } from './VendorOrderCards';
 import { M3PasswordInput } from './components/ui/M3PasswordInput';
@@ -360,11 +361,13 @@ export default function VendorApp() {
   const [deliveryLng, setDeliveryLng] = useState<number | null>(null);
   const [orderMode, setOrderMode] = useState<"single" | "bulk">("single");
   const [orderFilter, setOrderFilter] = useState("all");
+  const [orderSearch, setOrderSearch] = useState("");
   const [toastOrders, setToastOrders] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<DeliveryOrder | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [payTarget, setPayTarget] = useState<{ ids: string[]; amount: number } | null>(null);
   const [payBusy, setPayBusy] = useState(false);
+  const [busyOrderIds, setBusyOrderIds] = useState<string[]>([]);
   useAutoTranslate(language);
   const [myPayments, setMyPayments] = useState<Array<Record<string, unknown>>>([]);
   async function loadMyPayments() {
@@ -376,6 +379,7 @@ export default function VendorApp() {
     }
   }
   async function startPayment(ids: string[]): Promise<string> {
+    setBusyOrderIds((cur) => [...cur, ...ids]);
     try {
       const r = await supabase.rpc("vendor_pay_orders_with_credit", { p_order_ids: ids });
       if (r.error) throw r.error;
@@ -391,6 +395,8 @@ export default function VendorApp() {
     } catch (e) {
       setError(vendorErrorText(e, "Could not apply your credit."));
       return "error";
+    } finally {
+      setBusyOrderIds((cur) => cur.filter((id) => !ids.includes(id)));
     }
   }
   function payOrder(order: DeliveryOrder) {
@@ -413,6 +419,74 @@ export default function VendorApp() {
     } finally {
       setPayBusy(false);
     }
+  }
+
+  // Payment-first creation: nothing is created until the vendor has transferred the amount due
+  // and supplied the transaction reference. The database creates the order(s) and the payment
+  // record in one transaction (vendor_submit_order_with_payment) and is idempotent per key.
+  const [pendingSubmitState, setPendingSubmit] = useState<null | {
+    kind: "single" | "bulk"; orders: unknown[]; legs: unknown[]; singles: unknown[] | null;
+    due: number; count: number; key: string;
+  }>(null);
+  function newIdempotencyKey() {
+    try { return crypto.randomUUID(); } catch { return `k-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+  }
+  async function submitPaymentFirst(reference: string, override?: NonNullable<typeof pendingSubmitState>) {
+    const pendingSubmit = override ?? pendingSubmitState;
+    if (!pendingSubmit) return;
+    setPayBusy(true);
+    setError("");
+    try {
+      const r = await supabase.rpc("vendor_submit_order_with_payment", {
+        p_orders: pendingSubmit.orders,
+        p_legs: pendingSubmit.legs,
+        p_singles: pendingSubmit.singles,
+        p_live_factor: 1,
+        p_payment_reference: reference || null,
+        p_idempotency_key: pendingSubmit.key,
+      });
+      if (r.error) throw r.error;
+      const res = r.data as {
+        paid?: boolean; amount_due?: number; batch_number?: string;
+        orders?: { order_number: string; vendor_order_number?: string | null }[];
+      } | null;
+      if (!res?.orders?.length) throw new Error("The request was sent, but its confirmation was not returned. Check My orders before trying again.");
+      const refs = res.orders.map((o) => `${o.vendor_order_number ? o.vendor_order_number + " · " : ""}${o.order_number}`);
+      const label = res.batch_number ? `Bulk request · ${res.batch_number} · ${res.orders.length} deliveries` : refs[0];
+      setMessage(res.paid
+        ? `Request paid from your credit · ${label}`
+        : `Payment details sent · ${label} · waiting for RABTA to verify your transfer. Riders will see it once it is confirmed.`);
+      setPendingSubmit(null);
+      setToastOrders(true);
+      setQuoteInput(null);
+      if (pendingSubmit.kind === "single") {
+        setCustomerName(""); setCustomerMobile("");
+        setDeliveryAddress({ area: "", block: "", street: "", building: "", instructions: "" });
+        setDeliveryLat(null); setDeliveryLng(null);
+      } else {
+        setBulkOrders([createEmptyBulkDelivery(), createEmptyBulkDelivery()]);
+      }
+      setScheduleType("instant"); setScheduledDate(""); setSelectedWindow("08:00|11:00");
+      await loadOrders();
+      await loadVendorFinance();
+      await loadMyPayments();
+    } catch (e) {
+      // Keep the pending submission (and its key) so a retry cannot create a duplicate.
+      if (pendingSubmit.due <= 0.0004) setPendingSubmit(null);
+      setError(vendorErrorText(e, "Could not send your request. Nothing was charged."));
+    } finally {
+      setPayBusy(false);
+    }
+  }
+  function beginPaymentFirst(kind: "single" | "bulk", orders: unknown[], count: number) {
+    if (!quoteInput || !quoteInput.legs || quoteInput.legs.length !== count) {
+      throw new Error("The price is not ready yet. Check the addresses and wait for the price to appear.");
+    }
+    const total = Number(quoteInput.total ?? 0);
+    const due = Math.max(0, Math.round((total - Math.min(walletBalance, total)) * 1000) / 1000);
+    const next = { kind, orders, legs: quoteInput.legs, singles: kind === "bulk" ? quoteInput.singles : null, due, count, key: newIdempotencyKey() };
+    setPendingSubmit(next);
+    return next;
   }
 
   useEffect(() => {
@@ -753,61 +827,26 @@ export default function VendorApp() {
         selectedWindow
       );
 
-      const { data, error: insertError } = await supabase
-        .from("delivery_orders")
-        .insert({
-          customer_name: customerName.trim(),
-          customer_mobile: customerMobile.trim(),
-          delivery_address: customerFullAddress,
-          delivery_area: deliveryAddress.area,
-          delivery_block: deliveryAddress.block,
-          delivery_street: deliveryAddress.street,
-          delivery_building: deliveryAddress.building,
-          delivery_instructions: deliveryAddress.instructions,
-          delivery_lat: deliveryLat,
-          delivery_lng: deliveryLng,
-          pickup_instructions: profile.pickup_instructions || "",
-          ...scheduleValues,
-        })
-        .select("id, order_number, vendor_order_number, vendor_serial")
-        .single();
-
-      if (insertError) throw insertError;
-
-      let priceNote = " · price confirmed by RABTA shortly";
-      try {
-        if (quoteInput && quoteInput.legs && quoteInput.legs.length === 1 && data?.id) {
-          const lock = await supabase.rpc("rabta_price_my_order", {
-            p_order_id: data.id,
-            p_km: quoteInput.legs[0].km,
-            p_minutes: quoteInput.legs[0].minutes,
-            p_live_factor: 1,
-          });
-          if (!lock.error) priceNote = " · " + Number(lock.data?.vendor_total ?? 0).toFixed(3) + " KWD";
-        }
-      } catch {
-        /* the order stays saved; RABTA confirms the price */
+      const next = beginPaymentFirst("single", [{
+        customer_name: customerName.trim(),
+        customer_mobile: customerMobile.trim(),
+        delivery_address: customerFullAddress,
+        delivery_area: deliveryAddress.area,
+        delivery_block: deliveryAddress.block,
+        delivery_street: deliveryAddress.street,
+        delivery_building: deliveryAddress.building,
+        delivery_instructions: deliveryAddress.instructions,
+        delivery_lat: deliveryLat,
+        delivery_lng: deliveryLng,
+        pickup_instructions: profile.pickup_instructions || "",
+        ...scheduleValues,
+      }], 1);
+      // Enough credit: no transfer needed, submit straight away. Otherwise the pay dialog collects the reference.
+      if (next.due <= 0.0004) {
+        setLoading(false);
+        await submitPaymentFirst("", next);
+        return;
       }
-      setQuoteInput(null);
-
-      setMessage(`Request sent · ${data.vendor_order_number ? data.vendor_order_number + " · " : data.vendor_serial ? "#" + String(data.vendor_serial).padStart(6, "0") + " · " : ""}${data.order_number}${typeof priceNote === "string" ? priceNote : ""}`);
-      setToastOrders(true);
-      if (data?.id) { void startPayment([data.id]).then((r) => { if (r === "paid") setMessage((prev) => prev + " · paid from credit"); }); }
-      setCustomerName("");
-      setCustomerMobile("");
-      setDeliveryAddress({
-        area: "",
-        block: "",
-        street: "",
-        building: "",
-        instructions: "",
-      });
-      setDeliveryLat(null);
-      setDeliveryLng(null);
-      setScheduleType("instant");
-      setScheduledDate("");
-      setSelectedWindow("08:00|11:00");
-      await loadOrders();
     } catch (err) {
       setError(vendorErrorText(err, "Unable to create order."));
     } finally {
@@ -881,63 +920,12 @@ export default function VendorApp() {
         };
       });
 
-      const { data, error: batchError } = await supabase.rpc(
-        "create_delivery_batch",
-        { p_orders: preparedOrders }
-      );
-
-      if (batchError) throw batchError;
-
-      const result = data as {
-        batch_number?: string;
-        orders?: { order_number: string }[];
-      };
-
-      if (!result?.batch_number || !result.orders?.length) {
-        throw new Error("The batch was submitted, but its confirmation details were not returned. Check My orders before trying again.");
+      const next = beginPaymentFirst("bulk", preparedOrders, preparedOrders.length);
+      if (next.due <= 0.0004) {
+        setLoading(false);
+        await submitPaymentFirst("", next);
+        return;
       }
-
-      let bulkNote = "";
-      try {
-        if (quoteInput && quoteInput.legs && quoteInput.singles && quoteInput.legs.length === preparedOrders.length) {
-          const lock = await supabase.rpc("rabta_price_my_batch_by_number", {
-            p_batch_number: result.batch_number,
-            p_legs: quoteInput.legs,
-            p_singles: quoteInput.singles,
-            p_live_factor: 1,
-          });
-          if (!lock.error) bulkNote = " · " + Number(lock.data?.vendor_total ?? 0).toFixed(3) + " KWD";
-        }
-      } catch {
-        /* the bulk order stays saved; RABTA confirms the price */
-      }
-      setQuoteInput(null);
-      setMessage("Bulk request sent · " + result.batch_number + " · " + preparedOrders.length + " deliveries" + bulkNote);
-      setToastOrders(true);
-      void (async () => {
-        const batch = await supabase.from("delivery_batches").select("id").eq("batch_number", result.batch_number).maybeSingle();
-        if (batch.error || !batch.data) {
-          setError("Bulk request was created, but its payment batch could not be loaded. Open Orders and use Pay on the batch.");
-          return;
-        }
-        const batchOrders = await supabase.from("delivery_orders").select("id").eq("batch_id", batch.data.id);
-        if (batchOrders.error) {
-          setError("Bulk request was created, but its payment details could not be loaded. Open Orders and retry payment.");
-          return;
-        }
-        const list = ((batchOrders.data || []) as { id: string }[]).map((x) => x.id);
-        if (list.length) void startPayment(list);
-      })();
-
-      setBulkOrders([
-        createEmptyBulkDelivery(),
-        createEmptyBulkDelivery(),
-      ]);
-      setScheduleType("instant");
-      setScheduledDate("");
-      setSelectedWindow("08:00|11:00");
-
-      await loadOrders();
     } catch (err) {
       setError(vendorErrorText(err, "Unable to create bulk batch."));
     } finally {
@@ -1163,6 +1151,7 @@ export default function VendorApp() {
             <section className="vendor-dashboard-content">
               <M3Toast kind="error" message={error} onClose={() => setError("")} />
               <M3Toast kind="success" message={message} action={toastOrders ? { label: "View orders", onClick: () => { setToastOrders(false); setMessage(""); changeSection("orders"); } } : undefined} onClose={() => { setToastOrders(false); setMessage(""); }} />
+              {pendingSubmitState && pendingSubmitState.due > 0.0004 && <VendorPayDialog amount={pendingSubmitState.due} orderIds={Array.from({ length: pendingSubmitState.count }, (_, i) => String(i))} account={rabtaPaymentAccount} busy={payBusy} title="Pay to send your request" sendLabel="Send request" laterLabel="Back" onSend={(_a, ref) => void submitPaymentFirst(ref)} onLater={() => { if (!payBusy) setPendingSubmit(null); }} />}
               {payTarget && <VendorPayDialog amount={payTarget.amount} orderIds={payTarget.ids} account={rabtaPaymentAccount} busy={payBusy} onSend={sendOrderPayment} onLater={() => setPayTarget(null)} />}
               {cancelTarget && <VendorCancelDialog order={cancelTarget} busy={cancelBusy} onClose={() => setCancelTarget(null)} onConfirm={confirmCancelOrder} />}
               <div className="vendor-welcome">
@@ -1391,8 +1380,12 @@ export default function VendorApp() {
                     </div>
                   ) : (
                     <>
+<label className="vendor-field">
+  <span>Search orders</span>
+  <input type="search" dir="auto" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} placeholder="PP-00012, RBT-00045, customer or phone" />
+</label>
 <VendorOrdersFilter filter={orderFilter} onChange={setOrderFilter} orders={orders} />
-<VendorOrderList groups={filterOrderGroups(orderGroups, orderFilter)} getSchedule={getDeliveryScheduleDisplay} onCancel={cancelVendorOrder} onPay={payOrder} />
+<VendorOrderList groups={filterOrderGroups(orderGroups, orderFilter).filter((g: any) => !orderSearch.trim() || g.orders.some((o: any) => orderTextMatches(o, orderSearch)) || String(g.batchNumber ?? "").toLowerCase().includes(orderSearch.trim().toLowerCase()))} getSchedule={getDeliveryScheduleDisplay} onCancel={cancelVendorOrder} onPay={payOrder} busyIds={busyOrderIds} />
 </>
                   )}
 
