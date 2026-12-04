@@ -68,6 +68,8 @@ has('rabta-native/src/screens/RiderDashboard.tsx', /rider_accept_recovery_task/,
 has('rabta-native/src/screens/RiderDashboard.tsx', /rider_confirm_recovery_handover/, 'Both Riders must confirm physical recovery handover');
 has('rabta-native/src/screens/RiderDashboard.tsx', /pickup_contact_phone/, 'Replacement Rider must contact the original Rider at handover');
 has('src/AdminApp.tsx', /rabta_admin_create_recovery_job/, 'Admin must publish approved recovery tasks with an explicit earnings split');
+has('src/AdminAuditList.tsx', /Related order/, 'Admin audit history must identify the related delivery order');
+has('src/AdminAuditList.tsx', /rider\.emergency_reviewed/, 'Admin audit history must label Rider emergency decisions');
 has('supabase/migrations/20261204200000_rider_recovery_dispatch_handover_and_earning_split.sql', /recovery-original:/, 'Original Rider recovery earnings must be idempotent');
 has('supabase/migrations/20261204200000_rider_recovery_dispatch_handover_and_earning_split.sql', /recovery-replacement:/, 'Replacement Rider recovery earnings must be idempotent');
 has('supabase/migrations/20261204200000_rider_recovery_dispatch_handover_and_earning_split.sql', /rider_recovery_one_active_job_per_order/, 'Only one active recovery job may exist per order');
