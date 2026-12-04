@@ -176,6 +176,7 @@ declare
   v_request public.rider_emergency_requests%rowtype;
   v_note text;
   v_deadline timestamptz;
+  v_task_status_after text;
 begin
   if not public.rabta_admin_has_permission('support.manage') then raise exception 'Permission denied'; end if;
   if trim(coalesce(p_decision,'')) not in ('allow_extra_time','request_replacement','reject') then
@@ -213,6 +214,7 @@ begin
     where id=v_request.task_id and status='review_required'
     returning delivery_deadline_at into v_deadline;
     if not found then raise exception 'The Rider task could not be resumed.'; end if;
+    v_task_status_after:=v_request.task_status_before_review;
 
     update public.rider_emergency_requests
     set status='extra_time_authorized',extra_time_minutes=p_extra_time_minutes,
@@ -249,6 +251,9 @@ begin
         where id=v_request.task_id and status='review_required';
       end if;
 
+      select status into v_task_status_after from public.rider_tasks where id=v_request.task_id;
+      v_note:=coalesce(nullif(trim(p_note),''),'Customer Care released the pre-arrival order to normal Rider dispatch.');
+
       update public.rider_emergency_requests
       set status='recovery_created',reviewed_by=auth.uid(),reviewed_at=now(),review_note=v_note
       where id=v_request.id;
@@ -258,6 +263,7 @@ begin
           updated_at=now(),resolved_at=now()
       where id=p_case_id;
     else
+      v_task_status_after:='review_required';
       update public.rider_emergency_requests
       set status='replacement_required',reviewed_by=auth.uid(),reviewed_at=now(),review_note=v_note
       where id=v_request.id;
@@ -274,6 +280,7 @@ begin
     update public.rider_tasks
     set status=v_request.task_status_before_review,updated_at=now()
     where id=v_request.task_id and status='review_required';
+    v_task_status_after:=v_request.task_status_before_review;
 
     update public.admin_support_cases
     set status='resolved',resolution_note=v_note,updated_at=now(),resolved_at=now()
@@ -307,8 +314,7 @@ begin
 
   return jsonb_build_object(
     'success',true,'decision',p_decision,'task_status_restored',
-    case when p_decision='allow_extra_time' or p_decision='reject'
-      then v_request.task_status_before_review else 'review_required' end,
+    v_task_status_after,
     'delivery_deadline_at',v_deadline
   );
 end;
