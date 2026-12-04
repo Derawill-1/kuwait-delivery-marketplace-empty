@@ -48,7 +48,7 @@ export default function AdminApp(){
   'No records found for this filter.':'لا توجد سجلات لهذا المرشح',
   'Administrator login':'تسجيل دخول المسؤول','Email address':'البريد الإلكتروني',
   'Password':'كلمة المرور','Sign in securely':'تسجيل الدخول بأمان',
-  'Administrator access denied':'تم رفض دخول المسؤول','Order':'الطلب','Status':'الحالة','Customer':'العميل','Vendor':'المتجر','Rider':'السائق','Rider status':'حالة السائق','Destination':'الوجهة','Distance':'المسافة','ETA':'الوقت المتوقع','Scheduled':'الموعد','Unassigned':'غير معيّن','Not assigned':'غير معيّن','Account preferences':'تفضيلات الحساب','Language':'اللغة','Switch to light mode':'التبديل إلى الوضع الفاتح','Switch to dark mode':'التبديل إلى الوضع الداكن'
+  'Administrator access denied':'تم رفض دخول المسؤول','Order':'الطلب','Status':'الحالة','Customer':'العميل','Vendor':'المتجر','Rider':'السائق','Rider status':'حالة السائق','Destination':'الوجهة','Distance':'المسافة','ETA':'الوقت المتوقع','Scheduled':'الموعد','Unassigned':'غير معيّن','Not assigned':'غير معيّن','Account preferences':'تفضيلات الحساب','Language':'اللغة','Switch to light mode':'التبديل إلى الوضع الفاتح','Switch to dark mode':'التبديل إلى الوضع الداكن','Authorize once':'تفويض لمرة واحدة','Authorize return':'الموافقة على الإرجاع'
  }:{ };
  const adminText=(value:string)=>adminLabels[value]??translateAdmin(value,language);
  const headerText=(k:string)=>translateHeader(k,language);
