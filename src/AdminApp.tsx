@@ -5,7 +5,7 @@ import { translateHeader, translateCell } from './admin-i18n-extra';
 import { AdminAuditList } from './AdminAuditList';
 import { M3Button } from './components/ui/M3Components';
 import AdminPricing from './AdminPricing';
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { translateAdmin } from './admin-i18n'
@@ -68,6 +68,7 @@ export default function AdminApp(){
     : 'Overview';
  }),[rows,setRows]=useState<Row[]>([]),[metrics,setMetrics]=useState<Record<string,number>>({})
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[reviewNote,setReviewNote]=useState('')
+ const seenSupportCaseIds=useRef<Set<string>|null>(null)
  useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(''),5000);return()=>window.clearTimeout(t)},[notice]);
  useEffect(()=>{if(!error)return;const t=window.setTimeout(()=>setError(''),7000);return()=>window.clearTimeout(t)},[error]);
  const [payment,setPayment]=useState({label:'RABTA receiving account',holder:'',bank:'',iban:'',wamd:'',instructions:''})
@@ -81,7 +82,7 @@ export default function AdminApp(){
  useEffect(()=>{let alive=true;(async()=>{if(!userId){setStaff(null);setRole(null);setDenied(false);return}setChecking(true);setError('');const {data:s,error:e}=await supabase.from('admin_staff').select('user_id,full_name,role_key,is_active').eq('user_id',userId).maybeSingle();if(!alive)return;if(e){setError(e.message);setChecking(false);return}if(!s||!s.is_active){setDenied(true);setStaff(null);setRole(null);setChecking(false);return}setStaff(s as Staff);const {data:r,error:re}=await supabase.from('admin_roles').select('role_name,permissions').eq('role_key',s.role_key).single();if(!alive)return;if(re)setError(re.message);else setRole(r as Role);setChecking(false)})();return()=>{alive=false}},[userId])
  useEffect(()=>{if(visible.length&&!visible.includes(section))setSection(visible[0])},[visible,section])
  useEffect(()=>{localStorage.setItem('rabta-admin-section',section)},[section])
- async function load(target=section){setError('');setNotice('');setRows([]);try{
+ async function load(target=section,silent=false){if(!silent){setError('');setNotice('');setRows([])}try{
   if(target==='Overview'){const {data,error:e}=await supabase.rpc('rabta_admin_overview');if(e)throw e;const m:Record<string,number>={};(data??[]).forEach((x:{metric_key:string;metric_value:number})=>m[x.metric_key]=Number(x.metric_value));setMetrics(m);return}
   let fn='',args:Record<string,unknown>={}
   if(target==='Operations'){fn='rabta_admin_list_operations';args={p_status:filter==='all'?null:filter,p_limit:150}}
@@ -97,9 +98,23 @@ export default function AdminApp(){
   else return
   const {data,error:e}=await supabase.rpc(fn,args);if(e)throw e;let list=(data??[]) as Row[];
   if(target==='Customer care'||target==='Compliance and safety'){const ids=Array.from(new Set(list.map(r=>r.order_id).filter((v):v is string=>typeof v==='string')));if(ids.length){const refRes=await supabase.rpc('rabta_admin_order_refs',{p_order_ids:ids});if(!refRes.error&&refRes.data){const refs=new Map((refRes.data as {order_id:string;order_number:string;vendor_order_number:string|null}[]).map(x=>[x.order_id,[x.order_number,x.vendor_order_number].filter(Boolean).join(' · ')]));list=list.map(r=>typeof r.order_id==='string'&&refs.has(r.order_id)?{order_reference:refs.get(r.order_id),...r}:r)}}}
+  if(target==='Customer care'){
+   const currentIds=new Set(list.map(r=>String(r.id??'')).filter(Boolean))
+   if(seenSupportCaseIds.current===null)seenSupportCaseIds.current=currentIds
+   else{
+    const added=[...currentIds].filter(id=>!seenSupportCaseIds.current?.has(id)).length
+    if(added)setNotice(`${added} new Customer Care case${added===1?'':'s'} received.`)
+    seenSupportCaseIds.current=new Set([...seenSupportCaseIds.current,...currentIds])
+   }
+  }
   setRows(list)
  }catch(e){setError(err(e))}}
  useEffect(()=>{if(!userId||!staff||!role)return;const timer=window.setTimeout(()=>void load(section),250);return()=>window.clearTimeout(timer)},[section,userId,staff,role,filter,search])
+ useEffect(()=>{
+  if(!userId||!staff||!role||section!=='Customer care')return
+  const timer=window.setInterval(()=>void load('Customer care',true),15000)
+  return()=>window.clearInterval(timer)
+ },[section,userId,staff,role,filter,search])
  async function login(e:FormEvent){e.preventDefault();setError('');setLoading(true);const {data,error:e2}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(e2)setError(e2.message);else{setUserId(data.user?.id??null);setPassword('')}setLoading(false)}
  async function logout(){const {error:e}=await supabase.auth.signOut();if(e)setError(e.message);else{setUserId(null);setStaff(null);setRole(null);setDenied(false)}}
  async function call(name:string,args:Record<string,unknown>,success:string):Promise<boolean>{const {error:e}=await supabase.rpc(name,args);if(e){setError(e.message);setNotice('');return false}await load();setNotice(success);return true}
