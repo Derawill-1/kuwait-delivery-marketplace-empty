@@ -34,7 +34,8 @@ begin
   ok:=fn like '%v_task.task_type=''recovery''%'
      and fn like '%rider_recovery_jobs%'
      and fn like '%replacement_task_id=p_task_id%'
-     and fn like '%approved recovery handover location%';
+     and fn like '%approved recovery handover location%'
+     and fn like '%A recovery package cannot be skipped as a vendor dispute%';
   out:=out||'A2_recovery_pickup_uses_handover_GPS_pin:'||ok||';';
   if not ok then fails:=fails||'A2 '; end if;
 
