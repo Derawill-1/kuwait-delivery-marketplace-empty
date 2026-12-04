@@ -1,3 +1,8 @@
+-- Recovery tasks are a first-class task type, distinct from single and batch.
+alter table public.rider_tasks drop constraint if exists rider_tasks_task_type_check;
+alter table public.rider_tasks add constraint rider_tasks_task_type_check
+  check (task_type in ('single','batch','recovery'));
+
 -- Published recovery tasks for post-pickup emergencies. The original Rider and
 -- replacement Rider must both confirm the physical handover before pickup can proceed.
 create table if not exists public.rider_recovery_jobs (
