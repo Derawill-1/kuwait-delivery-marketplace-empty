@@ -1042,3 +1042,10 @@
  .admin-app[dir="rtl"] .admin-layout { direction: rtl; }
  .admin-app[dir="rtl"] .admin-sidebar { flex-direction: row; }
 }
+
+/* Contact verification controls (8pt grid, shared tokens, RTL-safe logical properties) */
+.admin-check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.admin-check-grid label, .admin-verification-card label { display: grid; gap: 8px; }
+.admin-check-grid select { min-height: 48px; }
+.admin-verification-history { display: grid; gap: 8px; margin-block-start: 8px; }
+.admin-verification-history > div { overflow-wrap: anywhere; }
