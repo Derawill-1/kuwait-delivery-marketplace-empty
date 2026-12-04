@@ -24,11 +24,20 @@ const ACTIONS: Record<string, string> = {
   'payout_policy_change_approved_and_applied': 'Payout policy change approved',
   'payout_policy_change_rejected': 'Payout policy change rejected',
   'pricing_parameter_changed': 'Pricing setting changed',
+  'rider.location_exception_reviewed': 'Rider GPS exception reviewed',
+  'rider.vendor_dispute_reviewed': 'Rider vendor dispute reviewed',
+  'rider.emergency_reviewed': 'Rider emergency reviewed',
+  'rider.recovery_job_published': 'Replacement Rider task published',
+  'rider.return_request_reviewed': 'Rider return request reviewed',
+  'rider.vendor_closed_return_instructions_sent': 'Vendor-closed return instructions sent',
 };
 const TARGETS: Record<string, string> = {
   vendor_payment: 'Vendor payment', payment_account: 'Payment account', vendor_profiles: 'Vendor profile',
   vendor: 'Vendor', rider: 'Rider', order: 'Order', rabta_payout_policy_requests: 'Payout policy request',
   rabta_pricing_params: 'Pricing setting',
+  rider_location_exception_request: 'Rider GPS exception', rider_vendor_dispute_request: 'Rider vendor dispute',
+  rider_emergency_request: 'Rider emergency', rider_recovery_job: 'Rider recovery job',
+  rider_return_request: 'Rider return request',
 };
 const nice = (s: string) => s.replace(/[._]/g, ' ').replace(/^./, c => c.toUpperCase());
 const actionLabel = (a: unknown) => ACTIONS[String(a)] || nice(String(a ?? 'event'));
@@ -99,6 +108,7 @@ export function AdminAuditList({ data, search, filter, language }: { data: Row[]
         const summary: [string, string][] = [
           [t('Done by'), actor],
           [t('Affected'), sub || '—'],
+          ...(d.order_id ? [[t('Related order'), orders[String(d.order_id)] || short(d.order_id)] as [string, string]] : []),
         ];
         if (d.before !== undefined || d.after !== undefined) summary.push([t('Change'), t(nice(String(d.before ?? '—'))) + ' → ' + t(nice(String(d.after ?? '—')))]);
         if (d.reason) summary.push([t('Reason'), String(d.reason)]);
