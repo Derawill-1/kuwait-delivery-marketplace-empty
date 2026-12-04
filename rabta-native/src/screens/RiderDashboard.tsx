@@ -105,6 +105,14 @@ type HistoryTask = {
   delivered_at: string | null;
 };
 
+type RiderTaskEvent = {
+  id: string;
+  task_id: string;
+  event_type: string;
+  event_note: string | null;
+  created_at: string;
+};
+
 type Tab = 'available' | 'active' | 'history' | 'earnings' | 'help' | 'profile' | 'alerts';
 
 
@@ -458,6 +466,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [active, setActive] = useState<ActiveTask | null>(null);
   const [stops, setStops] = useState<TaskStop[]>([]);
   const [history, setHistory] = useState<HistoryTask[]>([]);
+  const [historyEvents, setHistoryEvents] = useState<Record<string, RiderTaskEvent[]>>({});
   const [earningRows, setEarningRows] = useState<Record<string, any>[]>([]);
   const [historyRefs, setHistoryRefs] = useState<Record<string, { label?: string | null; orders?: { vendor_order_number?: string | null; rbt?: string | null }[] }>>({});
   const [busy, setBusy] = useState(false);
@@ -562,6 +571,21 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setAvailable((results[0].data ?? []) as AvailableTask[]);
       setActive((results[1].data ?? null) as ActiveTask | null);
       setHistory((results[2].data ?? []) as HistoryTask[]);
+      // The event table is protected by the rider-own-events RLS policy. Keep this
+      // supplemental query non-blocking so a history permission issue cannot hide jobs.
+      const eventResult = await supabase
+        .from('rider_task_events')
+        .select('id,task_id,event_type,event_note,created_at')
+        .eq('rider_user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(250);
+      if (!eventResult.error) {
+        const grouped: Record<string, RiderTaskEvent[]> = {};
+        for (const event of (eventResult.data ?? []) as RiderTaskEvent[]) {
+          (grouped[event.task_id] ??= []).push(event);
+        }
+        setHistoryEvents(grouped);
+      }
       const earnResult = await supabase.rpc('rider_my_earnings', { p_limit: 50 });
       if (!earnResult.error) setEarningRows((earnResult.data ?? []) as Record<string, any>[]);
       // Reference numbers for History cards (non-blocking: cards still render without them).
@@ -1538,6 +1562,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             <Text style={{ color: '#174A91', fontWeight: '800', marginTop: 7, textTransform: 'capitalize' }}>{active.status.replace(/_/g, ' ')}</Text>
             <Text style={styles.muted}>Accepted: {new Date(active.accepted_at).toLocaleString()}</Text>
             <Text style={{ color: '#174A91', fontWeight: '800', marginTop: 9 }}>Return to delivery workflow →</Text>
+            {(historyEvents[active.id] ?? []).map(event => (
+              <View key={event.id} style={styles.stopCard}>
+                <Text style={styles.muted}>{event.event_type.replace(/_/g, ' ')} · {new Date(event.created_at).toLocaleString()}</Text>
+                {event.event_note ? <Text style={styles.muted}>{event.event_note}</Text> : null}
+              </View>
+            ))}
           </Pressable>
         ) : null}
         {!history.length ? (
@@ -1569,6 +1599,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             Delivered: {new Date(task.delivered_at).toLocaleString()}
           </Text>
         )}
+        {(historyEvents[task.id] ?? []).map(event => (
+          <View key={event.id} style={styles.stopCard}>
+            <Text style={styles.muted}>{event.event_type.replace(/_/g, ' ')} · {new Date(event.created_at).toLocaleString()}</Text>
+            {event.event_note ? <Text style={styles.muted}>{event.event_note}</Text> : null}
+          </View>
+        ))}
       </View>
         ))}
       </>
