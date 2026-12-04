@@ -174,7 +174,9 @@ export default function AuthScreen({ role, onAuthenticated }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.brandMark}>
+          <View style={styles.brandOrbit} />
           <Text style={styles.brandLetter}>R</Text>
+          <View style={styles.brandDot} />
         </View>
 
         <Text style={styles.brand}>RABTA</Text>
@@ -329,13 +331,32 @@ const styles = StyleSheet.create({
   },
   brandMark: {
     alignSelf: 'center',
-    width: 64,
-    height: 64,
-    borderRadius: 20,
+    width: 72,
+    height: 72,
+    borderRadius: 23,
     backgroundColor: '#173F35',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
+    overflow: 'hidden',
+  },
+  brandOrbit: {
+    position: 'absolute',
+    width: 62,
+    height: 30,
+    borderWidth: 1.5,
+    borderColor: '#A8D6BC',
+    borderRadius: 24,
+    transform: [{ rotate: '-35deg' }],
+  },
+  brandDot: {
+    position: 'absolute',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#A8D6BC',
+    top: 12,
+    right: 12,
   },
   brandLetter: {
     color: '#FFFFFF',
