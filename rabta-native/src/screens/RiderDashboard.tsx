@@ -461,6 +461,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [customerContacts, setCustomerContacts] = useState<Record<string, { name: string; mobile: string }>>({});
   const [activeStopIndex, setActiveStopIndex] = useState(0);
   const [deliveryChangeStates, setDeliveryChangeStates] = useState<Record<string, any>>({});
+  const [vendorReturnIssues, setVendorReturnIssues] = useState<Record<string, any>>({});
   const [addressChangeOpenFor, setAddressChangeOpenFor] = useState<string | null>(null);
   const [addressChangeAddress, setAddressChangeAddress] = useState('');
   const [addressChangeLat, setAddressChangeLat] = useState<number | null>(null);
@@ -656,6 +657,15 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         const nextChangeStates: Record<string, any> = {};
         for (const row of changeRows) if (row) nextChangeStates[row[0]] = row[1];
         setDeliveryChangeStates(nextChangeStates);
+        const vendorReturnRows = await Promise.all(nextStops.map(async stop => {
+          const { data, error: issueError } = await supabase.rpc('rider_vendor_closed_return_status', {
+            p_task_id: activeTask.id, p_order_id: stop.order_id,
+          });
+          return issueError || !data || data.status === 'none' ? null : [stop.order_id, data] as const;
+        }));
+        const nextVendorReturnIssues: Record<string, any> = {};
+        for (const row of vendorReturnRows) if (row) nextVendorReturnIssues[row[0]] = row[1];
+        setVendorReturnIssues(nextVendorReturnIssues);
         const pickupResolved = nextStops.length > 0 && nextStops.every(stop =>
           ['picked_up', 'delivered', 'failed', 'returned', 'skipped'].includes(stop.stop_status)
         );
@@ -680,6 +690,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         setRecoveryDetails(null);
         setCustomerContacts({});
         setDeliveryChangeStates({});
+        setVendorReturnIssues({});
         setAddressChangeOpenFor(null);
         setActiveStopIndex(0);
       }
@@ -1277,6 +1288,17 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     const hasPickupPin = vendorDetails.pickup_lat != null && vendorDetails.pickup_lng != null;
 
     if (active.status === 'review_required') {
+      const vendorClosedIssue = Object.values(vendorReturnIssues).find(issue => issue.status !== 'none');
+      if (vendorClosedIssue) {
+        return (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Vendor closed during return</Text>
+            <Text style={styles.notice}>{String(vendorClosedIssue.instruction ?? 'Your report reached Customer Care. Wait for further instructions before proceeding.')}</Text>
+            <Text style={styles.muted}>Instruction status: {String(vendorClosedIssue.status ?? 'pending').replace(/_/g,' ')}</Text>
+            <Button label="Contact Customer Care" onPress={() => contactCustomerCare()} />
+          </View>
+        );
+      }
       if (recoveryDetails?.role === 'original') {
         return (
           <View style={styles.card}>
@@ -1468,6 +1490,16 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <View style={styles.stopCard}>
                 <Text style={styles.notice}>Customer Care has authorized a return. Return this package to the vendor location.</Text>
                 <Button label="Confirm return at vendor" disabled={busy} onPress={() => void performVerifiedStopAction(currentStop, 'return', 'Customer Care authorized return')} />
+                <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => void reportVendorClosedReturn(currentStop)}>
+                  <Text style={styles.smallButtonText}>Vendor closed – request Customer Care instructions</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {['instructions_sent','acknowledged'].includes(String(vendorReturnIssues[currentStop.order_id]?.status ?? '')) ? (
+              <View style={styles.stopCard}>
+                <Text style={styles.stopTitle}>Customer Care instructions</Text>
+                <Text style={styles.notice}>{String(vendorReturnIssues[currentStop.order_id]?.instruction ?? '')}</Text>
+                {vendorReturnIssues[currentStop.order_id]?.status === 'instructions_sent' ? <Button label="I have read these instructions" disabled={busy} onPress={() => void acknowledgeVendorClosedInstructions(currentStop)} /> : <Text style={styles.muted}>Instructions acknowledged.</Text>}
               </View>
             ) : null}
             {addressChangeOpenFor === currentStop.order_id ? (
@@ -1613,7 +1645,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     }
   }
 
-  async function requestReturn(stop: TaskStop, reason: 'customer_unavailable' | 'customer_requested_return' | 'customer_refused_delivery' | 'unsafe_delivery_location' | 'other') {
+  async function requestReturn(stop: TaskStop, reason: 'customer_unavailable' | 'customer_not_answering' | 'customer_wrong_contact_number' | 'customer_requested_return' | 'customer_refused_delivery' | 'unsafe_delivery_location' | 'other') {
     if (!active) return;
     setBusy(true); setError(''); setNotice('');
     try {
@@ -1624,6 +1656,38 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       });
       if (requestError) throw requestError;
       setNotice('Return request sent to Customer Care. Reference: ' + String(data?.case_number ?? 'submitted'));
+      await refresh();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  }
+
+  async function reportVendorClosedReturn(stop: TaskStop) {
+    if (!active) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const fix = await captureVerifiedLocation();
+      const { data, error: requestError } = await supabase.rpc('rider_report_vendor_closed_on_return', {
+        p_task_id: active.id,
+        p_order_id: stop.order_id,
+        ...fix,
+      });
+      if (requestError) throw requestError;
+      setNotice('Vendor-closed return sent to Customer Care. Reference: ' + String(data?.case_number ?? 'submitted'));
+      contactCustomerCare(stop.order?.order_number, String(data?.location_url ?? ''));
+      await refresh();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  }
+
+  async function acknowledgeVendorClosedInstructions(stop: TaskStop) {
+    if (!active) return;
+    setBusy(true); setError('');
+    try {
+      const { error: ackError } = await supabase.rpc('rider_ack_vendor_closed_return', {
+        p_task_id: active.id, p_order_id: stop.order_id,
+      });
+      if (ackError) throw ackError;
+      setNotice('Customer Care instructions acknowledged.');
       await refresh();
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
