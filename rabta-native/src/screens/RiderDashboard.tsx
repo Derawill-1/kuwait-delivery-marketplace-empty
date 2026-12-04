@@ -1413,7 +1413,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         p_reason: reason ?? null,
       });
       if (actionError) throw actionError;
-      setNotice(action === 'pickup' ? 'Package pickup confirmed.' : action === 'deliver' ? 'Delivery completion recorded.' : action === 'return' ? 'Return recorded at the vendor.' : 'Pickup skip request recorded.');
+      setNotice(action === 'pickup' ? 'Package pickup confirmed.' : action === 'deliver' ? 'Delivery completion recorded.' : action === 'return' ? 'Return recorded at the vendor.' : 'Vendor dispute sent to Customer Care. Your task is paused until a decision is made.');
       await refresh();
     } catch (e) {
       const message = errorMessage(e);
@@ -1508,25 +1508,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   async function skipStop(stop: TaskStop) {
     if (!active) return;
     const reasons = [
+      'Customer already picked up order',
       'Item unavailable',
-      'Customer already collected item',
-      'Vendor unable to prepare order',
-      'Vendor operational issue',
-      'Vendor has no order',
-      'Wrong order supplied',
-      'Vendor gave incorrect address',
-      'Vendor refuses to release order',
-      'Vendor is closed',
-      'Order already picked up',
-      'Vendor mistreatment',
-      'Unsafe pickup situation',
-      'Vehicle breakdown',
-      'Accident/emergency',
-      'Other',
+      'Vendor does not want to prepare order',
     ];
     showRiderAlert(
-      'Why are you skipping this pickup?',
-      'Select the reason that best describes the situation. Skipping does not cancel the order.',
+      'Report a vendor-stage dispute',
+      'This pauses the task and sends the report to Customer Care. The order is not skipped until Customer Care decides.',
       [
         ...reasons.map(reason => ({
           text: reason,
