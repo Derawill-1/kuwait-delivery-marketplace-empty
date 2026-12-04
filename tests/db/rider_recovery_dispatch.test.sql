@@ -30,6 +30,14 @@ begin
   out:=out||'C_recovery_acceptance:'||ok||';';
   if not ok then fails:=fails||'C '; end if;
 
+  select pg_get_functiondef('public.rider_verified_stop_action(uuid,uuid,text,double precision,double precision,numeric,timestamp with time zone,text)'::regprocedure) into fn;
+  ok:=fn like '%v_task.task_type=''recovery''%'
+     and fn like '%rider_recovery_jobs%'
+     and fn like '%replacement_task_id=p_task_id%'
+     and fn like '%approved recovery handover location%';
+  out:=out||'A2_recovery_pickup_uses_handover_GPS_pin:'||ok||';';
+  if not ok then fails:=fails||'A2 '; end if;
+
   select pg_get_functiondef('public.rider_confirm_recovery_handover(uuid)'::regprocedure) into fn;
   ok:=fn like '%original_handover_confirmed%' and fn like '%replacement_handover_confirmed%'
      and fn like '%status=''cancelled''%' and fn like '%handed_over%';
