@@ -1036,9 +1036,9 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     const batch = task.task_type === 'batch';
     const taskStops = task.routeOrder ?? task.orders ?? [];
     // Rider earning comes only from the server-calculated rider_pay; never fall back to the vendor's delivery charge.
-    const stopPays = taskStops.map(stop => (stop.rider_pay == null ? null : Number(stop.rider_pay)));
-    const pay = batch
-      ? (stopPays.length > 0 && stopPays.every(p => p != null && Number.isFinite(p)) ? stopPays.reduce((a, b) => a + (b as number), 0) : 0)
+    const stopPays: number[] = taskStops.map(stop => (stop.rider_pay == null ? NaN : Number(stop.rider_pay)));
+    const pay: number = batch
+      ? (stopPays.length > 0 && stopPays.every(p => Number.isFinite(p)) ? Math.round(stopPays.reduce((a, b) => a + b, 0) * 1000) / 1000 : 0)
       : (task.rider_pay == null ? 0 : Number(task.rider_pay));
     const distance = Number(task.roadKm ?? task.distance_km ?? taskStops.reduce((sum, stop) => sum + Number(stop.distance_km ?? 0), 0));
     const eta = Number(task.roadMinutes ?? task.eta_minutes ?? taskStops.reduce((sum, stop) => sum + Number(stop.eta_minutes ?? 0), 0));
