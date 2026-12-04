@@ -483,6 +483,9 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [recoveryAvailable, setRecoveryAvailable] = useState<AvailableTask[]>([]);
   const [recoveryDetails, setRecoveryDetails] = useState<Record<string, any> | null>(null);
   const seenRecoveryIds = useRef<Set<string> | null>(null);
+  const activeStatusRef = useRef<Record<string, string>>({});
+  const recoveryStatusRef = useRef<Record<string, string>>({});
+  const vendorReturnStatusRef = useRef<Record<string, string>>({});
   const [active, setActive] = useState<ActiveTask | null>(null);
   const [stops, setStops] = useState<TaskStop[]>([]);
   const [history, setHistory] = useState<HistoryTask[]>([]);
@@ -723,6 +726,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         .from('rider_tasks').select('*').eq('id', active.id).maybeSingle();
       if (!alive) return;
       if (!taskError && taskData) {
+        const previousTaskStatus = activeStatusRef.current[active.id] ?? active.status;
+        activeStatusRef.current[active.id] = String(taskData.status);
+        if (previousTaskStatus === 'review_required' && taskData.status !== 'review_required') {
+          void Notifications.scheduleNotificationAsync({
+            content: { title: 'Customer Care update', body: taskData.status === 'cancelled' ? 'The recovery handover is complete and your original task is closed.' : 'Your task has been updated. Open RABTA Rider to continue.', sound: 'default' },
+            trigger: null,
+          }).catch(() => undefined);
+        }
         if (['accepted','picked_up','in_progress','review_required'].includes(String(taskData.status))) {
           setActive(taskData as ActiveTask);
         } else {
@@ -732,7 +743,24 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       }
 
       const { data: recoveryData, error: recoveryError } = await supabase.rpc('rider_recovery_details_for_task', { p_task_id: active.id });
-      if (alive && !recoveryError) setRecoveryDetails(recoveryData as Record<string, any>);
+      if (alive && !recoveryError) {
+        const recovery = recoveryData as Record<string, any>;
+        const recoveryId = String(recovery.recovery_job_id ?? active.id);
+        const previousRecoveryStatus = recoveryStatusRef.current[recoveryId];
+        recoveryStatusRef.current[recoveryId] = String(recovery.status ?? '');
+        if (previousRecoveryStatus === 'assigned' && recovery.status === 'handed_over') {
+          void Notifications.scheduleNotificationAsync({
+            content: { title: 'Recovery handover complete', body: 'Both Riders confirmed the handover. You may continue the task.', sound: 'default' },
+            trigger: null,
+          }).catch(() => undefined);
+        } else if (previousRecoveryStatus === 'published' && recovery.status === 'assigned' && recovery.role === 'original') {
+          void Notifications.scheduleNotificationAsync({
+            content: { title: 'Replacement Rider accepted', body: 'A replacement Rider accepted your recovery task. Contact them to arrange the handover.', sound: 'default' },
+            trigger: null,
+          }).catch(() => undefined);
+        }
+        setRecoveryDetails(recovery);
+      }
 
       const issueRows = await Promise.all(stops.map(async stop => {
         const { data, error: issueError } = await supabase.rpc('rider_vendor_closed_return_status', {
@@ -742,7 +770,17 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       }));
       if (alive) {
         const nextIssues: Record<string, any> = {};
-        for (const row of issueRows) if (row) nextIssues[row[0]] = row[1];
+        for (const row of issueRows) if (row) {
+          nextIssues[row[0]] = row[1];
+          const previousIssueStatus = vendorReturnStatusRef.current[row[0]];
+          vendorReturnStatusRef.current[row[0]] = String(row[1].status ?? '');
+          if (previousIssueStatus === 'pending' && row[1].status === 'instructions_sent') {
+            void Notifications.scheduleNotificationAsync({
+              content: { title: 'Customer Care instructions received', body: 'Open RABTA Rider to read the instructions for your vendor return.', sound: 'default' },
+              trigger: null,
+            }).catch(() => undefined);
+          }
+        }
         setVendorReturnIssues(nextIssues);
       }
     };
