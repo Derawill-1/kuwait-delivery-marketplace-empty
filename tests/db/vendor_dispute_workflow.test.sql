@@ -47,12 +47,15 @@ begin
   out:=out||'A2_GPS_exception_skip_reason_alignment:'||ok||';';
   if not ok then fails:=fails||'A2 '; end if;
 
-  select pg_get_functiondef('public.rabta_admin_review_vendor_dispute(uuid,text,text)'::regprocedure) into fn;
+  select pg_get_functiondef('public.rabta_admin_review_vendor_dispute(uuid,text,text,boolean)'::regprocedure) into fn;
   ok := fn like '%reject_false_claim%'
      and fn like '%rider_task_orders%'
      and fn like '%status=''confirmed''%'
      and fn like '%rider_task_events%'
-     and fn like '%rabta_admin_write_audit%';
+     and fn like '%rabta_admin_write_audit%'
+     and fn like '%vendor_contact_attempt_count%'
+     and fn like '%p_vendor_confirmed_false_claim%'
+     and fn like '%vendor_confirmed_false_claim%';
   out:=out||'B_admin_decisions_and_audit:'||ok||';';
   if not ok then fails:=fails||'B '; end if;
 
