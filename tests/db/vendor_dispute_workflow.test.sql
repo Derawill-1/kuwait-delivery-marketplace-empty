@@ -40,6 +40,13 @@ begin
   out:=out||'A_vendor_reason_and_case:'||ok||';';
   if not ok then fails:=fails||'A '; end if;
 
+  select pg_get_functiondef('public.rider_request_location_exception(uuid,uuid,text,text,double precision,double precision,numeric)'::regprocedure) into fn;
+  ok:=fn like '%Customer already picked up order%'
+     and fn like '%Item unavailable%'
+     and fn like '%Vendor does not want to prepare order%';
+  out:=out||'A2_GPS_exception_skip_reason_alignment:'||ok||';';
+  if not ok then fails:=fails||'A2 '; end if;
+
   select pg_get_functiondef('public.rabta_admin_review_vendor_dispute(uuid,text,text)'::regprocedure) into fn;
   ok := fn like '%reject_false_claim%'
      and fn like '%rider_task_orders%'
