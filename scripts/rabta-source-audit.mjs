@@ -53,6 +53,13 @@ has('src/AdminApp.tsx', /rabta_admin_vendor_dispute_contact/, 'Admin must expose
 has('supabase/migrations/20261204170000_vendor_dispute_review_and_false_claim_suspension.sql', /rider_vendor_dispute_requests/, 'Vendor dispute request table migration must exist');
 has('supabase/migrations/20261204170000_vendor_dispute_review_and_false_claim_suspension.sql', /reject_false_claim/, 'Vendor dispute false-claim decision must be audited');
 has('supabase/migrations/20261204180000_admin_vendor_dispute_contact_action.sql', /vendor_contact_attempt_count/, 'Vendor call attempts must be recorded');
+has('rabta-native/src/screens/RiderDashboard.tsx', /rider_request_emergency_support/, 'Rider emergencies must submit the current location to Customer Care');
+has('rabta-native/src/screens/RiderDashboard.tsx', /pre_arrival/, 'Rider must have a pre-arrival emergency path');
+has('rabta-native/src/screens/RiderDashboard.tsx', /post_pickup/, 'Rider must have a post-pickup emergency path');
+has('src/AdminApp.tsx', /rabta_admin_review_rider_emergency/, 'Admin must expose emergency decisions');
+has('src/AdminApp.tsx', /Open Rider location/, 'Admin must be able to open the Rider emergency location');
+has('supabase/migrations/20261204190000_rider_emergency_support_requests.sql', /delivery_deadline_at/, 'Emergency extra time must update a server-side delivery deadline');
+has('supabase/migrations/20261204190000_rider_emergency_support_requests.sql', /current_location_link/, 'Emergency cases must retain a current location link');
 has('rabta-native/app.config.ts', /icon-rider\.png/, 'Rider native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-vendor\.png/, 'Vendor native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-admin\.png/, 'Admin native launcher icon must be configured');
