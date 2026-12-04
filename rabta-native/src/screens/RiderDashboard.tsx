@@ -1507,6 +1507,16 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       <View style={styles.card}>
         {active.delivery_deadline_at ? <Text style={styles.notice}>Updated delivery deadline: {new Date(active.delivery_deadline_at).toLocaleString()}</Text> : null}
         {renderTaskProgress('delivery', deliveryStops.filter(stop => ['delivered', 'failed', 'returned'].includes(stop.stop_status)).length, deliveryStops.length)}
+        {deliveryStops.some(stop => stop.stop_status === 'picked_up') ? (
+          <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => {
+            const pickedUpStop = currentStop?.stop_status === 'picked_up'
+              ? currentStop
+              : deliveryStops.find(stop => stop.stop_status === 'picked_up');
+            if (pickedUpStop) void reportEmergency(pickedUpStop, 'post_pickup');
+          }}>
+            <Text style={styles.smallButtonText}>{t('Emergency after pickup / Request assistance','حالة طارئة بعد الاستلام / طلب المساعدة')}</Text>
+          </Pressable>
+        ) : null}
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.fieldLabel}>CUSTOMER DELIVERY</Text>
