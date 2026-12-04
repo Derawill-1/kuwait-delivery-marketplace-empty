@@ -160,6 +160,7 @@ begin
           updated_at=now()
       where user_id=v_request.rider_user_id
       returning suspended_until into v_suspended_until;
+      if not found then raise exception 'Rider profile not found; suspension could not be applied.'; end if;
     end if;
   end if;
 
