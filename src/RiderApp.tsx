@@ -811,15 +811,46 @@ void routeError;
     setBusy(true);
     setError("");
     try {
-      const fix = await captureStopLocation();
-      const { error: actionError } = await supabase.rpc("rider_verified_stop_action", {
+      let fix: { p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string } | null = null;
+      try { fix = await captureStopLocation(); } catch { /* Customer Care can review a request without a GPS fix. */ }
+      const args = {
         p_task_id: activeTask.id,
         p_order_id: stop.order_id,
         p_action: action,
-        ...fix,
+        p_lat: fix?.p_lat ?? null,
+        p_lng: fix?.p_lng ?? null,
+        p_accuracy_m: fix?.p_accuracy_m ?? null,
+        p_captured_at: fix?.p_captured_at ?? null,
         p_reason: reason ?? null,
-      });
-      if (actionError) throw actionError;
+      };
+      const { error: actionError } = await supabase.rpc("rider_verified_stop_action", args);
+      if (actionError) {
+        const actionMessage = messageOf(actionError);
+        if (!/gps|location|geofence|accuracy|within|distance/i.test(actionMessage)) throw actionError;
+        const { data: exceptionStatus, error: statusError } = await supabase.rpc("rider_location_exception_status", {
+          p_task_id: activeTask.id, p_order_id: stop.order_id, p_action: action,
+        });
+        if (!statusError && exceptionStatus?.status === "authorized") {
+          const { error: retryError } = await supabase.rpc("rider_verified_stop_action", {
+            ...args, p_lat: null, p_lng: null, p_accuracy_m: null, p_captured_at: null,
+          });
+          if (retryError) throw retryError;
+        } else {
+          const { data: careData, error: careError } = await supabase.rpc("rider_request_location_exception", {
+            p_task_id: activeTask.id,
+            p_order_id: stop.order_id,
+            p_action: action,
+            p_reason: reason || `Location verification failed: ${actionMessage}`,
+            p_lat: fix?.p_lat ?? null,
+            p_lng: fix?.p_lng ?? null,
+            p_accuracy_m: fix?.p_accuracy_m ?? null,
+          });
+          if (careError) throw careError;
+          setNotice(`Location exception sent to Customer Care. Reference: ${String(careData?.case_number ?? 'submitted')}`);
+          await refreshAll(userId!);
+          return;
+        }
+      }
       setNotice(action === "pickup" ? "Pickup confirmed." : action === "deliver" ? "Delivery recorded." : "Vendor dispute sent to Customer Care. Your task is paused pending a decision.");
       await refreshAll(userId!);
     } catch (e) {
