@@ -492,6 +492,7 @@ begin
     order by created_at desc limit 1;
 
     if found then
+      v_rider:=v_job.replacement_rider_user_id;
       if v_job.original_rider_share+v_job.replacement_rider_share>v_amount
          or v_job.original_rider_share>=v_job.replacement_rider_share then
         raise exception 'Recovery earning split exceeds the approved Rider earning.';
@@ -533,11 +534,13 @@ begin
     else
       select t.rider_user_id into v_rider from public.rider_tasks t where t.id=v_task;
       if v_rider is null then return new; end if;
-      insert into public.rider_earnings(
-        rider_user_id,task_id,order_id,amount,currency,earning_type,status,idempotency_key
-      )
-      values(v_rider,v_task,new.id,v_amount,'KWD','delivery','unpaid','delivery:'||new.id::text)
-      on conflict(idempotency_key) do nothing;
+      if not exists(select 1 from public.rider_earnings e where e.order_id=new.id) then
+        insert into public.rider_earnings(
+          rider_user_id,task_id,order_id,amount,currency,earning_type,status,idempotency_key
+        )
+        values(v_rider,v_task,new.id,v_amount,'KWD','delivery','unpaid','delivery:'||new.id::text)
+        on conflict(idempotency_key) do nothing;
+      end if;
     end if;
   exception when others then
     begin
