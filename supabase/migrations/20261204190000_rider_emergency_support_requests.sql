@@ -124,6 +124,7 @@ begin
       'task_id',p_task_id,'order_id',p_order_id,'rider_user_id',v_rider,
       'stage',trim(p_stage),'reason',trim(p_reason),'reported_lat',p_lat,'reported_lng',p_lng,
       'accuracy_m',p_accuracy_m,'captured_at',p_captured_at,
+      'original_rider_earning',v_order.rider_pay,'task_type',v_task.task_type,
       'current_location_link',v_location_url,
       'decision_options',jsonb_build_array('allow_extra_time','request_replacement'),
       'policy','Customer Care must decide whether to allow extra time or arrange a replacement rider.'
