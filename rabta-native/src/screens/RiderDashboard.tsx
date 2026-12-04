@@ -1446,9 +1446,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 }}><Text style={styles.smallButtonText}>Request address change</Text></Pressable>
                 <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => showRiderAlert(
                   'Request return to vendor',
-                  'Choose the reason. Customer unavailability requires a phone call and WhatsApp attempt within the last 30 minutes.',
+                  'Choose the reason. Non-response, unavailability, and an incorrect contact number require both a phone call and WhatsApp attempt within the last 30 minutes.',
                   [
+                    { text: 'Customer not answering', onPress: () => void requestReturn(currentStop, 'customer_not_answering') },
                     { text: 'Customer unavailable', onPress: () => void requestReturn(currentStop, 'customer_unavailable') },
+                    { text: 'Incorrect customer mobile / WhatsApp number', onPress: () => void requestReturn(currentStop, 'customer_wrong_contact_number') },
                     { text: 'Customer requested return', onPress: () => void requestReturn(currentStop, 'customer_requested_return') },
                     { text: 'Customer refused delivery', onPress: () => void requestReturn(currentStop, 'customer_refused_delivery') },
                     { text: 'Unsafe delivery location', onPress: () => void requestReturn(currentStop, 'unsafe_delivery_location') },
