@@ -1097,8 +1097,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     try { await Linking.openURL(url); } catch { setError(channel === 'call' ? 'Could not start a phone call.' : 'Could not open WhatsApp on this device.'); }
   }
 
-  function contactCustomerCare(orderNumber?: string) {
-    const message = `Hello RABTA Customer Care, I need help with ${orderNumber ? `order ${orderNumber}` : 'my delivery task'}.`;
+  function contactCustomerCare(orderNumber?: string, locationUrl?: string) {
+    const message = `Hello RABTA Customer Care, I need help with ${orderNumber ? `order ${orderNumber}` : 'my delivery task'}.${locationUrl ? ` My current location: ${locationUrl}` : ''}`;
     const supportNumber = String(supportSettings.support_whatsapp ?? '').replace(/\D/g, '');
     if (supportNumber) {
       const whatsappNumber = supportNumber.startsWith('965') ? supportNumber : `965${supportNumber}`;
@@ -1155,6 +1155,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 });
                 if (requestError) throw requestError;
                 setNotice(t('Emergency sent to Customer Care. Your task is paused. Reference: ','تم إرسال الحالة الطارئة إلى خدمة العملاء. تم إيقاف المهمة مؤقتًا. المرجع: ') + String(data?.case_number ?? 'submitted'));
+                contactCustomerCare(stop.order?.order_number, String(data?.location_url ?? ''));
                 await refresh();
               } catch (e) {
                 setError(errorMessage(e));
