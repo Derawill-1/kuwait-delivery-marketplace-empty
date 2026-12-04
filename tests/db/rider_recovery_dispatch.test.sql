@@ -41,8 +41,10 @@ begin
 
   select pg_get_functiondef('public.rider_confirm_recovery_handover(uuid)'::regprocedure) into fn;
   ok:=fn like '%original_handover_confirmed%' and fn like '%replacement_handover_confirmed%'
-     and fn like '%status=''cancelled''%' and fn like '%handed_over%';
-  out:=out||'D_two_party_handover:'||ok||';';
+     and fn like '%status=''cancelled''%' and fn like '%handed_over%'
+     and position('You are not part of this recovery handover.' in fn)
+       < position('if v_job.status=''handed_over'' then' in fn);
+  out:=out||'D_two_party_handover_and_membership_guard:'||ok||';';
   if not ok then fails:=fails||'D '; end if;
 
   select pg_get_functiondef('public.rider_verified_stop_action(uuid,uuid,text,double precision,double precision,numeric,timestamp with time zone,text)'::regprocedure) into fn;
