@@ -81,6 +81,7 @@ type ActiveTask = {
   status: string;
   accepted_at: string;
   batch_id: string | null;
+  delivery_deadline_at?: string | null;
 };
 
 type TaskStop = {
@@ -1022,12 +1023,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     }
   }
 
-  async function reportDeliveryIssue(stop: TaskStop) {
+  async function reportEmergency(stop: TaskStop, stage: 'pre_arrival' | 'post_pickup') {
     if (!active) return;
-    const reasons = ['Customer unreachable', 'Unsafe location', 'Wrong address', 'Vehicle breakdown', 'Accident or emergency', 'Other'];
+    const reasons = ['Vehicle breakdown', 'Accident', 'Other emergency'];
     showRiderAlert(
-      'Report issue / request assistance',
-      'This will pause the task and send it to RABTA for review.',
+      stage === 'pre_arrival' ? 'Emergency before reaching the vendor' : 'Emergency after collecting the order',
+      'Choose the emergency reason. RABTA will receive your current location link and pause the task for Customer Care.',
       [
         ...reasons.map(reason => ({
           text: reason,
@@ -1036,13 +1037,16 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               setBusy(true);
               setError('');
               try {
-                const { error: actionError } = await supabase.rpc('rider_task_action', {
+                const fix = await captureVerifiedLocation();
+                const { data, error: requestError } = await supabase.rpc('rider_request_emergency_support', {
                   p_task_id: active.id,
-                  p_action: 'request_reassignment',
-                  p_reason: `${stop.order?.order_number ?? 'Order'}: ${reason}`,
+                  p_order_id: stop.order_id,
+                  p_stage: stage,
+                  p_reason: reason,
+                  ...fix,
                 });
-                if (actionError) throw actionError;
-                setNotice('Task sent to RABTA for review.');
+                if (requestError) throw requestError;
+                setNotice('Emergency sent to Customer Care. Your task is paused. Reference: ' + String(data?.case_number ?? 'submitted'));
                 await refresh();
               } catch (e) {
                 setError(errorMessage(e));
@@ -1172,6 +1176,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     if (active.status === 'accepted' || !pickupPhaseDone) {
       return (
         <View style={styles.card}>
+          {active.delivery_deadline_at ? <Text style={styles.notice}>Updated delivery deadline: {new Date(active.delivery_deadline_at).toLocaleString()}</Text> : null}
           {renderTaskProgress('pickup', stops.filter(stop => pickupResolved.includes(stop.stop_status)).length, stops.length)}
           <Text style={styles.fieldLabel}>VENDOR DETAILS</Text>
           <Text style={styles.cardTitle}>{vendorName}</Text>
@@ -1193,6 +1198,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <Text style={styles.smallButtonText}>↗ Navigate to pickup</Text>
             </Pressable>
           </View>
+          {stops.some(stop => stop.stop_status === 'pending') ? (
+            <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => {
+              const pendingStop = stops.find(stop => stop.stop_status === 'pending');
+              if (pendingStop) void reportEmergency(pendingStop, 'pre_arrival');
+            }}>
+              <Text style={styles.smallButtonText}>Emergency before reaching vendor / Request assistance</Text>
+            </Pressable>
+          ) : null}
           <View style={[styles.cardHeader, { marginTop: 18, marginBottom: 4 }]}>
             <Text style={styles.cardTitle}>Packages to collect</Text>
             <Text style={styles.tag}>{stops.filter(stop => pickupResolved.includes(stop.stop_status)).length} / {stops.length}</Text>
@@ -1234,6 +1247,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
     return (
       <View style={styles.card}>
+        {active.delivery_deadline_at ? <Text style={styles.notice}>Updated delivery deadline: {new Date(active.delivery_deadline_at).toLocaleString()}</Text> : null}
         {renderTaskProgress('delivery', deliveryStops.filter(stop => ['delivered', 'failed', 'returned'].includes(stop.stop_status)).length, deliveryStops.length)}
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
@@ -1326,7 +1340,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               </View>
             ) : null}
             {!deliveryResolved ? (
-              <Pressable style={[styles.smallButton, styles.skipButton, busy && styles.disabled]} disabled={busy} onPress={() => void reportDeliveryIssue(currentStop)}>
+              <Pressable style={[styles.smallButton, styles.skipButton, busy && styles.disabled]} disabled={busy} onPress={() => void reportEmergency(currentStop, 'post_pickup')}>
                 <Text style={styles.smallButtonText}>Report issue / request assistance</Text>
               </Pressable>
             ) : <Text style={styles.muted}>This delivery has been resolved. Move to the next order.</Text>}
