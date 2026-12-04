@@ -47,6 +47,8 @@ has('rabta-native/src/screens/RiderDashboard.tsx', /Customer already picked up o
 has('rabta-native/src/screens/RiderDashboard.tsx', /Vendor does not want to prepare order/, 'Rider vendor dispute must include the vendor-refuses-preparation reason');
 lacks('rabta-native/src/screens/RiderDashboard.tsx', /supabase\.rpc\(['"]rider_(?:pickup_stop|skip_stop|complete_stop)['"]/, 'Native Rider must route all stop actions through GPS verification');
 has('src/RiderApp.tsx', /rider_verified_stop_action/, 'Legacy web Rider stop actions must use GPS-verified RPC');
+has('src/RiderApp.tsx', /rider_location_exception_status/, 'Legacy web Rider must retry authorized one-time GPS exceptions');
+has('src/RiderApp.tsx', /rider_request_location_exception/, 'Legacy web Rider must send GPS failures to Customer Care');
 lacks('src/RiderApp.tsx', /supabase\.rpc\(["']rider_(?:pickup_stop|skip_stop|complete_stop)["']/, 'Legacy web Rider must not call stop RPCs revoked from authenticated clients');
 has('src/AdminApp.tsx', /rabta_admin_review_vendor_dispute/, 'Admin must expose vendor dispute decisions');
 has('src/AdminApp.tsx', /rabta_admin_vendor_dispute_contact/, 'Admin must expose a secure Call Vendor action');
@@ -71,8 +73,12 @@ has('supabase/migrations/20261204200000_rider_recovery_dispatch_handover_and_ear
 has('supabase/migrations/20261204220000_vendor_closed_return_customer_care_instructions.sql', /rider_report_vendor_closed_on_return/, 'Rider must request Customer Care instructions when the vendor is closed on return');
 has('supabase/migrations/20261204220000_vendor_closed_return_customer_care_instructions.sql', /rabta_admin_reply_vendor_closed_return/, 'Admin must be able to send vendor-closed return instructions');
 has('supabase/migrations/20261204210000_customer_return_reason_expansion.sql', /customer_wrong_contact_number/, 'Customer-stage return must include incorrect contact number reason');
+has('supabase/migrations/20261204240000_hide_jobs_during_rider_suspension.sql', /suspended_until/, 'Suspended Riders must not receive new delivery jobs');
+assert.ok(existsSync('tests/db/rider_emergency_support.test.sql'), 'Missing emergency workflow database regression test');
+assert.ok(existsSync('tests/db/rider_recovery_dispatch.test.sql'), 'Missing recovery workflow database regression test');
+assert.ok(existsSync('tests/db/vendor_closed_return.test.sql'), 'Missing vendor-closed return database regression test');
 has('rabta-native/app.config.ts', /icon-rider\.png/, 'Rider native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-vendor\.png/, 'Vendor native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-admin\.png/, 'Admin native launcher icon must be configured');
 
-console.log('RABTA source audit passed: role routes, logos, splash screens, Arabic, Account controls, order actions, history integrity, Admin actions and Android icons.');
+console.log('RABTA source audit passed: role routes, logos, splash screens, Arabic, Account controls, GPS-verified Rider actions, disputes, emergency recovery, Customer Care history and Android icons.');
