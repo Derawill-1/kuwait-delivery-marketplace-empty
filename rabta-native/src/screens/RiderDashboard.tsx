@@ -690,6 +690,36 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   }, []);
 
   useEffect(() => {
+    if (tab !== 'available') return;
+    let alive = true;
+    const pollRecoveryTasks = async () => {
+      const { data, error: recoveryError } = await supabase.rpc('rider_available_recovery_tasks');
+      if (!alive || recoveryError) return;
+      const next = (data ?? []) as AvailableTask[];
+      const ids = new Set(next.map(item => String(item.recovery_job_id ?? item.task_key)));
+      if (seenRecoveryIds.current !== null) {
+        const seen = seenRecoveryIds.current;
+        const added = next.filter(item => !seen.has(String(item.recovery_job_id ?? item.task_key)));
+        if (added.length) {
+          void Notifications.scheduleNotificationAsync({
+            content: {
+              title: 'New recovery delivery',
+              body: 'A replacement handover task is available. Open RABTA Rider to review it.',
+              sound: 'default',
+              ...(Platform.OS === 'android' ? { channelId: 'rider-deliveries' } : {}),
+            },
+            trigger: null,
+          }).catch(() => undefined);
+        }
+      }
+      seenRecoveryIds.current = ids;
+      setRecoveryAvailable(next);
+    };
+    const timer = setInterval(() => void pollRecoveryTasks(), 20000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [tab]);
+
+  useEffect(() => {
     void refresh();
     const configureNotifications = async () => {
       if (Platform.OS === 'android') {
@@ -1756,14 +1786,19 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             </Pressable>
           ) : null}
           {tab === 'available' && (
-            available.length
-              ? available.map(renderAvailable)
-              : <View style={styles.card}>
-                  <Text style={styles.heading}>No available deliveries</Text>
-                  <Text style={styles.muted}>
-                    New delivery opportunities will appear here.
-                  </Text>
-                </View>
+            <>
+              {available.map(renderAvailable)}
+              {recoveryAvailable.length ? (
+                <>
+                  <Text style={styles.fieldLabel}>{t('REPLACEMENT / RECOVERY TASKS','مهام الاستبدال والاسترداد')}</Text>
+                  {recoveryAvailable.map(renderAvailable)}
+                </>
+              ) : null}
+              {!available.length && !recoveryAvailable.length ? <View style={styles.card}>
+                <Text style={styles.heading}>No available deliveries</Text>
+                <Text style={styles.muted}>New delivery opportunities will appear here.</Text>
+              </View> : null}
+            </>
           )}
 
           {tab === 'active' && renderActive()}
