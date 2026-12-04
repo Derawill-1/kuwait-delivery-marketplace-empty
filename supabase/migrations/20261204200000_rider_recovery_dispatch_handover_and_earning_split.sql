@@ -62,6 +62,12 @@ begin
   where id=v_request.order_id and rider_task_id=v_request.task_id
   for update;
   if not found then raise exception 'The original delivery is no longer assigned to this Rider task.'; end if;
+  if v_order.status not in ('picked_up','in_transit') then
+    raise exception 'The original package must be picked up and in transit before recovery can be published.';
+  end if;
+  if not exists(select 1 from public.rider_tasks where id=v_request.task_id and status='review_required') then
+    raise exception 'The original Rider task must remain paused during recovery setup.';
+  end if;
   if coalesce(v_order.rider_pay,0)<=0 then raise exception 'The approved Rider earning is unavailable for recovery splitting.'; end if;
   if p_original_rider_share is null or p_replacement_rider_share is null
      or p_original_rider_share<=0 or p_replacement_rider_share<=0
@@ -285,6 +291,11 @@ begin
   where id=p_recovery_job_id and status in ('assigned','handed_over')
   for update;
   if not found then raise exception 'This recovery handover is no longer active.'; end if;
+  if v_job.status='handed_over' then
+    return jsonb_build_object('success',true,'status','handed_over',
+      'original_handover_confirmed',v_job.original_handover_confirmed,
+      'replacement_handover_confirmed',v_job.replacement_handover_confirmed);
+  end if;
 
   if v_rider=v_job.original_rider_user_id then
     update public.rider_recovery_jobs set original_handover_confirmed=true,updated_at=now() where id=v_job.id;
