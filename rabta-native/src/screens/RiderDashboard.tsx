@@ -690,6 +690,17 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   }, []);
 
   useEffect(() => {
+    if (tab !== 'active' || !active) return;
+    let alive = true;
+    const pollRecoveryDetails = async () => {
+      const { data, error: recoveryError } = await supabase.rpc('rider_recovery_details_for_task', { p_task_id: active.id });
+      if (alive && !recoveryError) setRecoveryDetails(data as Record<string, any>);
+    };
+    const timer = setInterval(() => void pollRecoveryDetails(), 15000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [tab, active?.id]);
+
+  useEffect(() => {
     if (tab !== 'available') return;
     let alive = true;
     const pollRecoveryTasks = async () => {
@@ -1304,10 +1315,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             {vendorPhone ? (
               <>
                 <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(vendorPhone, 'call')}>
-                  <Text style={styles.smallButtonText}>Call vendor</Text>
+                  <Text style={styles.smallButtonText}>{recoveryDetails?.role === 'replacement' ? 'Call original Rider' : 'Call vendor'}</Text>
                 </Pressable>
                 <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(vendorPhone, 'whatsapp')}>
-                  <Text style={styles.smallButtonText}>WhatsApp vendor</Text>
+                  <Text style={styles.smallButtonText}>{recoveryDetails?.role === 'replacement' ? 'WhatsApp original Rider' : 'WhatsApp vendor'}</Text>
                 </Pressable>
               </>
             ) : <Text style={styles.muted}>Vendor contact unavailable</Text>}
