@@ -1364,12 +1364,16 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               <Text style={styles.smallButtonText}>↗ Navigate to pickup</Text>
             </Pressable>
           </View>
-          {stops.some(stop => stop.stop_status === 'pending') ? (
+          {stops.some(stop => stop.stop_status === 'pending' || stop.stop_status === 'picked_up') ? (
             <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => {
+              const pickedUpStop = stops.find(stop => stop.stop_status === 'picked_up');
               const pendingStop = stops.find(stop => stop.stop_status === 'pending');
-              if (pendingStop) void reportEmergency(pendingStop, 'pre_arrival');
+              if (pickedUpStop) void reportEmergency(pickedUpStop, 'post_pickup');
+              else if (pendingStop) void reportEmergency(pendingStop, 'pre_arrival');
             }}>
-              <Text style={styles.smallButtonText}>{t('Emergency before reaching vendor / Request assistance','حالة طارئة قبل الوصول إلى المتجر / طلب المساعدة')}</Text>
+              <Text style={styles.smallButtonText}>{stops.some(stop => stop.stop_status === 'picked_up')
+                ? t('Emergency after pickup / Request assistance','حالة طارئة بعد الاستلام / طلب المساعدة')
+                : t('Emergency before reaching vendor / Request assistance','حالة طارئة قبل الوصول إلى المتجر / طلب المساعدة')}</Text>
             </Pressable>
           ) : null}
           {recoveryDetails?.role === 'replacement' ? (
