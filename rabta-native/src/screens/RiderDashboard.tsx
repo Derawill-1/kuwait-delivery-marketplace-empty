@@ -615,7 +615,9 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         seenRecoveryIds.current = nextIds;
         setRecoveryAvailable(nextRecovery);
       }
-      setActive((results[1].data ?? null) as ActiveTask | null);
+      const activeTaskRow = (results[1].data ?? null) as ActiveTask | null;
+      if (activeTaskRow) activeStatusRef.current[activeTaskRow.id] = activeTaskRow.status;
+      setActive(activeTaskRow);
       setHistory((results[2].data ?? []) as HistoryTask[]);
       // The event table is protected by the rider-own-events RLS policy. Keep this
       // supplemental query non-blocking so a history permission issue cannot hide jobs.
@@ -654,6 +656,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         if (vendorError) throw vendorError;
         const recoveryResult = await supabase.rpc('rider_recovery_details_for_task', { p_task_id: activeTask.id });
         const recovery = recoveryResult.error ? null : recoveryResult.data as Record<string, any>;
+        if (recovery?.recovery_job_id) recoveryStatusRef.current[String(recovery.recovery_job_id)] = String(recovery.status ?? '');
         setRecoveryDetails(recovery);
         const nextStops = (detailData ?? []) as TaskStop[];
         setStops(nextStops);
@@ -680,7 +683,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           return issueError || !data || data.status === 'none' ? null : [stop.order_id, data] as const;
         }));
         const nextVendorReturnIssues: Record<string, any> = {};
-        for (const row of vendorReturnRows) if (row) nextVendorReturnIssues[row[0]] = row[1];
+        for (const row of vendorReturnRows) if (row) {
+          nextVendorReturnIssues[row[0]] = row[1];
+          vendorReturnStatusRef.current[row[0]] = String(row[1].status ?? '');
+        }
         setVendorReturnIssues(nextVendorReturnIssues);
         const pickupResolved = nextStops.length > 0 && nextStops.every(stop =>
           ['picked_up', 'delivered', 'failed', 'returned', 'skipped'].includes(stop.stop_status)
