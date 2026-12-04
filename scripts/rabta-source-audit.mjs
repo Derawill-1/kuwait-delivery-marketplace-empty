@@ -45,6 +45,7 @@ has('src/AdminApp.tsx', /window\.setTimeout\(\(\)=>void load\(section\),250\)/, 
 has('rabta-native/src/screens/RiderDashboard.tsx', /rider_task_events/, 'Native Rider history must load its own task decision events');
 has('rabta-native/src/screens/RiderDashboard.tsx', /Customer already picked up order/, 'Rider vendor dispute must include the customer-already-collected reason');
 has('rabta-native/src/screens/RiderDashboard.tsx', /Vendor does not want to prepare order/, 'Rider vendor dispute must include the vendor-refuses-preparation reason');
+lacks('rabta-native/src/screens/RiderDashboard.tsx', /supabase\.rpc\(['"]rider_(?:pickup_stop|skip_stop|complete_stop)['"]/, 'Native Rider must route all stop actions through GPS verification');
 has('src/RiderApp.tsx', /rider_verified_stop_action/, 'Legacy web Rider stop actions must use GPS-verified RPC');
 lacks('src/RiderApp.tsx', /supabase\.rpc\(["']rider_(?:pickup_stop|skip_stop|complete_stop)["']/, 'Legacy web Rider must not call stop RPCs revoked from authenticated clients');
 has('src/AdminApp.tsx', /rabta_admin_review_vendor_dispute/, 'Admin must expose vendor dispute decisions');
