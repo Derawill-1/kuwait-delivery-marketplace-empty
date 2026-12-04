@@ -45,3 +45,18 @@ test('search matches partial RABTA and vendor references', () => {
   assert.ok(orderMatches(o, '5000'));
   assert.ok(!orderMatches(o, 'RBT-99999'));
 });
+
+import { riderPayOf } from '../../src/riderJobHelpers.ts';
+
+test('rider earning uses rider_pay only and never the vendor charge', () => {
+  assert.equal(riderPayOf({ task_type: 'single', rider_pay: 1.1, vendor_service_fee: 1.9 }, []), 1.1);
+  assert.equal(riderPayOf({ task_type: 'single', rider_pay: null, vendor_service_fee: 1.9 }, []), 0);
+  assert.equal(riderPayOf({ task_type: 'single', vendor_service_fee: 1.9 }, []), 0);
+});
+
+test('bulk earning is the sum of every stop and is pending if any stop is unpriced', () => {
+  const batch = { task_type: 'batch' };
+  assert.equal(riderPayOf(batch, [{ rider_pay: 1.1 }, { rider_pay: 0.55 }]), 1.65);
+  assert.equal(riderPayOf(batch, [{ rider_pay: 1.1 }, { rider_pay: null }]), 0);
+  assert.equal(riderPayOf(batch, []), 0);
+});

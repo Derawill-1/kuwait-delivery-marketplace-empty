@@ -1035,7 +1035,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   function renderAvailable(task: AvailableTask) {
     const batch = task.task_type === 'batch';
     const taskStops = task.routeOrder ?? task.orders ?? [];
-    const pay = Number(task.rider_pay ?? task.service_fee ?? taskStops.reduce((sum, stop) => sum + Number(stop.rider_pay ?? stop.vendor_service_fee ?? stop.service_fee ?? 0), 0));
+    // Rider earning comes only from the server-calculated rider_pay; never fall back to the vendor's delivery charge.
+    const stopPays = taskStops.map(stop => (stop.rider_pay == null ? null : Number(stop.rider_pay)));
+    const pay = batch
+      ? (stopPays.length > 0 && stopPays.every(p => p != null && Number.isFinite(p)) ? stopPays.reduce((a, b) => a + (b as number), 0) : 0)
+      : (task.rider_pay == null ? 0 : Number(task.rider_pay));
     const distance = Number(task.roadKm ?? task.distance_km ?? taskStops.reduce((sum, stop) => sum + Number(stop.distance_km ?? 0), 0));
     const eta = Number(task.roadMinutes ?? task.eta_minutes ?? taskStops.reduce((sum, stop) => sum + Number(stop.eta_minutes ?? 0), 0));
     const hasPickupPin = task.pickup_lat != null && task.pickup_lng != null;
@@ -1062,7 +1066,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         <View style={styles.payRow}>
           <View>
             <Text style={styles.fieldLabel}>YOUR EARNINGS</Text>
-            <Text style={styles.payAmount}>{pay > 0 ? pay.toFixed(3) : '—'} <Text style={styles.payUnit}>KWD</Text></Text>
+            <Text style={styles.payAmount}>{pay > 0 ? pay.toFixed(3) : 'Price pending'}{pay > 0 ? <Text style={styles.payUnit}> KWD</Text> : null}</Text>
           </View>
         </View>
         <View style={styles.statRow}>
