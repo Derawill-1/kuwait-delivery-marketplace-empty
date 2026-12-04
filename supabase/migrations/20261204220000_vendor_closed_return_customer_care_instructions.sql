@@ -158,7 +158,7 @@ begin
 
   select * into v_issue from public.rider_vendor_return_issues
   where support_case_id=p_case_id for update;
-  if not found or v_issue.status not in ('pending','instructions_sent') then
+  if not found or v_issue.status not in ('pending','instructions_sent','acknowledged') then
     raise exception 'This vendor-closed return case is no longer awaiting instructions.';
   end if;
 
