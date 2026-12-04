@@ -54,6 +54,7 @@ has('src/AdminApp.tsx', /rabta_admin_review_vendor_dispute/, 'Admin must expose 
 has('src/AdminApp.tsx', /rabta_admin_vendor_dispute_contact/, 'Admin must expose a secure Call Vendor action');
 has('supabase/migrations/20261204170000_vendor_dispute_review_and_false_claim_suspension.sql', /rider_vendor_dispute_requests/, 'Vendor dispute request table migration must exist');
 has('supabase/migrations/20261204170000_vendor_dispute_review_and_false_claim_suspension.sql', /reject_false_claim/, 'Vendor dispute false-claim decision must be audited');
+has('supabase/migrations/20261204260000_recovery_pickup_uses_handover_geofence.sql', /replacement_task_id=p_task_id/, 'Recovery pickup must verify GPS at the Rider handover location');
 has('supabase/migrations/20261204230000_validate_location_exception_skip_reasons.sql', /Vendor does not want to prepare order/, 'GPS exception retry must accept only the approved vendor-stage skip reasons');
 has('supabase/migrations/20261204180000_admin_vendor_dispute_contact_action.sql', /vendor_contact_attempt_count/, 'Vendor call attempts must be recorded');
 has('rabta-native/src/screens/RiderDashboard.tsx', /rider_request_emergency_support/, 'Rider emergencies must submit the current location to Customer Care');
