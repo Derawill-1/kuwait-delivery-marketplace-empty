@@ -48,7 +48,7 @@ export default function AdminApp(){
   'No records found for this filter.':'لا توجد سجلات لهذا المرشح',
   'Administrator login':'تسجيل دخول المسؤول','Email address':'البريد الإلكتروني',
   'Password':'كلمة المرور','Sign in securely':'تسجيل الدخول بأمان',
-  'Administrator access denied':'تم رفض دخول المسؤول','Order':'الطلب','Status':'الحالة','Customer':'العميل','Vendor':'المتجر','Rider':'السائق','Rider status':'حالة السائق','Destination':'الوجهة','Distance':'المسافة','ETA':'الوقت المتوقع','Scheduled':'الموعد','Unassigned':'غير معيّن','Not assigned':'غير معيّن','Account preferences':'تفضيلات الحساب','Language':'اللغة','Switch to light mode':'التبديل إلى الوضع الفاتح','Switch to dark mode':'التبديل إلى الوضع الداكن','Authorize once':'تفويض لمرة واحدة','Authorize return':'الموافقة على الإرجاع','Call Vendor':'اتصل بالمتجر','Approve':'موافقة','Reject - false claim (3 days)':'رفض - بلاغ كاذب (3 أيام)','Open Rider location':'فتح موقع السائق','Replacement recovery pending':'بانتظار تجهيز مهمة الاستبدال','Extra minutes':'دقائق إضافية','Allow extra time':'السماح بوقت إضافي','Request replacement rider':'طلب سائق بديل'
+  'Administrator access denied':'تم رفض دخول المسؤول','Order':'الطلب','Status':'الحالة','Customer':'العميل','Vendor':'المتجر','Rider':'السائق','Rider status':'حالة السائق','Destination':'الوجهة','Distance':'المسافة','ETA':'الوقت المتوقع','Scheduled':'الموعد','Unassigned':'غير معيّن','Not assigned':'غير معيّن','Account preferences':'تفضيلات الحساب','Language':'اللغة','Switch to light mode':'التبديل إلى الوضع الفاتح','Switch to dark mode':'التبديل إلى الوضع الداكن','Authorize once':'تفويض لمرة واحدة','Authorize return':'الموافقة على الإرجاع','Call Vendor':'اتصل بالمتجر','Approve':'موافقة','Reject - false claim (3 days)':'رفض - بلاغ كاذب (3 أيام)','Open Rider location':'فتح موقع السائق','Replacement recovery pending':'بانتظار تجهيز مهمة الاستبدال','Extra minutes':'دقائق إضافية','Allow extra time':'السماح بوقت إضافي','Request replacement rider':'طلب سائق بديل','Original approved Rider earning':'أجر السائق الأصلي المعتمد','Original Rider share':'حصة السائق الأصلي','Replacement Rider share':'حصة السائق البديل','Publish recovery task':'نشر مهمة الاستبدال','Combined shares must not exceed the original approved earning; the original Rider share must be smaller.':'يجب ألا يتجاوز مجموع الحصتين الأجر الأصلي المعتمد، ويجب أن تكون حصة السائق الأصلي أقل.'
  }:{ };
  const adminText=(value:string)=>adminLabels[value]??translateAdmin(value,language);
  const headerText=(k:string)=>translateHeader(k,language);
@@ -70,6 +70,8 @@ export default function AdminApp(){
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[reviewNote,setReviewNote]=useState('')
  const seenSupportCaseIds=useRef<Set<string>|null>(null)
  const [emergencyExtraMinutes,setEmergencyExtraMinutes]=useState('')
+ const [recoveryOriginalShare,setRecoveryOriginalShare]=useState('')
+ const [recoveryReplacementShare,setRecoveryReplacementShare]=useState('')
  useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(''),5000);return()=>window.clearTimeout(t)},[notice]);
  useEffect(()=>{if(!error)return;const t=window.setTimeout(()=>setError(''),7000);return()=>window.clearTimeout(t)},[error]);
  const [payment,setPayment]=useState({label:'RABTA receiving account',holder:'',bank:'',iban:'',wamd:'',instructions:''})
@@ -122,6 +124,7 @@ export default function AdminApp(){
  async function call(name:string,args:Record<string,unknown>,success:string):Promise<boolean>{const {error:e}=await supabase.rpc(name,args);if(e){setError(e.message);setNotice('');return false}await load();setNotice(success);return true}
  async function callVendorForDispute(r:Row){const caseId=String(r.id??'');if(!caseId)return;const {data,error:e}=await supabase.rpc('rabta_admin_vendor_dispute_contact',{p_case_id:caseId});if(e){setError(e.message);setNotice('');return}const phone=String(data?.vendor_phone??'').trim();if(!phone){setError('Vendor contact number is unavailable.');return}await load();setNotice('Vendor contact attempt recorded. Opening the phone app.');window.location.href=`tel:${phone}`}
  function openEmergencyLocation(r:Row){try{const data=JSON.parse(String(r.description??'{}'));const url=String(data.current_location_link??'');if(!url.startsWith('https://maps.google.com/?q=')){setError('Current Rider location link is unavailable.');return}window.open(url,'_blank','noopener,noreferrer')}catch{setError('Emergency case location details could not be read.')}}
+ function emergencyOriginalEarning(r:Row){try{return Number(JSON.parse(String(r.description??'{}')).original_rider_earning??0)}catch{return 0}}
  async function savePayment(e:FormEvent){e.preventDefault();await call('rabta_admin_save_payment_account',{p_account_label:payment.label,p_account_holder_name:payment.holder,p_bank_name:payment.bank,p_iban:payment.iban,p_wamd_number:payment.wamd,p_payment_instructions:payment.instructions,p_is_active:true},'Receiving account saved.')}
  async function createCase(e:FormEvent){e.preventDefault();if(await call('rabta_admin_upsert_support_case',{p_case_id:null,p_category:caseForm.category,p_priority:caseForm.priority,p_subject:caseForm.subject,p_description:caseForm.description,p_order_id:null,p_vendor_user_id:null,p_rider_user_id:null,p_assigned_to:null},'Support case created.'))setCaseForm({...caseForm,subject:'',description:''})}
  async function createIncident(e:FormEvent){e.preventDefault();if(await call('rabta_admin_create_incident',{p_category:incidentForm.category,p_severity:incidentForm.severity,p_description:incidentForm.description},'Incident recorded.'))setIncidentForm({...incidentForm,description:''})}
@@ -145,7 +148,19 @@ export default function AdminApp(){
    </span>;
    if(r.subject==='Rider emergency requires Customer Care'){
     const replacementStarted=r.status==='in_progress'&&String(r.resolution_note??'').toLowerCase().includes('replacement rider')
-    if(replacementStarted)return <span className="admin-actions"><M3Button onClick={()=>openEmergencyLocation(r)}>{adminText('Open Rider location')}</M3Button><span>{adminText('Replacement recovery pending')}</span></span>
+    if(replacementStarted){
+     const originalEarning=emergencyOriginalEarning(r)
+     const originalShare=Number(recoveryOriginalShare),replacementShare=Number(recoveryReplacementShare)
+     const validSplit=originalEarning>0&&originalShare>0&&replacementShare>originalShare&&originalShare+replacementShare<=originalEarning
+     return <span className="admin-actions">
+      <M3Button onClick={()=>openEmergencyLocation(r)}>{adminText('Open Rider location')}</M3Button>
+      <span>{adminText('Original approved Rider earning')}: {originalEarning.toFixed(3)} KWD</span>
+      <input aria-label="Original Rider share KWD" type="number" min={0.001} step={0.001} value={recoveryOriginalShare} onChange={e=>setRecoveryOriginalShare(e.target.value)} placeholder={adminText('Original Rider share')} />
+      <input aria-label="Replacement Rider share KWD" type="number" min={0.001} step={0.001} value={recoveryReplacementShare} onChange={e=>setRecoveryReplacementShare(e.target.value)} placeholder={adminText('Replacement Rider share')} />
+      <M3Button disabled={!validSplit} onClick={()=>void call('rabta_admin_create_recovery_job',{p_case_id:id,p_original_rider_share:originalShare,p_replacement_rider_share:replacementShare,p_note:reviewNote||null},'Recovery task published to eligible Riders.')}>{adminText('Publish recovery task')}</M3Button>
+      <span>{adminText('Combined shares must not exceed the original approved earning; the original Rider share must be smaller.')}</span>
+     </span>
+    }
     const minutes=Number(emergencyExtraMinutes)
     return <span className="admin-actions">
      <M3Button onClick={()=>openEmergencyLocation(r)}>{adminText('Open Rider location')}</M3Button>
