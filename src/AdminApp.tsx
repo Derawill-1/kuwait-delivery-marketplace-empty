@@ -102,9 +102,10 @@ export default function AdminApp(){
    const currentIds=new Set(list.map(r=>String(r.id??'')).filter(Boolean))
    if(seenSupportCaseIds.current===null)seenSupportCaseIds.current=currentIds
    else{
-    const added=[...currentIds].filter(id=>!seenSupportCaseIds.current?.has(id)).length
+    const seen=seenSupportCaseIds.current
+    const added=[...currentIds].filter(id=>!seen.has(id)).length
     if(added)setNotice(`${added} new Customer Care case${added===1?'':'s'} received.`)
-    seenSupportCaseIds.current=new Set([...seenSupportCaseIds.current,...currentIds])
+    seenSupportCaseIds.current=new Set([...seen,...currentIds])
    }
   }
   setRows(list)
