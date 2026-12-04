@@ -24,6 +24,13 @@ begin
     raise exception 'Missing suspended Rider task guard trigger.';
   end if;
 
+  if to_regprocedure('public.rabta_admin_review_vendor_dispute(uuid,text,text)') is not null then
+    raise exception 'Legacy three-argument Admin dispute RPC must be removed.';
+  end if;
+  if not has_function_privilege('authenticated','public.rabta_admin_review_vendor_dispute(uuid,text,text,boolean)','EXECUTE') then
+    raise exception 'Four-argument Admin dispute RPC must remain available to authenticated Admins.';
+  end if;
+
   if has_function_privilege('authenticated','public.rider_skip_stop(uuid,uuid,text)','EXECUTE') then
     raise exception 'Direct Rider skip RPC must remain revoked.';
   end if;
