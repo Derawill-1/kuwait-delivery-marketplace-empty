@@ -714,16 +714,41 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     }
   }, []);
 
+  const activeStopKey = stops.map(stop => stop.order_id).join('|');
   useEffect(() => {
     if (tab !== 'active' || !active) return;
     let alive = true;
-    const pollRecoveryDetails = async () => {
-      const { data, error: recoveryError } = await supabase.rpc('rider_recovery_details_for_task', { p_task_id: active.id });
-      if (alive && !recoveryError) setRecoveryDetails(data as Record<string, any>);
+    const pollActiveTask = async () => {
+      const { data: taskData, error: taskError } = await supabase
+        .from('rider_tasks').select('*').eq('id', active.id).maybeSingle();
+      if (!alive) return;
+      if (!taskError && taskData) {
+        if (['accepted','picked_up','in_progress','review_required'].includes(String(taskData.status))) {
+          setActive(taskData as ActiveTask);
+        } else {
+          await refresh();
+          return;
+        }
+      }
+
+      const { data: recoveryData, error: recoveryError } = await supabase.rpc('rider_recovery_details_for_task', { p_task_id: active.id });
+      if (alive && !recoveryError) setRecoveryDetails(recoveryData as Record<string, any>);
+
+      const issueRows = await Promise.all(stops.map(async stop => {
+        const { data, error: issueError } = await supabase.rpc('rider_vendor_closed_return_status', {
+          p_task_id: active.id, p_order_id: stop.order_id,
+        });
+        return issueError || !data || data.status === 'none' ? null : [stop.order_id, data] as const;
+      }));
+      if (alive) {
+        const nextIssues: Record<string, any> = {};
+        for (const row of issueRows) if (row) nextIssues[row[0]] = row[1];
+        setVendorReturnIssues(nextIssues);
+      }
     };
-    const timer = setInterval(() => void pollRecoveryDetails(), 15000);
+    const timer = setInterval(() => void pollActiveTask(), 15000);
     return () => { alive = false; clearInterval(timer); };
-  }, [tab, active?.id]);
+  }, [tab, active?.id, activeStopKey]);
 
   useEffect(() => {
     if (tab !== 'available') return;
