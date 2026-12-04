@@ -169,8 +169,8 @@ export default function AdminApp(){
     const minutes=Number(emergencyExtraMinutes)
     return <span className="admin-actions">
      <M3Button onClick={()=>openEmergencyLocation(r)}>{adminText('Open Rider location')}</M3Button>
-     <input aria-label="Extra time in minutes" type="number" min={5} max={180} step={5} value={emergencyExtraMinutes} onChange={e=>setEmergencyExtraMinutes(e.target.value)} placeholder={adminText('Extra minutes')} />
-     <M3Button disabled={!Number.isInteger(minutes)||minutes<5||minutes>180} onClick={()=>void call('rabta_admin_review_rider_emergency',{p_case_id:id,p_decision:'allow_extra_time',p_extra_time_minutes:minutes,p_note:reviewNote||null},'Extra delivery time authorized.')}>{adminText('Allow extra time')}</M3Button>
+     <input aria-label="Extra time in minutes" type="number" min={1} max={1440} step={1} value={emergencyExtraMinutes} onChange={e=>setEmergencyExtraMinutes(e.target.value)} placeholder={adminText('Extra minutes')} />
+     <M3Button disabled={!Number.isInteger(minutes)||minutes<1||minutes>1440} onClick={()=>void call('rabta_admin_review_rider_emergency',{p_case_id:id,p_decision:'allow_extra_time',p_extra_time_minutes:minutes,p_note:reviewNote||null},'Extra delivery time authorized.')}>{adminText('Allow extra time')}</M3Button>
      <M3Button onClick={()=>void call('rabta_admin_review_rider_emergency',{p_case_id:id,p_decision:'request_replacement',p_extra_time_minutes:null,p_note:reviewNote||null},'Replacement rider requested; recovery dispatch remains open.')}>{adminText('Request replacement rider')}</M3Button>
      <M3Button className="danger" onClick={()=>void call('rabta_admin_review_rider_emergency',{p_case_id:id,p_decision:'reject',p_extra_time_minutes:null,p_note:reviewNote||null},'Emergency request rejected; task restored.')}>{adminText('Reject')}</M3Button>
     </span>;
