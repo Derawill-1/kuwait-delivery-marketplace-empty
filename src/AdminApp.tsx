@@ -48,7 +48,7 @@ export default function AdminApp(){
   'No records found for this filter.':'لا توجد سجلات لهذا المرشح',
   'Administrator login':'تسجيل دخول المسؤول','Email address':'البريد الإلكتروني',
   'Password':'كلمة المرور','Sign in securely':'تسجيل الدخول بأمان',
-  'Administrator access denied':'تم رفض دخول المسؤول','Order':'الطلب','Status':'الحالة','Customer':'العميل','Vendor':'المتجر','Rider':'السائق','Rider status':'حالة السائق','Destination':'الوجهة','Distance':'المسافة','ETA':'الوقت المتوقع','Scheduled':'الموعد','Unassigned':'غير معيّن','Not assigned':'غير معيّن','Account preferences':'تفضيلات الحساب','Language':'اللغة','Switch to light mode':'التبديل إلى الوضع الفاتح','Switch to dark mode':'التبديل إلى الوضع الداكن','Authorize once':'تفويض لمرة واحدة','Authorize return':'الموافقة على الإرجاع','Call Vendor':'اتصل بالمتجر','Approve':'موافقة','Reject - false claim (3 days)':'رفض - بلاغ كاذب (3 أيام)'
+  'Administrator access denied':'تم رفض دخول المسؤول','Order':'الطلب','Status':'الحالة','Customer':'العميل','Vendor':'المتجر','Rider':'السائق','Rider status':'حالة السائق','Destination':'الوجهة','Distance':'المسافة','ETA':'الوقت المتوقع','Scheduled':'الموعد','Unassigned':'غير معيّن','Not assigned':'غير معيّن','Account preferences':'تفضيلات الحساب','Language':'اللغة','Switch to light mode':'التبديل إلى الوضع الفاتح','Switch to dark mode':'التبديل إلى الوضع الداكن','Authorize once':'تفويض لمرة واحدة','Authorize return':'الموافقة على الإرجاع','Call Vendor':'اتصل بالمتجر','Approve':'موافقة','Reject - false claim (3 days)':'رفض - بلاغ كاذب (3 أيام)','Open Rider location':'فتح موقع السائق','Replacement recovery pending':'بانتظار تجهيز مهمة الاستبدال','Extra minutes':'دقائق إضافية','Allow extra time':'السماح بوقت إضافي','Request replacement rider':'طلب سائق بديل'
  }:{ };
  const adminText=(value:string)=>adminLabels[value]??translateAdmin(value,language);
  const headerText=(k:string)=>translateHeader(k,language);
@@ -69,6 +69,7 @@ export default function AdminApp(){
  }),[rows,setRows]=useState<Row[]>([]),[metrics,setMetrics]=useState<Record<string,number>>({})
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[reviewNote,setReviewNote]=useState('')
  const seenSupportCaseIds=useRef<Set<string>|null>(null)
+ const [emergencyExtraMinutes,setEmergencyExtraMinutes]=useState('')
  useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(''),5000);return()=>window.clearTimeout(t)},[notice]);
  useEffect(()=>{if(!error)return;const t=window.setTimeout(()=>setError(''),7000);return()=>window.clearTimeout(t)},[error]);
  const [payment,setPayment]=useState({label:'RABTA receiving account',holder:'',bank:'',iban:'',wamd:'',instructions:''})
@@ -120,6 +121,7 @@ export default function AdminApp(){
  async function logout(){const {error:e}=await supabase.auth.signOut();if(e)setError(e.message);else{setUserId(null);setStaff(null);setRole(null);setDenied(false)}}
  async function call(name:string,args:Record<string,unknown>,success:string):Promise<boolean>{const {error:e}=await supabase.rpc(name,args);if(e){setError(e.message);setNotice('');return false}await load();setNotice(success);return true}
  async function callVendorForDispute(r:Row){const caseId=String(r.id??'');if(!caseId)return;const {data,error:e}=await supabase.rpc('rabta_admin_vendor_dispute_contact',{p_case_id:caseId});if(e){setError(e.message);setNotice('');return}const phone=String(data?.vendor_phone??'').trim();if(!phone){setError('Vendor contact number is unavailable.');return}await load();setNotice('Vendor contact attempt recorded. Opening the phone app.');window.location.href=`tel:${phone}`}
+ function openEmergencyLocation(r:Row){try{const data=JSON.parse(String(r.description??'{}'));const url=String(data.current_location_link??'');if(!url.startsWith('https://maps.google.com/?q=')){setError('Current Rider location link is unavailable.');return}window.open(url,'_blank','noopener,noreferrer')}catch{setError('Emergency case location details could not be read.')}}
  async function savePayment(e:FormEvent){e.preventDefault();await call('rabta_admin_save_payment_account',{p_account_label:payment.label,p_account_holder_name:payment.holder,p_bank_name:payment.bank,p_iban:payment.iban,p_wamd_number:payment.wamd,p_payment_instructions:payment.instructions,p_is_active:true},'Receiving account saved.')}
  async function createCase(e:FormEvent){e.preventDefault();if(await call('rabta_admin_upsert_support_case',{p_case_id:null,p_category:caseForm.category,p_priority:caseForm.priority,p_subject:caseForm.subject,p_description:caseForm.description,p_order_id:null,p_vendor_user_id:null,p_rider_user_id:null,p_assigned_to:null},'Support case created.'))setCaseForm({...caseForm,subject:'',description:''})}
  async function createIncident(e:FormEvent){e.preventDefault();if(await call('rabta_admin_create_incident',{p_category:incidentForm.category,p_severity:incidentForm.severity,p_description:incidentForm.description},'Incident recorded.'))setIncidentForm({...incidentForm,description:''})}
@@ -141,6 +143,18 @@ export default function AdminApp(){
     <M3Button onClick={()=>void call('rabta_admin_review_return_request',{p_case_id:id,p_decision:'authorize_return',p_note:reviewNote||null},'Return authorized by Customer Care.')}>{adminText("Authorize return")}</M3Button>
     <M3Button className="danger" onClick={()=>void call('rabta_admin_review_return_request',{p_case_id:id,p_decision:'reject',p_note:reviewNote||null},'Return request rejected.')}>{adminText('Reject')}</M3Button>
    </span>;
+   if(r.subject==='Rider emergency requires Customer Care'){
+    const replacementStarted=r.status==='in_progress'&&String(r.resolution_note??'').toLowerCase().includes('replacement rider')
+    if(replacementStarted)return <span className="admin-actions"><M3Button onClick={()=>openEmergencyLocation(r)}>{adminText('Open Rider location')}</M3Button><span>{adminText('Replacement recovery pending')}</span></span>
+    const minutes=Number(emergencyExtraMinutes)
+    return <span className="admin-actions">
+     <M3Button onClick={()=>openEmergencyLocation(r)}>{adminText('Open Rider location')}</M3Button>
+     <input aria-label="Extra time in minutes" type="number" min={5} max={180} step={5} value={emergencyExtraMinutes} onChange={e=>setEmergencyExtraMinutes(e.target.value)} placeholder={adminText('Extra minutes')} />
+     <M3Button disabled={!Number.isInteger(minutes)||minutes<5||minutes>180} onClick={()=>void call('rabta_admin_review_rider_emergency',{p_case_id:id,p_decision:'allow_extra_time',p_extra_time_minutes:minutes,p_note:reviewNote||null},'Extra delivery time authorized.')}>{adminText('Allow extra time')}</M3Button>
+     <M3Button onClick={()=>void call('rabta_admin_review_rider_emergency',{p_case_id:id,p_decision:'request_replacement',p_extra_time_minutes:null,p_note:reviewNote||null},'Replacement rider requested; recovery dispatch remains open.')}>{adminText('Request replacement rider')}</M3Button>
+     <M3Button className="danger" onClick={()=>void call('rabta_admin_review_rider_emergency',{p_case_id:id,p_decision:'reject',p_extra_time_minutes:null,p_note:reviewNote||null},'Emergency request rejected; task restored.')}>{adminText('Reject')}</M3Button>
+    </span>;
+   }
    if(r.subject==='Rider vendor dispute requires Customer Care')return <span className="admin-actions">
     <M3Button onClick={()=>void callVendorForDispute(r)}>{adminText('Call Vendor')}</M3Button>
     <M3Button onClick={()=>void call('rabta_admin_review_vendor_dispute',{p_case_id:id,p_decision:'approve',p_note:reviewNote||null},'Vendor dispute approved; order released for reassignment.')}>{adminText('Approve')}</M3Button>
