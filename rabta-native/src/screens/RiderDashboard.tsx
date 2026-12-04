@@ -1872,7 +1872,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         ))}
         {details.filter(item => ['pickup_location','location_url','current_location_link'].includes(item.key)).map(item => (
           <Pressable key={item.key} accessibilityRole="link" onPress={() => void Linking.openURL(item.value).catch(() => setError('Could not open the location link.'))}>
-            <Text style={[styles.muted, { color: RABTA_COLORS.linkGreen, textDecorationLine: 'underline' }]}>{item.label}: Open map</Text>
+            <Text style={[styles.muted, { color: RABTA_COLORS.primary, textDecorationLine: 'underline' }]}>{item.label}: Open map</Text>
           </Pressable>
         ))}
       </View>
