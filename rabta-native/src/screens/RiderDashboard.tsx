@@ -362,6 +362,7 @@ const ARABIC_COPY: Record<string, string> = {
   'Your task is paused. Meet the replacement Rider at the shared location and confirm the physical handover together.':'تم إيقاف مهمتك مؤقتًا. قابل السائق البديل في الموقع المحدد وأكد تسليم الطرد معه.',
   'Waiting for an eligible replacement Rider to accept.':'بانتظار قبول سائق بديل مؤهل.',
   'Confirm physical handover':'تأكيد التسليم الفعلي','Handover confirmation recorded':'تم تسجيل تأكيد التسليم',
+  'Confirm handover before pickup':'أكد التسليم قبل استلام الطرد',
   'Recovery handover':'تسليم مهمة الاستبدال','Your recovery earning: ':'أجرك من مهمة الاستبدال: ',
   'Your share after successful delivery: ':'حصتك بعد إتمام التوصيل: ',
   'Vendor closed – request Customer Care instructions':'المتجر مغلق – اطلب تعليمات خدمة العملاء',
