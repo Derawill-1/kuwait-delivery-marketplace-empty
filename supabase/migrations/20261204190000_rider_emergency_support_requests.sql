@@ -58,8 +58,8 @@ declare
   v_location_url text;
 begin
   if v_rider is null then raise exception 'Please sign in.'; end if;
-  if p_stage not in ('pre_arrival','post_pickup') then raise exception 'Select the current delivery stage.'; end if;
-  if p_reason not in ('Vehicle breakdown','Accident','Other emergency') then
+  if trim(coalesce(p_stage,'')) not in ('pre_arrival','post_pickup') then raise exception 'Select the current delivery stage.'; end if;
+  if trim(coalesce(p_reason,'')) not in ('Vehicle breakdown','Accident','Other emergency') then
     raise exception 'Select a valid emergency reason.';
   end if;
   if p_lat is null or p_lng is null or p_accuracy_m is null or p_accuracy_m<=0
@@ -122,7 +122,7 @@ begin
     'delivery','urgent','open','Rider emergency requires Customer Care',
     jsonb_build_object(
       'task_id',p_task_id,'order_id',p_order_id,'rider_user_id',v_rider,
-      'stage',p_stage,'reason',p_reason,'reported_lat',p_lat,'reported_lng',p_lng,
+      'stage',trim(p_stage),'reason',trim(p_reason),'reported_lat',p_lat,'reported_lng',p_lng,
       'accuracy_m',p_accuracy_m,'captured_at',p_captured_at,
       'current_location_link',v_location_url,
       'decision_options',jsonb_build_array('allow_extra_time','request_replacement'),
@@ -137,7 +137,7 @@ begin
     reported_lat,reported_lng,accuracy_m,captured_at,location_url,task_status_before_review
   )
   values(
-    p_task_id,p_order_id,v_rider,v_case_id,p_stage,p_reason,
+    p_task_id,p_order_id,v_rider,v_case_id,trim(p_stage),trim(p_reason),
     p_lat,p_lng,p_accuracy_m,p_captured_at,v_location_url,v_task.status
   )
   returning id into v_request_id;
@@ -177,7 +177,7 @@ declare
   v_deadline timestamptz;
 begin
   if not public.rabta_admin_has_permission('support.manage') then raise exception 'Permission denied'; end if;
-  if p_decision not in ('allow_extra_time','request_replacement','reject') then
+  if trim(coalesce(p_decision,'')) not in ('allow_extra_time','request_replacement','reject') then
     raise exception 'Select a valid emergency decision.';
   end if;
   if p_decision='allow_extra_time' and (p_extra_time_minutes is null or p_extra_time_minutes not between 5 and 180) then
@@ -191,6 +191,10 @@ begin
 
   if not found or v_request.status not in ('pending','replacement_required') then
     raise exception 'This emergency request is no longer awaiting a decision.';
+  end if;
+
+  if v_request.status='replacement_required' and p_decision='request_replacement' then
+    raise exception 'Replacement recovery is already pending for this emergency.';
   end if;
 
   v_note:=coalesce(nullif(trim(p_note),''),case p_decision
