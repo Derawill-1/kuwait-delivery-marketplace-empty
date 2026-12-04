@@ -51,7 +51,7 @@ declare
   v_request_id uuid;
 begin
   if v_rider is null then raise exception 'Please sign in.'; end if;
-  if p_reason not in (
+  if trim(coalesce(p_reason,'')) not in (
     'Customer already picked up order',
     'Item unavailable',
     'Vendor does not want to prepare order'
@@ -92,7 +92,7 @@ begin
     jsonb_build_object(
       'task_id',p_task_id,'order_id',p_order_id,
       'rider_user_id',v_rider,'vendor_user_id',v_order.vendor_user_id,
-      'reason',p_reason,'stage','at_vendor_before_pickup',
+      'reason',trim(p_reason),'stage','at_vendor_before_pickup',
       'decision_required','Contact the vendor and approve or reject the Rider report.'
     )::text,
     p_order_id,v_order.vendor_user_id,v_rider,v_rider
@@ -102,7 +102,7 @@ begin
   insert into public.rider_vendor_dispute_requests(
     task_id,order_id,rider_user_id,vendor_user_id,support_case_id,reason,task_status_before_review
   )
-  values(p_task_id,p_order_id,v_rider,v_order.vendor_user_id,v_case_id,p_reason,v_task.status)
+  values(p_task_id,p_order_id,v_rider,v_order.vendor_user_id,v_case_id,trim(p_reason),v_task.status)
   returning id into v_request_id;
 
   update public.rider_tasks
@@ -210,6 +210,7 @@ begin
           updated_at=now()
       where user_id=v_request.rider_user_id
       returning suspended_until into v_suspended_until;
+      if not found then raise exception 'Rider profile not found; suspension could not be applied.'; end if;
     end if;
   end if;
 
