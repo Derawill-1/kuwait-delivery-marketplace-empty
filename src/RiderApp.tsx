@@ -790,17 +790,37 @@ void routeError;
     }
   }
 
-  async function pickupStop(stop: TaskStop) {
+  async function captureStopLocation() {
+    if (!navigator.geolocation) throw new Error("Location services are unavailable in this browser.");
+    return new Promise<{ p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string }>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        position => resolve({
+          p_lat: position.coords.latitude,
+          p_lng: position.coords.longitude,
+          p_accuracy_m: position.coords.accuracy,
+          p_captured_at: new Date(position.timestamp).toISOString(),
+        }),
+        locationError => reject(new Error(locationError.message || "Could not verify your current location.")),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+      );
+    });
+  }
+
+  async function verifiedStopAction(stop: TaskStop, action: "pickup" | "skip" | "deliver", reason?: string) {
     if (!activeTask) return;
     setBusy(true);
     setError("");
     try {
-      const { error: pickupError } = await supabase.rpc("rider_pickup_stop", {
+      const fix = await captureStopLocation();
+      const { error: actionError } = await supabase.rpc("rider_verified_stop_action", {
         p_task_id: activeTask.id,
         p_order_id: stop.order_id,
+        p_action: action,
+        ...fix,
+        p_reason: reason ?? null,
       });
-      if (pickupError) throw pickupError;
-      setNotice(`Pickup confirmed for ${stopLabel(stop) || "package"}.`);
+      if (actionError) throw actionError;
+      setNotice(action === "pickup" ? "Pickup confirmed." : action === "deliver" ? "Delivery recorded." : "Vendor dispute sent to Customer Care. Your task is paused pending a decision.");
       await refreshAll(userId!);
     } catch (e) {
       setError(messageOf(e));
@@ -809,21 +829,17 @@ void routeError;
     }
   }
 
+  async function pickupStop(stop: TaskStop) {
+    await verifiedStopAction(stop, "pickup");
+  }
+
   async function skipStop(stop: TaskStop) {
     if (!activeTask) return;
 
     const reasons = [
-      "Vendor has no order",
-      "Wrong order supplied",
-      "Vendor gave incorrect address",
-      "Vendor refuses to release order",
-      "Vendor is closed",
-      "Order already picked up",
-      "Vendor mistreatment",
-      "Unsafe pickup situation",
-      "Vehicle breakdown",
-      "Accident/emergency",
-      "Other",
+      "Customer already picked up order",
+      "Item unavailable",
+      "Vendor does not want to prepare order",
     ];
 
     const picked = await dlg.reason(`Why are you skipping ${stopLabel(stop) || "this package"}?`, reasons);
@@ -833,14 +849,7 @@ void routeError;
     setBusy(true);
     setError("");
     try {
-      const { error: skipError } = await supabase.rpc("rider_skip_stop", {
-        p_task_id: activeTask.id,
-        p_order_id: stop.order_id,
-        p_reason: reason,
-      });
-      if (skipError) throw skipError;
-      setNotice(`${stopLabel(stop) || "Package"} skipped: ${reason}`);
-      await refreshAll(userId!);
+      await verifiedStopAction(stop, "skip", reason);
     } catch (e) {
       setError(messageOf(e));
     } finally {
@@ -857,14 +866,18 @@ void routeError;
     setBusy(true);
     setError("");
     try {
-      const { error: stopError } = await supabase.rpc(normalized === "delivered" ? "rider_complete_stop" : "rider_stop_not_delivered", {
-        p_task_id: activeTask.id,
-        p_order_id: stop.order_id,
-        p_result: normalized,
-        p_note: note,
-      });
-      if (stopError) throw stopError;
-      await refreshAll(userId!);
+      if (normalized === "delivered") {
+        await verifiedStopAction(stop, "deliver", note || "Delivered successfully");
+      } else {
+        const { error: stopError } = await supabase.rpc("rider_stop_not_delivered", {
+          p_task_id: activeTask.id,
+          p_order_id: stop.order_id,
+          p_result: normalized,
+          p_note: note,
+        });
+        if (stopError) throw stopError;
+        await refreshAll(userId!);
+      }
     } catch (e) {
       setError(messageOf(e));
     } finally {
