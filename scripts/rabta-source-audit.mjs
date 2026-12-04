@@ -60,6 +60,16 @@ has('src/AdminApp.tsx', /rabta_admin_review_rider_emergency/, 'Admin must expose
 has('src/AdminApp.tsx', /Open Rider location/, 'Admin must be able to open the Rider emergency location');
 has('supabase/migrations/20261204190000_rider_emergency_support_requests.sql', /delivery_deadline_at/, 'Emergency extra time must update a server-side delivery deadline');
 has('supabase/migrations/20261204190000_rider_emergency_support_requests.sql', /current_location_link/, 'Emergency cases must retain a current location link');
+has('rabta-native/src/screens/RiderDashboard.tsx', /rider_accept_recovery_task/, 'Rider must be able to accept published recovery tasks');
+has('rabta-native/src/screens/RiderDashboard.tsx', /rider_confirm_recovery_handover/, 'Both Riders must confirm physical recovery handover');
+has('rabta-native/src/screens/RiderDashboard.tsx', /pickup_contact_phone/, 'Replacement Rider must contact the original Rider at handover');
+has('src/AdminApp.tsx', /rabta_admin_create_recovery_job/, 'Admin must publish approved recovery tasks with an explicit earnings split');
+has('supabase/migrations/20261204200000_rider_recovery_dispatch_handover_and_earning_split.sql', /recovery-original:/, 'Original Rider recovery earnings must be idempotent');
+has('supabase/migrations/20261204200000_rider_recovery_dispatch_handover_and_earning_split.sql', /recovery-replacement:/, 'Replacement Rider recovery earnings must be idempotent');
+has('supabase/migrations/20261204200000_rider_recovery_dispatch_handover_and_earning_split.sql', /rider_recovery_one_active_job_per_order/, 'Only one active recovery job may exist per order');
+has('supabase/migrations/20261204220000_vendor_closed_return_customer_care_instructions.sql', /rider_report_vendor_closed_on_return/, 'Rider must request Customer Care instructions when the vendor is closed on return');
+has('supabase/migrations/20261204220000_vendor_closed_return_customer_care_instructions.sql', /rabta_admin_reply_vendor_closed_return/, 'Admin must be able to send vendor-closed return instructions');
+has('supabase/migrations/20261204210000_customer_return_reason_expansion.sql', /customer_wrong_contact_number/, 'Customer-stage return must include incorrect contact number reason');
 has('rabta-native/app.config.ts', /icon-rider\.png/, 'Rider native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-vendor\.png/, 'Vendor native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-admin\.png/, 'Admin native launcher icon must be configured');
