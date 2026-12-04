@@ -1069,6 +1069,27 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     }
   }
 
+  async function confirmRecoveryHandover() {
+    const jobId = String(recoveryDetails?.recovery_job_id ?? '');
+    if (!jobId) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { data, error: handoverError } = await supabase.rpc('rider_confirm_recovery_handover', {
+        p_recovery_job_id: jobId,
+      });
+      if (handoverError) throw handoverError;
+      setNotice(data?.status === 'handed_over'
+        ? 'Both Riders confirmed. Handover is complete; the original task is closed.'
+        : 'Your handover confirmation is recorded. Waiting for the other Rider to confirm.');
+      await refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function reportEmergency(stop: TaskStop, stage: 'pre_arrival' | 'post_pickup') {
     if (!active) return;
     const reasons = ['Vehicle breakdown', 'Accident', 'Other emergency'];
@@ -1212,6 +1233,24 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     const hasPickupPin = vendorDetails.pickup_lat != null && vendorDetails.pickup_lng != null;
 
     if (active.status === 'review_required') {
+      if (recoveryDetails?.role === 'original') {
+        return (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Replacement Rider handover</Text>
+            <Text style={styles.notice}>Your task is paused. Meet the replacement Rider at the shared location and confirm the physical handover together.</Text>
+            <Text style={styles.address}>{String(recoveryDetails.pickup_address ?? 'Shared handover location')}</Text>
+            {recoveryDetails.replacement_rider_name ? <Text style={styles.muted}>Replacement Rider: {String(recoveryDetails.replacement_rider_name)}</Text> : <Text style={styles.muted}>Waiting for an eligible replacement Rider to accept.</Text>}
+            {recoveryDetails.replacement_rider_phone ? <View style={styles.stopActions}>
+              <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(String(recoveryDetails.replacement_rider_phone),'call')}><Text style={styles.smallButtonText}>Call replacement Rider</Text></Pressable>
+              <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(String(recoveryDetails.replacement_rider_phone),'whatsapp')}><Text style={styles.smallButtonText}>WhatsApp replacement Rider</Text></Pressable>
+            </View> : null}
+            <RabtaMap height={190} points={recoveryDetails.pickup_lat != null && recoveryDetails.pickup_lng != null ? [{lat:Number(recoveryDetails.pickup_lat),lng:Number(recoveryDetails.pickup_lng),label:'Handover location'}] : []}/>
+            <Text style={styles.muted}>Your confirmation: {recoveryDetails.original_handover_confirmed ? 'Confirmed' : 'Waiting'}</Text>
+            <Button label={recoveryDetails.original_handover_confirmed ? 'Handover confirmation recorded' : 'Confirm physical handover'} disabled={busy || recoveryDetails.original_handover_confirmed || recoveryDetails.status !== 'assigned'} onPress={() => void confirmRecoveryHandover()}/>
+            <Button label="Contact Customer Care" onPress={() => contactCustomerCare()} />
+          </View>
+        );
+      }
       return (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Task under RABTA review</Text>
@@ -1253,6 +1292,15 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             }}>
               <Text style={styles.smallButtonText}>{t('Emergency before reaching vendor / Request assistance','حالة طارئة قبل الوصول إلى المتجر / طلب المساعدة')}</Text>
             </Pressable>
+          ) : null}
+          {recoveryDetails?.role === 'replacement' ? (
+            <View style={styles.stopCard}>
+              <Text style={styles.stopTitle}>Recovery handover</Text>
+              <Text style={styles.muted}>Contact {String(recoveryDetails.original_rider_name ?? 'the original Rider')} and meet at the map pin. Both Riders must confirm before pickup.</Text>
+              <Text style={styles.muted}>Your recovery earning: {Number(recoveryDetails.replacement_rider_share ?? 0).toFixed(3)} KWD</Text>
+              <Text style={styles.muted}>Your confirmation: {recoveryDetails.replacement_handover_confirmed ? 'Confirmed' : 'Waiting'}</Text>
+              <Button label={recoveryDetails.replacement_handover_confirmed ? 'Handover confirmation recorded' : 'Confirm physical handover'} disabled={busy || recoveryDetails.replacement_handover_confirmed || recoveryDetails.status !== 'assigned'} onPress={() => void confirmRecoveryHandover()}/>
+            </View>
           ) : null}
           <View style={[styles.cardHeader, { marginTop: 18, marginBottom: 4 }]}>
             <Text style={styles.cardTitle}>Packages to collect</Text>
