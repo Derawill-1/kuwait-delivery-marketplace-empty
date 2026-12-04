@@ -1474,9 +1474,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                     <Pressable style={[styles.smallButton, (busy || recoveryHandoverPending) && styles.disabled]} disabled={busy || recoveryHandoverPending} onPress={() => pickupStop(stop)}>
                       <Text style={styles.smallButtonText}>{recoveryHandoverPending ? 'Confirm handover before pickup' : 'Pick up'}</Text>
                     </Pressable>
-                    <Pressable style={[styles.smallButton, styles.skipButton, (busy || recoveryHandoverPending) && styles.disabled]} disabled={busy || recoveryHandoverPending} onPress={() => skipStop(stop)}>
-                      <Text style={styles.smallButtonText}>Skip / report issue</Text>
-                    </Pressable>
+                    {recoveryDetails?.role !== 'replacement' ? (
+                      <Pressable style={[styles.smallButton, styles.skipButton, busy && styles.disabled]} disabled={busy} onPress={() => skipStop(stop)}>
+                        <Text style={styles.smallButtonText}>Skip / report issue</Text>
+                      </Pressable>
+                    ) : null}
                   </View>
                 ) : null}
               </View>
