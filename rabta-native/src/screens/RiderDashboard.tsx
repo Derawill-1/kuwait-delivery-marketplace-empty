@@ -1844,6 +1844,41 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     );
   }
 
+  function renderHistoryEventDetails(event: RiderTaskEvent) {
+    if (!event.event_note) return null;
+    let parsed: Record<string, any> | null = null;
+    try {
+      const value = JSON.parse(event.event_note);
+      if (value && typeof value === 'object' && !Array.isArray(value)) parsed = value;
+    } catch { /* Older task events store plain-text notes. */ }
+    if (!parsed) return <Text style={styles.muted}>{event.event_note}</Text>;
+
+    const labels: Record<string, string> = {
+      reason: 'Reason', stage: 'Stage', decision: 'Customer Care decision',
+      review_note: 'Review note', note: 'Note', case_number: 'Case reference',
+      extra_time_minutes: 'Extra time (minutes)', delivery_deadline_at: 'Updated deadline',
+      original_rider_share: 'Original Rider share (KWD)',
+      replacement_rider_share: 'Replacement Rider share (KWD)',
+      pickup_location: 'Handover location', location_url: 'Reported location',
+      current_location_link: 'Current location',
+    };
+    const details = Object.entries(labels)
+      .filter(([key]) => parsed && parsed[key] != null && parsed[key] !== '')
+      .map(([key, label]) => ({ key, label, value: String(parsed?.[key]) }));
+    return (
+      <View style={{ marginTop: 5, gap: 3 }}>
+        {details.filter(item => !['pickup_location','location_url','current_location_link'].includes(item.key)).map(item => (
+          <Text key={item.key} style={styles.muted}>{item.label}: {item.value}</Text>
+        ))}
+        {details.filter(item => ['pickup_location','location_url','current_location_link'].includes(item.key)).map(item => (
+          <Pressable key={item.key} accessibilityRole="link" onPress={() => void Linking.openURL(item.value).catch(() => setError('Could not open the location link.'))}>
+            <Text style={[styles.muted, { color: RABTA_COLORS.linkGreen, textDecorationLine: 'underline' }]}>{item.label}: Open map</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
+
   function renderHistory() {
     return (
       <>
@@ -1861,6 +1896,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             {(historyEvents[active.id] ?? []).map(event => (
               <View key={event.id} style={styles.stopCard}>
                 <Text style={styles.muted}>{event.event_type.replace(/_/g, ' ')} · {new Date(event.created_at).toLocaleString()}</Text>
+                {renderHistoryEventDetails(event)}
               </View>
             ))}
           </Pressable>
@@ -1897,6 +1933,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         {(historyEvents[task.id] ?? []).map(event => (
           <View key={event.id} style={styles.stopCard}>
             <Text style={styles.muted}>{event.event_type.replace(/_/g, ' ')} · {new Date(event.created_at).toLocaleString()}</Text>
+              {renderHistoryEventDetails(event)}
             </View>
         ))}
       </View>
