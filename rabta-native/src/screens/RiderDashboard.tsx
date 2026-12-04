@@ -355,6 +355,8 @@ const ARABIC_COPY: Record<string, string> = {
   'Pin the new address on the map. Customer Care approval is required before the rider can continue.':'حدد العنوان الجديد على الخريطة. يلزم اعتماد خدمة العملاء قبل أن يتمكن السائق من المتابعة.',
   'Submit address change for review':'إرسال طلب تغيير العنوان للمراجعة',
   'Customer unavailable':'العميل غير متاح',
+  'Customer not answering':'العميل لا يجيب','Incorrect customer mobile / WhatsApp number':'رقم هاتف العميل أو واتساب غير صحيح',
+  'Choose the reason. Non-response, unavailability, and an incorrect contact number require both a phone call and WhatsApp attempt within the last 30 minutes.':'اختر السبب. يتطلب عدم الرد أو عدم التوفر أو رقم الاتصال غير الصحيح إجراء مكالمة ومحاولة واتساب خلال آخر 30 دقيقة.',
   'Customer requested return':'العميل طلب الإرجاع',
   'Customer refused delivery':'العميل رفض الاستلام',
   'Unsafe delivery location':'موقع التسليم غير آمن',
