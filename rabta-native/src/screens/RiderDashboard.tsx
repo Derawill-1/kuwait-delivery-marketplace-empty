@@ -45,8 +45,9 @@ type Stop = {
 };
 
 type AvailableTask = {
-  task_type: 'single' | 'batch';
+  task_type: 'single' | 'batch' | 'recovery';
   task_key: string;
+  recovery_job_id?: string;
   vendor_name?: string | null;
   vendor_number?: string | null;
   rider_pay?: number | null;
@@ -464,6 +465,9 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [addressChangeLng, setAddressChangeLng] = useState<number | null>(null);
   const deliveryTouchStartX = useRef<number | null>(null);
   const [available, setAvailable] = useState<AvailableTask[]>([]);
+  const [recoveryAvailable, setRecoveryAvailable] = useState<AvailableTask[]>([]);
+  const [recoveryDetails, setRecoveryDetails] = useState<Record<string, any> | null>(null);
+  const seenRecoveryIds = useRef<Set<string> | null>(null);
   const [active, setActive] = useState<ActiveTask | null>(null);
   const [stops, setStops] = useState<TaskStop[]>([]);
   const [history, setHistory] = useState<HistoryTask[]>([]);
@@ -570,6 +574,28 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setProfile((currentProfile ?? {}) as Record<string, any>);
 
       setAvailable((results[0].data ?? []) as AvailableTask[]);
+      const recoveryFeed = await supabase.rpc('rider_available_recovery_tasks');
+      if (!recoveryFeed.error) {
+        const nextRecovery = (recoveryFeed.data ?? []) as AvailableTask[];
+        const nextIds = new Set(nextRecovery.map(item => String(item.recovery_job_id ?? item.task_key)));
+        if (seenRecoveryIds.current !== null) {
+          const seen = seenRecoveryIds.current;
+          const newlyPublished = nextRecovery.filter(item => !seen.has(String(item.recovery_job_id ?? item.task_key)));
+          if (newlyPublished.length) {
+            void Notifications.scheduleNotificationAsync({
+              content: {
+                title: 'New recovery delivery',
+                body: 'A replacement handover task is available. Open RABTA Rider to review it.',
+                sound: 'default',
+                ...(Platform.OS === 'android' ? { channelId: 'rider-deliveries' } : {}),
+              },
+              trigger: null,
+            }).catch(() => undefined);
+          }
+        }
+        seenRecoveryIds.current = nextIds;
+        setRecoveryAvailable(nextRecovery);
+      }
       setActive((results[1].data ?? null) as ActiveTask | null);
       setHistory((results[2].data ?? []) as HistoryTask[]);
       // The event table is protected by the rider-own-events RLS policy. Keep this
@@ -607,9 +633,20 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         ]);
         if (detailError) throw detailError;
         if (vendorError) throw vendorError;
+        const recoveryResult = await supabase.rpc('rider_recovery_details_for_task', { p_task_id: activeTask.id });
+        const recovery = recoveryResult.error ? null : recoveryResult.data as Record<string, any>;
+        setRecoveryDetails(recovery);
         const nextStops = (detailData ?? []) as TaskStop[];
         setStops(nextStops);
-        setVendorDetails((vendorData ?? {}) as Record<string, any>);
+        setVendorDetails(recovery?.role === 'replacement' ? {
+          vendor_name: recovery.original_rider_name || 'Original Rider',
+          vendor_phone: recovery.pickup_contact_phone,
+          vendor_whatsapp: recovery.pickup_contact_phone,
+          pickup_address: recovery.pickup_address,
+          pickup_lat: recovery.pickup_lat,
+          pickup_lng: recovery.pickup_lng,
+          pickup_instructions: 'Meet the original Rider at this location and confirm the handover together.',
+        } : (vendorData ?? {}) as Record<string, any>);
         const changeRows = await Promise.all(nextStops.map(async stop => {
           const { data, error: changeError } = await supabase.rpc('rider_delivery_change_status', { p_task_id: activeTask.id, p_order_id: stop.order_id });
           return changeError || !data ? null : [stop.order_id, data] as const;
@@ -638,6 +675,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       } else {
         setStops([]);
         setVendorDetails({});
+        setRecoveryDetails(null);
         setCustomerContacts({});
         setDeliveryChangeStates({});
         setAddressChangeOpenFor(null);
@@ -931,17 +969,24 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         firstOrderId = sequence[0];
       }
 
-      const { error: acceptError } = await supabase.rpc(
-        'rider_accept_task',
-        {
-          p_order_id: firstOrderId,
-          p_order_sequence: sequence,
-        },
-      );
-
-      if (acceptError) throw acceptError;
-
-      setNotice('Task accepted successfully.');
+      if (task.task_type === 'recovery') {
+        if (!task.recovery_job_id) throw new Error('The recovery job ID is missing.');
+        const { error: recoveryAcceptError } = await supabase.rpc('rider_accept_recovery_task', {
+          p_recovery_job_id: task.recovery_job_id,
+        });
+        if (recoveryAcceptError) throw recoveryAcceptError;
+        setNotice('Recovery task accepted. Contact the original Rider and meet at the shared map location.');
+      } else {
+        const { error: acceptError } = await supabase.rpc(
+          'rider_accept_task',
+          {
+            p_order_id: firstOrderId,
+            p_order_sequence: sequence,
+          },
+        );
+        if (acceptError) throw acceptError;
+        setNotice('Task accepted successfully.');
+      }
       setTab('active');
       await refresh();
     } catch (e) {
@@ -1063,6 +1108,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   function renderAvailable(task: AvailableTask) {
     const batch = task.task_type === 'batch';
+    const recovery = task.task_type === 'recovery';
     const taskStops = task.routeOrder ?? task.orders ?? [];
     // Rider earning comes only from the server-calculated rider_pay; never fall back to the vendor's delivery charge.
     const stopPays: number[] = taskStops.map(stop => (stop.rider_pay == null ? NaN : Number(stop.rider_pay)));
@@ -1083,7 +1129,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             <Text style={styles.cardTitle}>{task.vendor_name || 'RABTA vendor'}</Text>
             <Text style={styles.refText}>{batch ? (task.batch_number ?? '') : refLabel(task.order_number, task.vendor_order_number)}</Text>
           </View>
-          <Text style={[styles.chip, batch && styles.chipAccent]}>{batch ? 'Bulk' : 'Single'}</Text>
+          <Text style={[styles.chip, (batch || recovery) && styles.chipAccent]}>{recovery ? 'Recovery' : batch ? 'Bulk' : 'Single'}</Text>
         </View>
         {batch ? (
           <View style={styles.refList}>
@@ -1105,6 +1151,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         </View>
         <Text style={styles.muted}>{whenLabel}{windowLabel}</Text>
         <Text style={styles.address}>{task.pickup_address || 'Vendor location'}</Text>
+        {recovery ? <Text style={styles.notice}>Collect the package from the original Rider at the map pin. The original Rider's contact details appear after acceptance.</Text> : null}
         {hasPickupPin ? (
           <RabtaMap height={150} points={[
             { lat: task.pickup_lat, lng: task.pickup_lng, label: task.vendor_name || localizeRiderCopy('Vendor pickup', language), color: '#16834a' },
@@ -1114,7 +1161,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         )}
         {!riderApproved ? <Text style={styles.notice}>Approved riders can accept jobs. You can browse in the meantime.</Text> : null}
         <Button
-          label={busy ? 'Please wait...' : 'Accept order'}
+          label={busy ? 'Please wait...' : recovery ? 'Accept recovery task' : 'Accept order'}
           disabled={busy || !riderApproved || !!active}
           onPress={() => void acceptTask(task)}
         />
