@@ -79,6 +79,7 @@ begin
   select * into v_order from public.delivery_orders
   where id=p_order_id and rider_task_id=p_task_id for update;
   if not found then raise exception 'This order is not assigned to your active task.'; end if;
+  if v_order.pickup_lat is null or v_order.pickup_lng is null then raise exception 'Vendor pickup coordinates are unavailable.'; end if;
   if not exists(select 1 from public.rider_task_orders
     where task_id=p_task_id and order_id=p_order_id and stop_status='picked_up') then
     raise exception 'Only a picked-up package can be returned.';
@@ -171,6 +172,7 @@ begin
   if coalesce(p_resume_task,true) then
     update public.rider_tasks set status=v_issue.task_status_before_review,updated_at=now()
     where id=v_issue.task_id and status='review_required';
+    if not found then raise exception 'The Rider task could not be resumed.'; end if;
     update public.admin_support_cases
     set status='resolved',resolution_note=v_note,updated_at=now(),resolved_at=now()
     where id=p_case_id;
