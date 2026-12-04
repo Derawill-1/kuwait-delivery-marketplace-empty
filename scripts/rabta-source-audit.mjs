@@ -41,6 +41,17 @@ has('src/AdminApp.tsx', /section==='Account'/, 'Admin must have an Account secti
 has('src/AdminApp.tsx', /className="admin-summary-card".*?onClick=/s, 'Admin dashboard metric cards must navigate');
 has('src/AdminApp.tsx', /window\.setTimeout\(\(\)=>void load\(section\),250\)/, 'Admin search must debounce and refresh');
 
+// Dispute/recovery controls must use server-authorized, GPS-verified workflows.
+has('rabta-native/src/screens/RiderDashboard.tsx', /rider_task_events/, 'Native Rider history must load its own task decision events');
+has('rabta-native/src/screens/RiderDashboard.tsx', /Customer already picked up order/, 'Rider vendor dispute must include the customer-already-collected reason');
+has('rabta-native/src/screens/RiderDashboard.tsx', /Vendor does not want to prepare order/, 'Rider vendor dispute must include the vendor-refuses-preparation reason');
+has('src/RiderApp.tsx', /rider_verified_stop_action/, 'Legacy web Rider stop actions must use GPS-verified RPC');
+lacks('src/RiderApp.tsx', /supabase\.rpc\(["']rider_(?:pickup_stop|skip_stop|complete_stop)["']/, 'Legacy web Rider must not call stop RPCs revoked from authenticated clients');
+has('src/AdminApp.tsx', /rabta_admin_review_vendor_dispute/, 'Admin must expose vendor dispute decisions');
+has('src/AdminApp.tsx', /rabta_admin_vendor_dispute_contact/, 'Admin must expose a secure Call Vendor action');
+has('supabase/migrations/20261204170000_vendor_dispute_review_and_false_claim_suspension.sql', /rider_vendor_dispute_requests/, 'Vendor dispute request table migration must exist');
+has('supabase/migrations/20261204170000_vendor_dispute_review_and_false_claim_suspension.sql', /reject_false_claim/, 'Vendor dispute false-claim decision must be audited');
+has('supabase/migrations/20261204180000_admin_vendor_dispute_contact_action.sql', /vendor_contact_attempt_count/, 'Vendor call attempts must be recorded');
 has('rabta-native/app.config.ts', /icon-rider\.png/, 'Rider native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-vendor\.png/, 'Vendor native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-admin\.png/, 'Admin native launcher icon must be configured');
