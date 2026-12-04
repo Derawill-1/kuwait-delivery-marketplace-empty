@@ -1369,6 +1369,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     const vendorName = String(vendorDetails.vendor_name ?? 'Vendor details');
     const pickupAddress = String(vendorDetails.pickup_address ?? '');
     const hasPickupPin = vendorDetails.pickup_lat != null && vendorDetails.pickup_lng != null;
+    const recoveryHandoverPending = recoveryDetails?.role === 'replacement' && recoveryDetails.status !== 'handed_over';
 
     if (active.status === 'review_required') {
       const vendorClosedIssue = Object.values(vendorReturnIssues).find(issue => issue.status !== 'none');
@@ -1469,10 +1470,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 <Text style={styles.muted}>{done ? (status === 'skipped' ? 'Reported / skipped' : 'Pickup confirmed') : 'Awaiting vendor handover'}</Text>
                 {status === 'pending' ? (
                   <View style={styles.stopActions}>
-                    <Pressable style={[styles.smallButton, busy && styles.disabled]} disabled={busy} onPress={() => pickupStop(stop)}>
-                      <Text style={styles.smallButtonText}>Pick up</Text>
+                    <Pressable style={[styles.smallButton, (busy || recoveryHandoverPending) && styles.disabled]} disabled={busy || recoveryHandoverPending} onPress={() => pickupStop(stop)}>
+                      <Text style={styles.smallButtonText}>{recoveryHandoverPending ? 'Confirm handover before pickup' : 'Pick up'}</Text>
                     </Pressable>
-                    <Pressable style={[styles.smallButton, styles.skipButton, busy && styles.disabled]} disabled={busy} onPress={() => skipStop(stop)}>
+                    <Pressable style={[styles.smallButton, styles.skipButton, (busy || recoveryHandoverPending) && styles.disabled]} disabled={busy || recoveryHandoverPending} onPress={() => skipStop(stop)}>
                       <Text style={styles.smallButtonText}>Skip / report issue</Text>
                     </Pressable>
                   </View>
