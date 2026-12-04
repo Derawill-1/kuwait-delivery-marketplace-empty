@@ -19,7 +19,7 @@ begin
   if not ok then fails:=fails||'A '; end if;
 
   select pg_get_functiondef('public.rider_available_recovery_tasks()'::regprocedure) into fn;
-  ok:=fn like '%verification_status=''approved''%' and fn like '%suspended_until%'
+  ok:=fn like '%rider_profiles%' and fn like '%suspended_until%' and fn like '%status in (''accepted'',''picked_up'',''in_progress'',''review_required'')%'
      and fn like '%status=''published''%' and fn like '%replacement_rider_share%';
   out:=out||'B_eligible_recovery_feed:'||ok||';';
   if not ok then fails:=fails||'B '; end if;
