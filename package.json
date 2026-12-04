@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "postbuild": "mkdir -p dist/.well-known && cp public/.well-known/assetlinks.json dist/.well-known/assetlinks.json",
     "test:source-audit": "node scripts/rabta-source-audit.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

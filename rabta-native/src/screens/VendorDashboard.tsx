@@ -3,6 +3,8 @@ import {
   ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView,
   StyleSheet, Text as RNText, TextInput as RNTextInput, View, type AlertButton, type AlertOptions } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { amountDue, newIdempotencyKey, quoteDeliveries } from '../lib/quote';
+import { canCancelOrder, canPayOrder, normStatus } from '../lib/orderStatus';
 import RabtaMap from '../components/RabtaMap';
 import AddressAutocomplete, { type KuwaitAddressResult } from '../components/AddressAutocomplete';
 import { AccountPreferences, getCurrentLanguage, useRabtaPreferences } from '../lib/preferences';
@@ -247,7 +249,8 @@ const DARK_C = { green: RABTA_COLORS.primaryOnDark, bg: '#0D1712', ink: '#F1F5F2
 const WINDOWS = [{start:'08:00',end:'11:00',label:'8:00 AM – 11:00 AM'},{start:'11:00',end:'14:00',label:'11:00 AM – 2:00 PM'},{start:'14:00',end:'17:00',label:'2:00 PM – 5:00 PM'},{start:'17:00',end:'20:00',label:'5:00 PM – 8:00 PM'},{start:'21:00',end:'00:00',label:'9:00 PM – 12:00 AM'}];
 const BUSINESS_CATEGORIES = ['Clothing/Fashion','Footwear','Beauty','Books','Food','Other'];
 const money = (v: unknown) => v == null ? 'Awaiting confirmation' : Number(v).toFixed(3) + ' KWD';
-const orderMatches = (filter: string, status: string) => {
+const orderMatches = (filter: string, rawStatus: string) => {
+  const status = normStatus(rawStatus);
   if (filter === 'waiting') return ['pending', 'confirmed'].includes(status);
   if (filter === 'onway') return ['assigned', 'picked_up', 'in_transit'].includes(status);
   if (filter === 'delivered') return status === 'delivered';
@@ -329,6 +332,8 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
   const [paymentAmount,setPaymentAmount]=useState('');
   const [paymentReference,setPaymentReference]=useState('');
   const [payTarget,setPayTarget]=useState<{ids:string[];amount:number}|null>(null);
+  const [pending,setPending]=useState<{orders:unknown[];legs:unknown[];singles:unknown[]|null;due:number;count:number;key:string}|null>(null);
+  const [busyOrderIds,setBusyOrderIds]=useState<string[]>([]);
   const [cancelTarget,setCancelTarget]=useState<Order|null>(null);
   const [cancelReason,setCancelReason]=useState('');
   const [filter,setFilter]=useState('all');
@@ -425,27 +430,43 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     const {data:userData,error:userError}=await supabase.auth.getUser();
     if(userError||!userData.user) throw userError??new Error('Please sign in again.');
     const address=[customer.area.trim(),'Block '+customer.block.trim(),'Street '+customer.street.trim(),'Building '+customer.building.trim()].join(', ');
-    const {data,error:e}=await supabase.from('delivery_orders').insert({
+    if(customer.delivery_lat==null||customer.delivery_lng==null||profile.location_lat==null||profile.location_lng==null) throw new Error('Choose the delivery location on the map or from the address suggestions so RABTA can price the route.');
+    const sv=scheduleValues();
+    const order={
       customer_name:customer.name.trim(),customer_mobile:customer.mobile.trim(),delivery_address:address,
       delivery_area:customer.area.trim(),delivery_block:customer.block.trim(),delivery_street:customer.street.trim(),
       delivery_building:customer.building.trim(),delivery_instructions:customer.instructions.trim(),
-      delivery_lat:customer.delivery_lat,delivery_lng:customer.delivery_lng,pickup_lat:profile.location_lat,pickup_lng:profile.location_lng,pickup_instructions:profile.pickup_instructions||'',...scheduleValues(),
-    }).select('id,order_number,vendor_order_number,vendor_serial').single();
-    if(e) throw e;
-    let extra='';
-    try {
-      if(data?.id){
-        const r=await supabase.rpc('vendor_pay_orders_with_credit',{p_order_ids:[data.id]});
-        if(r.error) throw r.error;
-        const amount=Number((r.data as any)?.amount_to_pay??0);
-        if(amount>0.0004) setPayTarget({ids:[data.id],amount});
-        else extra=' · paid from available credit';
-      }
-    } catch(e){setNotice('Order created. Credit application can be retried from the order list: '+err(e));}
+      delivery_lat:customer.delivery_lat,delivery_lng:customer.delivery_lng,pickup_lat:profile.location_lat,pickup_lng:profile.location_lng,pickup_instructions:profile.pickup_instructions||'',...sv,
+    };
+    const quote=await quoteDeliveries({lat:Number(profile.location_lat),lng:Number(profile.location_lng)},[{lat:customer.delivery_lat,lng:customer.delivery_lng}],sv.schedule_type,sv.delivery_window_start);
+    await beginPayment({orders:[order],legs:quote.legs,singles:null,due:amountDue(quote.total,walletBalance),count:1,key:newIdempotencyKey()});
+  }
+  /** Payment-first: nothing is created until the transaction reference is submitted (or credit covers the full price). */
+  async function beginPayment(p:{orders:unknown[];legs:unknown[];singles:unknown[]|null;due:number;count:number;key:string}) {
+    if(p.due<=0.0004){await submitPayment(p,'');return;}
+    setPending(p);
+  }
+  async function submitPayment(p:{orders:unknown[];legs:unknown[];singles:unknown[]|null;due:number;count:number;key:string},reference:string) {
+    const {data,error:e}=await supabase.rpc('vendor_submit_order_with_payment',{p_orders:p.orders,p_legs:p.legs,p_singles:p.singles,p_live_factor:1,p_payment_reference:reference||null,p_idempotency_key:p.key});
+    if(e) throw e; // the pending submission and its key are kept, so a retry cannot create a duplicate
+    const res=data as {paid?:boolean;batch_number?:string;orders?:{order_number:string;vendor_order_number?:string|null}[]}|null;
+    if(!res?.orders?.length) throw new Error('The request was sent but its confirmation was incomplete. Check Orders before retrying.');
+    const refs=res.orders.map(o=>(o.vendor_order_number?o.vendor_order_number+' · ':'')+o.order_number).join(', ');
+    const label=res.batch_number?'Bulk request · '+res.batch_number+' · '+res.orders.length+' deliveries ('+refs+')':refs;
+    setPending(null);setPaymentReference('');
     setCustomer({name:'',mobile:'',area:'',block:'',street:'',building:'',instructions:'',delivery_lat:null,delivery_lng:null});
+    setBulk([blankBulk(),blankBulk()]);
     await loadOrders();await loadFinance();
-    setNotice('Delivery request created · '+vendorRef(data as any)+' · '+data.order_number+extra);
+    setNotice(res.paid?'Paid from your credit · '+label:'Payment details sent · '+label+' · riders see it after RABTA confirms your transfer.');
     setCreateStep(0);setSection('orders');
+  }
+  async function sendPendingPayment() {
+    if(!pending) return;
+    if(paymentReference.trim().length<3){setError('Enter the transaction reference from your bank transfer.');return;}
+    setBusy(true);setError('');
+    try{await submitPayment(pending,paymentReference.trim());}
+    catch(e){setError(err(e));}
+    finally{setBusy(false);}
   }
   async function createBulk() {
     if(!profile.location_address?.trim()) throw new Error('Save your business pickup address in Profile first.');
@@ -454,26 +475,10 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       if(!b.customer_name.trim()||!b.customer_mobile.trim()||!b.area.trim()||!b.block.trim()||!b.street.trim()||!b.building.trim()) throw new Error('Complete all required details for delivery '+(i+1)+'.');
       return {customer_name:b.customer_name.trim(),customer_mobile:b.customer_mobile.trim(),delivery_address:[b.area.trim(),'Block '+b.block.trim(),'Street '+b.street.trim(),'Building '+b.building.trim()].join(', '),delivery_area:b.area.trim(),delivery_block:b.block.trim(),delivery_street:b.street.trim(),delivery_building:b.building.trim(),delivery_instructions:b.instructions.trim(),delivery_lat:b.delivery_lat,delivery_lng:b.delivery_lng,pickup_lat:profile.location_lat,pickup_lng:profile.location_lng,...scheduleValues()};
     });
-    const {data,error:e}=await supabase.rpc('create_delivery_batch',{p_orders:prepared});
-    if(e) throw e;
-    const result=data as {batch_number?:string;orders?:{order_number:string}[]};
-    if(!result?.batch_number||!result.orders?.length) throw new Error('Batch submission confirmation was incomplete. Check Orders before retrying.');
-    const batch=await supabase.from('delivery_batches').select('id').eq('batch_number',result.batch_number).maybeSingle();
-    if(batch.error||!batch.data) throw new Error('Bulk request was created, but its payment batch could not be loaded. Open Orders and retry payment.');
-    const batchOrders=await supabase.from('delivery_orders').select('id,vendor_order_number').eq('batch_id',batch.data.id).order('vendor_serial',{ascending:true});
-    if(batchOrders.error) throw new Error('Bulk request was created, but its payment details could not be loaded. Open Orders and retry payment.');
-    const ids=((batchOrders.data??[]) as {id:string;vendor_order_number?:string|null}[]).map(x=>x.id);
-    const childRefs=((batchOrders.data??[]) as {vendor_order_number?:string|null}[]).map(x=>x.vendor_order_number).filter(Boolean).join(', ');
-    if(ids.length){
-      const payment=await supabase.rpc('vendor_pay_orders_with_credit',{p_order_ids:ids});
-      if(payment.error) setError('Bulk request created. Available credit could not be applied automatically: '+payment.error.message);
-      else {
-        const due=Number((payment.data as any)?.amount_to_pay??0);
-        if(due>0.0004) setPayTarget({ids,amount:due});
-        else setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries ('+childRefs+'). Covered by available credit.');
-      }
-    }    if(!ids.length) setNotice('Bulk request sent · '+result.batch_number+' · '+result.orders.length+' deliveries ('+childRefs+').');
-    setBulk([blankBulk(),blankBulk()]);await loadOrders();await loadFinance();setCreateStep(0);setSection('orders');
+    if(bulk.some(b=>b.delivery_lat==null||b.delivery_lng==null)||profile.location_lat==null||profile.location_lng==null) throw new Error('Choose every delivery location on the map or from the address suggestions so RABTA can price the route.');
+    const sv=scheduleValues();
+    const quote=await quoteDeliveries({lat:Number(profile.location_lat),lng:Number(profile.location_lng)},bulk.map(b=>({lat:b.delivery_lat as number,lng:b.delivery_lng as number})),sv.schedule_type,sv.delivery_window_start);
+    await beginPayment({orders:prepared,legs:quote.legs,singles:quote.singles,due:amountDue(quote.total,walletBalance),count:prepared.length,key:newIdempotencyKey()});
   }  async function submitOrder() {
     setBusy(true);setError('');setNotice('');
     try {if(mode==='single') await createSingle(); else await createBulk();}
@@ -518,7 +523,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
     finally {setBusy(false);}
   }
   async function startPayment(ids:string[]) {
-    setBusy(true);setError('');
+    setBusy(true);setError('');setBusyOrderIds(c=>[...c,...ids]);
     try {
       const {data,error:e}=await supabase.rpc('vendor_pay_orders_with_credit',{p_order_ids:ids});
       if(e) throw e;
@@ -527,7 +532,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       if(amount>0.0004) setPayTarget({ids,amount});
       else setNotice('Order payment covered by available credit.');
     } catch(e){setError(err(e));}
-    finally {setBusy(false);}
+    finally {setBusy(false);setBusyOrderIds(c=>c.filter(id=>!ids.includes(id)));}
   }
   async function sendPayment() {
     if(!payTarget||Number(paymentAmount||payTarget.amount)<=0||paymentReference.trim().length<3){setError('Enter the payment amount and transaction reference.');return;}
@@ -594,7 +599,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
         <View style={s.row}>{createStep>0&&<Action label="Back" secondary onPress={()=>setCreateStep(createStep-1)}/>}{createStep<2?<Action label="Next" onPress={()=>{if(createStep===0&&mode==='single'&&(!customer.name.trim()||!customer.mobile.trim()||!customer.area.trim())){setError('Enter the customer name, mobile and delivery area first.');return;}setError('');setCreateStep(createStep+1);}}/>:<Action label={busy?'Submitting…':mode==='single'?'Create delivery request':'Create bulk delivery batch'} onPress={()=>void submitOrder()} disabled={busy}/>}</View>
       </>}
       {section==='orders'&&<><Text style={s.title}>My orders</Text><Text style={s.copy}>Review delivery progress, payment and cancellation.</Text><Field label="Search by RABTA or vendor reference" value={orderSearch} onChange={setOrderSearch}/><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>{(['all','waiting','onway','delivered','closed'] as const).map(v=><Action key={v} label={({all:'All',waiting:'Pending',onway:'On the way',delivered:'Delivered',closed:'Cancelled'})[v]} secondary={filter!==v} onPress={()=>setFilter(v)}/>)}</ScrollView>
-        {visibleOrders.length===0?<View style={s.card}><Text style={s.copy}>No orders found for this filter.</Text></View>:visibleOrders.map(o=><View key={o.id} style={s.card}><View style={s.row}><View style={{flex:1}}><Text style={s.cardTitle}>{vendorRef(o)}</Text><Text style={s.copy}>RABTA ref: {o.order_number}</Text></View><Text style={s.status}>{o.status.replace(/_/g,' ')}</Text></View><Text style={s.copy}>{o.customer_name||'Customer'} · {o.customer_mobile||'No mobile'}</Text><Text style={s.copy}>{o.delivery_address}</Text><Text style={s.copy}>{o.schedule_type==='scheduled'?'Scheduled '+(o.scheduled_date??'')+' · ':o.schedule_type==='same_day'?'Same day · ':'Instant · '}{o.delivery_window_start??''} {o.delivery_window_end??''}</Text><View style={s.row}><Text style={s.fee}>{money(o.rabta_service_fee)}</Text><Text style={s.copy}>Payment: {o.payment_status||'pending'}</Text></View>{o.payment_status!=='confirmed'&&<Action label="Pay / apply available credit" secondary onPress={()=>void payFromOrder(o)} disabled={busy}/>}{!['delivered','cancelled'].includes(o.status)&&<Action label="Cancel order" danger onPress={()=>{setCancelTarget(o);setCancelReason('');}} disabled={busy}/>}</View>)}
+        {visibleOrders.length===0?<View style={s.card}><Text style={s.copy}>No orders found for this filter.</Text></View>:visibleOrders.map(o=><View key={o.id} style={s.card}><View style={s.row}><View style={{flex:1}}><Text style={s.cardTitle}>{vendorRef(o)}</Text><Text style={s.copy}>RABTA ref: {o.order_number}</Text></View><Text style={s.status}>{normStatus(o.status).replace(/_/g,' ')}</Text></View><Text style={s.copy}>{o.customer_name||'Customer'} · {o.customer_mobile||'No mobile'}</Text><Text style={s.copy}>{o.delivery_address}</Text><Text style={s.copy}>{o.schedule_type==='scheduled'?'Scheduled '+(o.scheduled_date??'')+' · ':o.schedule_type==='same_day'?'Same day · ':'Instant · '}{o.delivery_window_start??''} {o.delivery_window_end??''}</Text><View style={s.row}><Text style={s.fee}>{money(o.rabta_service_fee)}</Text><Text style={s.copy}>Payment: {String(o.payment_status||'unpaid').replace(/_/g,' ')}</Text></View>{canPayOrder(o)&&<Action label={busyOrderIds.includes(o.id)?'Applying…':'Pay / apply available credit'} secondary onPress={()=>void payFromOrder(o)} disabled={busy||busyOrderIds.includes(o.id)}/>}{canCancelOrder(o)&&<Action label="Cancel order" danger onPress={()=>{setCancelTarget(o);setCancelReason('');}} disabled={busy}/>}</View>)}
       </>}
       {section==='alerts'&&<><Action label="Back to Account" secondary onPress={()=>setSection('profile')}/><Text style={s.title}>Notifications</Text><Text style={s.copy}>Updates about your account and deliveries.</Text>{alerts.some(a=>!a.read_at)&&<Action label="Mark all as read" secondary onPress={()=>void markRead(null)} disabled={busy}/>}{alerts.length===0?<View style={s.card}><Text style={s.copy}>No alerts yet.</Text></View>:alerts.map(a=><Pressable key={a.id} onPress={()=>{if(!a.read_at)void markRead([a.id]);if(a.link_section&&['overview','create','orders','profile','finance','alerts'].includes(a.link_section))setSection(a.link_section as Section);}} style={[s.card,!a.read_at&&s.unread]}><Text style={s.cardTitle}>{a.title}</Text>{!!a.body&&<Text style={s.copy}>{a.body}</Text>}<Text style={s.meta}>{new Date(a.created_at).toLocaleString()}</Text></Pressable>)}</>}
       {section==='profile'&&<><Text style={s.title}>Account</Text><Text style={s.copy}>Manage your business details, pickup map, API access and settings.</Text><View style={s.row}><Action label="API integration" secondary onPress={()=>setSection('api')}/><Action label="Notifications" secondary onPress={()=>setSection('alerts')}/></View><Action label="Open wallet & payments" secondary onPress={()=>setSection('finance')}/><View style={s.card}><Text style={s.status}>Verification: {(profile.contact_verification_status||profile.account_status||'pending').replace(/_/g,' ')}</Text>{!!profile.contact_verification_note&&<Text style={s.copy}>RABTA review note: {profile.contact_verification_note}</Text>}<Field label="Business name" value={profile.business_name} onChange={v=>updateProfile('business_name',v)}/><Field label="Business mobile / WhatsApp" value={profile.mobile_number} onChange={v=>updateProfile('mobile_number',v)} keyboardType="phone-pad"/><View style={s.field}><Text style={s.fieldLabel}>Business category</Text><Pressable accessibilityRole="button" accessibilityState={{expanded:categoryOpen}} onPress={()=>setCategoryOpen(v=>!v)} style={s.input}><Text style={s.copy}>{profile.business_category||'Select business category'}</Text></Pressable>{categoryOpen&&<View style={s.card}>{BUSINESS_CATEGORIES.map(category=><Pressable key={category} onPress={()=>{setProfile(p=>({...p,business_category:category}));setCategoryOpen(false);}} style={s.historyRow}><Text style={s.copy}>{category}</Text></Pressable>)}</View>}</View><AddressAutocomplete label="Search pickup address in Kuwait" value={profile.location_address??''} placeholder="Type area, street or landmark" onChange={v=>setProfile(p=>({...p,location_address:v}))} onSelect={(result:KuwaitAddressResult)=>setProfile(p=>({...p,location_address:result.label,location_area:result.area||p.location_area,location_street:result.street||p.location_street,location_building:result.building||p.location_building,location_lat:result.lat,location_lng:result.lng}))}/><Field label="Pickup area" value={profile.location_area??''} onChange={v=>updateProfile('location_area',v)}/><Field label="Block" value={profile.location_block} onChange={v=>updateProfile('location_block',v)}/><Field label="Street" value={profile.location_street} onChange={v=>updateProfile('location_street',v)}/><Field label="Building" value={profile.location_building} onChange={v=>updateProfile('location_building',v)}/><Text style={s.fieldLabel}>PIN YOUR EXACT PICKUP LOCATION</Text><Text style={s.copy}>Tap the map to place or adjust your business pickup pin. Save your profile to keep the coordinates.</Text><RabtaMap selectable height={230} points={profile.location_lat!=null&&profile.location_lng!=null?[{lat:profile.location_lat,lng:profile.location_lng,label:'Business pickup'}]:[]} onSelect={(lat,lng)=>setProfile(p=>({...p,location_lat:lat,location_lng:lng}))}/><Text style={s.meta}>{profile.location_lat!=null&&profile.location_lng!=null?'Pinned: '+profile.location_lat.toFixed(6)+', '+profile.location_lng.toFixed(6):'No exact map pin selected yet'}</Text><Field label="Pickup instructions" value={profile.pickup_instructions} onChange={v=>updateProfile('pickup_instructions',v)} multiline/><Action label={busy?'Saving…':'Save business profile'} onPress={()=>void saveProfile()} disabled={busy}/><Action label="Notifications" secondary onPress={()=>setSection('alerts')}/>
@@ -606,6 +611,7 @@ export default function VendorDashboard({onSignOut}:{onSignOut:()=>void}) {
       {section==='api'&&<><Action label="Back to Account" secondary onPress={()=>setSection('profile')}/><Text style={s.title}>API Integration</Text><Text style={s.copy}>Connect your e-commerce website to RABTA. API order intake is not yet activated.</Text>{apiBusy&&!apiData?<ActivityIndicator color={C.green}/>:!apiData?.account?<View style={s.card}><Text style={s.cardTitle}>Request API access</Text><Text style={s.copy}>Submit your request for Owner/Admin review.</Text><Action label="Request API access" onPress={()=>void runApi({action:'vendor_request_access'},'API access request submitted.')} disabled={apiBusy}/></View>:<><View style={s.card}><Text style={s.cardTitle}>Integration status: {String(apiData.account.status)}</Text><Text style={s.copy}>Billing status: Not activated</Text><Text style={s.copy}>No upfront API wallet top-up is required. Checkout-based billing and insufficient-balance handling will be enabled only after the e-commerce payment integration is verified.</Text>{!apiData.global_enabled&&<Text style={s.fieldError}>The Platform Owner has disabled Vendor API credentials globally.</Text>}</View>{apiData.account.status==='active'&&<View style={s.card}><Text style={s.cardTitle}>API credentials</Text><Field label="Integration name" value={apiLabel} onChange={setApiLabel}/><Action label="Generate API key" onPress={()=>void runApi({action:'vendor_issue_credential',label:apiLabel},'API key generated.')} disabled={apiBusy||!apiData.global_enabled}/>{!!apiSecret&&<View><Text style={s.copy}>Copy this key now. It will not be shown again.</Text><Text selectable style={s.copy}>{apiSecret}</Text><Action label="Hide key" secondary onPress={()=>setApiSecret('')}/></View>}{(apiData.credentials??[]).map((x:any)=><View key={x.id} style={s.historyRow}><Text style={s.copy}>{x.label} · {x.key_prefix}… · {x.status}</Text>{x.status==='active'&&<Action label="Revoke" danger onPress={()=>void runApi({action:'vendor_revoke_credential',credential_id:x.id},'API credential revoked.')}/>}</View>)}</View>}<View style={s.card}><Text style={s.cardTitle}>Order status webhooks</Text><Field label="HTTPS endpoint" value={apiEndpoint} onChange={setApiEndpoint} placeholder="https://your-store.example/rabta-webhook"/><Action label="Save webhook for review" onPress={()=>void runApi({action:'vendor_save_webhook',endpoint_url:apiEndpoint,subscribed_events:['order.created','order.status_changed','order.cancelled','order.returned']},'Webhook submitted for review.')} disabled={apiBusy||apiData.account.status!=='active'}/>{(apiData.webhooks??[]).map((x:any)=><Text key={x.id} style={s.copy}>{x.endpoint_url} · {x.status}</Text>)}</View></>}</>}
     </ScrollView>
     <Tabs value={section} onPick={setSection}/>
+    {pending&&pending.due>0.0004&&<View style={s.scrim}><View style={s.modal}><Text style={s.cardTitle}>Pay to send your request</Text><Text style={s.balance}>{pending.due.toFixed(3)} KWD</Text><Text style={s.copy}>{pending.count>1?'For '+pending.count+' deliveries':'For this delivery'}, after your available credit.</Text>{account&&<Text style={[s.copy,{writingDirection:'ltr',textAlign:'left'}]}>Transfer to: {String(account.account_holder_name??account.account_label??'RABTA')} · {String(account.iban??account.wamd_number??'')}</Text>}<Field label="Transaction reference" value={paymentReference} onChange={setPaymentReference}/><Text style={s.copy}>Your request is created when you send this. Riders see it only after RABTA confirms the transfer.</Text><Action label="Send request" onPress={()=>void sendPendingPayment()} disabled={busy}/><Action label="Back" secondary onPress={()=>{if(!busy){setPending(null);setPaymentReference('');}}} disabled={busy}/></View></View>}
     {payTarget&&<View style={s.scrim}><View style={s.modal}><Text style={s.cardTitle}>Complete order payment</Text><Text style={s.balance}>{payTarget.amount.toFixed(3)} KWD</Text>{account&&<Text style={s.copy}>Transfer to: {String(account.account_holder_name??account.account_label??'RABTA')} · {String(account.iban??account.wamd_number??'')}</Text>}<Field label="Amount" value={paymentAmount||payTarget.amount.toFixed(3)} onChange={setPaymentAmount} keyboardType="numeric"/><Field label="Transaction reference" value={paymentReference} onChange={setPaymentReference}/><Text style={s.copy}>Payment remains pending until RABTA verifies the transfer.</Text><Action label="Send payment details" onPress={()=>void sendPayment()} disabled={busy}/><Action label="Pay later" secondary onPress={()=>setPayTarget(null)} disabled={busy}/></View></View>}
     {cancelTarget&&<View style={s.scrim}><View style={s.modal}><Text style={s.cardTitle}>Cancel order {vendorRef(cancelTarget)} ({cancelTarget.order_number})?</Text><Text style={s.copy}>{cancelTarget.status==='assigned'?'A rider has accepted this order; a cancellation charge may apply.':'No rider has accepted it yet, so there may be no charge.'}</Text>{Number(cancelTarget.credit_applied??0)>0&&<Text style={s.copy}>Credit applied: {Number(cancelTarget.credit_applied).toFixed(3)} KWD. Refund is subject to applicable cancellation charges.</Text>}<Field label="Reason (at least 5 characters)" value={cancelReason} onChange={setCancelReason} multiline/><Action label="Confirm cancellation" danger onPress={()=>void cancelOrder(cancelTarget)} disabled={busy}/><Action label="Keep order" secondary onPress={()=>setCancelTarget(null)} disabled={busy}/></View></View>}
   </View>;
