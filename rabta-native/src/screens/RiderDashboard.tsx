@@ -939,9 +939,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
     try {
       let sequence: string[] | null = null;
-      let firstOrderId: string;
+      let firstOrderId = '';
 
-      if (task.task_type === 'single') {
+      if (task.task_type === 'recovery') {
+        if (!task.recovery_job_id) throw new Error('The recovery job ID is missing.');
+      } else if (task.task_type === 'single') {
         if (!task.order_id) {
           throw new Error('The delivery order ID is missing.');
         }
@@ -970,7 +972,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       }
 
       if (task.task_type === 'recovery') {
-        if (!task.recovery_job_id) throw new Error('The recovery job ID is missing.');
         const { error: recoveryAcceptError } = await supabase.rpc('rider_accept_recovery_task', {
           p_recovery_job_id: task.recovery_job_id,
         });
