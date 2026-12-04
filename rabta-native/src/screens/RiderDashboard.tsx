@@ -1947,6 +1947,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           ) : null}
           {tab === 'available' && (
             <>
+              {profile?.suspended_until && new Date(profile.suspended_until).getTime() > Date.now() ? (
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>{t('Account temporarily suspended','تم تعليق الحساب مؤقتًا')}</Text>
+                  <Text style={styles.notice}>{t('Your account cannot accept new tasks until ','لا يمكن لحسابك قبول مهام جديدة حتى ')}{new Date(profile.suspended_until).toLocaleString()}</Text>
+                  <Text style={styles.muted}>{t('Contact Customer Care if you believe this decision is incorrect.','تواصل مع خدمة العملاء إذا كنت تعتقد أن هذا القرار غير صحيح.')}</Text>
+                </View>
+              ) : null}
               {available.map(renderAvailable)}
               {recoveryAvailable.length ? (
                 <>
