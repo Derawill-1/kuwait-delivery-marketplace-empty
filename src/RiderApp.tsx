@@ -835,6 +835,10 @@ void routeError;
             ...args, p_lat: null, p_lng: null, p_accuracy_m: null, p_captured_at: null,
           });
           if (retryError) throw retryError;
+        } else if (!statusError && exceptionStatus?.status === "pending") {
+          setNotice("Your location exception is already with Customer Care. Wait for a decision before retrying.");
+          await refreshAll(userId!);
+          return;
         } else {
           const { data: careData, error: careError } = await supabase.rpc("rider_request_location_exception", {
             p_task_id: activeTask.id,
