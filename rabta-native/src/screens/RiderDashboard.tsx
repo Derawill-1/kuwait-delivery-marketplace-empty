@@ -1305,6 +1305,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             <Text style={styles.cardTitle}>Replacement Rider handover</Text>
             <Text style={styles.notice}>Your task is paused. Meet the replacement Rider at the shared location and confirm the physical handover together.</Text>
             <Text style={styles.address}>{String(recoveryDetails.pickup_address ?? 'Shared handover location')}</Text>
+            <Text style={styles.muted}>Your share after successful delivery: {Number(recoveryDetails.original_rider_share ?? 0).toFixed(3)} KWD</Text>
             {recoveryDetails.replacement_rider_name ? <Text style={styles.muted}>Replacement Rider: {String(recoveryDetails.replacement_rider_name)}</Text> : <Text style={styles.muted}>Waiting for an eligible replacement Rider to accept.</Text>}
             {recoveryDetails.replacement_rider_phone ? <View style={styles.stopActions}>
               <Pressable style={styles.smallButton} onPress={() => void openPhoneOrWhatsApp(String(recoveryDetails.replacement_rider_phone),'call')}><Text style={styles.smallButtonText}>Call replacement Rider</Text></Pressable>
@@ -1786,7 +1787,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         {history.map(task => (
       <View key={task.id} style={styles.card}>
         <Text style={styles.cardTitle}>
-          {task.task_type === 'batch' ? 'Bulk delivery' : 'Delivery task'}
+          {task.task_type === 'batch' ? 'Bulk delivery' : task.task_type === 'recovery' ? 'Recovery delivery' : 'Delivery task'}
         </Text>
         {historyRefs[task.id]?.label ? (
           <Text style={styles.muted}>
