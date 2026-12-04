@@ -2,9 +2,10 @@ import { M3Button } from './components/ui/M3Components';
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { translateAdmin } from './admin-i18n'
+import { checkNote, contactActions, outcomeFromFlag, type CheckOutcome } from './contactVerification'
 
 type Row = Record<string, unknown>
-type Edit = { whatsapp: boolean; call: boolean; status: string; note: string }
+type Edit = { whatsapp: CheckOutcome; call: CheckOutcome; note: string }
 
 const value = (v: unknown) => v === null || v === undefined || v === '' ? '—' : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)
 const idOf = (r: Row) => String(r.user_id ?? r.id ?? '')
@@ -32,6 +33,8 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [history, setHistory] = useState<Record<string, Row[]>>({})
+  const [riderEdits, setRiderEdits] = useState<Record<string, Edit>>({})
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -71,9 +74,8 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
           for (const r of list) {
             const uid = idOf(r)
             if (!next[uid]) next[uid] = {
-              whatsapp: Boolean(r.whatsapp_contact_checked),
-              call: Boolean(r.local_call_checked),
-              status: String(r.contact_verification_status ?? 'pending'),
+              whatsapp: outcomeFromFlag(r.whatsapp_contact_checked),
+              call: outcomeFromFlag(r.local_call_checked),
               note: ''
             }
           }
@@ -88,6 +90,32 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
 
   useEffect(() => { void load() }, [load])
 
+  const riderEdit = (r: Row): Edit => riderEdits[idOf(r)] ?? {
+    whatsapp: outcomeFromFlag(r.whatsapp_contact_checked), call: outcomeFromFlag(r.local_call_checked), note: ''
+  }
+  const vendorEdit = (r: Row): Edit => edits[idOf(r)] ?? {
+    whatsapp: outcomeFromFlag(r.whatsapp_contact_checked), call: outcomeFromFlag(r.local_call_checked), note: ''
+  }
+
+  async function loadHistory(uid: string) {
+    const { data, error: e } = await supabase.rpc('rabta_admin_contact_check_history', { p_user_id: uid })
+    if (e) setError(e.message)
+    else setHistory(old => ({ ...old, [uid]: (data ?? []) as Row[] }))
+  }
+
+  // Records the WhatsApp and local-call results separately. Nothing is verified or requested by this action.
+  async function saveRiderChecks(r: Row) {
+    const uid = idOf(r); const edit = riderEdit(r)
+    setBusy(uid); setError(''); setNotice('')
+    const { error: e } = await supabase.rpc('rabta_admin_update_rider_contact_check', {
+      p_user_id: uid, p_whatsapp_checked: edit.whatsapp === 'passed', p_call_checked: edit.call === 'passed',
+      p_note: checkNote(edit.whatsapp, edit.call, edit.note) || null
+    })
+    setBusy('')
+    if (e) setError(e.message)
+    else { setNotice('Contact checks recorded.'); await load() }
+  }
+
   async function reviewRider(r: Row, decision: string) {
     const uid = idOf(r)
     if (!uid) return setError('Rider record has no user ID.')
@@ -96,9 +124,13 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
       setError('Enter a reason before rejecting or requesting resubmission.')
       return
     }
-    setBusy(uid)
-    setError('')
-    setNotice('')
+    const edit = riderEdit(r)
+    if (decision === 'approved' && (edit.whatsapp !== 'passed' || edit.call !== 'passed' ||
+        !Boolean(r.whatsapp_contact_checked) || !Boolean(r.local_call_checked))) {
+      setError('Record both the WhatsApp and the local-call check as passed (and save them) before approving.')
+      return
+    }
+    setBusy(uid); setError(''); setNotice('')
     const { error: e } = await supabase.rpc('rabta_admin_review_rider_verification', {
       p_user_id: uid, p_decision: decision, p_note: note.trim() || null
     })
@@ -106,93 +138,49 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
     if (e) setError(e.message)
     else {
       setNotice(decision === 'approved' ? 'Rider verification approved.' :
-        decision === 'rejected' ? 'Rider verification rejected.' : 'Resubmission requested.')
+        decision === 'rejected' ? 'Rider verification rejected.' : 'Resubmission requested. The rider has been notified.')
       await load()
     }
   }
 
-
-  const vendorEdit = (r: Row): Edit => edits[idOf(r)] ?? {
-    whatsapp: Boolean(r.whatsapp_contact_checked),
-    call: Boolean(r.local_call_checked),
-    status: String(r.contact_verification_status ?? 'pending'),
-    note: ''
-  }
-
-  const vendorDirty = (r: Row) => {
-    const edit = vendorEdit(r)
-    return edit.whatsapp !== Boolean(r.whatsapp_contact_checked) ||
-      edit.call !== Boolean(r.local_call_checked) ||
-      edit.status !== String(r.contact_verification_status ?? 'pending') ||
-      edit.note.trim() !== ''
-  }
-
-  async function saveAllVendors() {
-    if (!canManageVendors || busy) return
-
-    const changed = vendors.filter(vendorDirty)
-    if (!changed.length) {
-      setNotice('There are no unsaved vendor changes.')
-      return
+  async function saveVendor(r: Row, status: 'pending' | 'verified' | 'update_requested') {
+    const uid = idOf(r); const edit = vendorEdit(r)
+    if (status === 'verified' && (edit.whatsapp !== 'passed' || edit.call !== 'passed')) {
+      return setError('Both the WhatsApp and the local-call check must pass before verification.')
     }
-
-    const invalid = changed.find(r => {
-      const edit = vendorEdit(r)
-      return edit.status === 'verified' && (!edit.whatsapp || !edit.call)
+    if (status === 'update_requested' && !edit.note.trim()) return setError('Enter the reason for the update request.')
+    setBusy(uid); setError(''); setNotice('')
+    const { error: e } = await supabase.rpc('rabta_admin_update_vendor_contact_check', {
+      p_user_id: uid,
+      p_whatsapp_checked: edit.whatsapp === 'passed', p_call_checked: edit.call === 'passed',
+      p_status: status, p_note: checkNote(edit.whatsapp, edit.call, edit.note) || null
     })
-    if (invalid) {
-      setError(`Complete both contact checks before verifying ${labelOf(invalid)}.`)
-      return
-    }
-
-    setBusy('all')
-    setError('')
-    setNotice('')
-
-    const succeeded: string[] = []
-    const failed: string[] = []
-
-    for (const r of changed) {
-      const uid = idOf(r)
-      const edit = vendorEdit(r)
-      if (!uid) {
-        failed.push(labelOf(r) + ': missing user ID')
-        continue
-      }
-
-      const { error: e } = await supabase.rpc(
-        'rabta_admin_update_vendor_contact_check',
-        {
-          p_user_id: uid,
-          p_whatsapp_checked: edit.whatsapp,
-          p_call_checked: edit.call,
-          p_status: edit.status,
-          p_note: edit.note.trim() || null
-        }
-      )
-
-      if (e) failed.push(`${labelOf(r)}: ${e.message}`)
-      else succeeded.push(uid)
-    }
-
-    // Keep failed edits staged; retain successful values as the new baseline.
-    if (succeeded.length) {
-      setEdits(old => {
-        const next = { ...old }
-        for (const uid of succeeded) delete next[uid]
-        return next
-      })
-    }
-
     setBusy('')
+    if (e) { setError(e.message); return }
+    setEdits(old => { const next = { ...old }; delete next[uid]; return next })
+    setNotice(status === 'verified' ? 'Contact verified. The vendor has been notified.' :
+      status === 'update_requested' ? 'Update requested. The vendor has been notified.' : 'Contact checks recorded.')
     await load()
-
-    if (failed.length) {
-      setError(`${succeeded.length} saved; ${failed.length} failed. Failed changes remain staged. ${failed.join(' | ')}`)
-    } else {
-      setNotice(`All ${succeeded.length} vendor contact record(s) saved successfully.`)
-    }
+    if (history[uid]) await loadHistory(uid)
   }
+
+  const CheckSelect = ({ label, value: v, onChange, disabled }: { label: string; value: CheckOutcome; onChange: (x: CheckOutcome) => void; disabled: boolean }) =>
+    <label>{label}
+      <select value={v} disabled={disabled} onChange={e => onChange(e.target.value as CheckOutcome)}>
+        <option value="unchecked">{t('Not checked yet')}</option>
+        <option value="passed">{t('Passed')}</option>
+        <option value="failed">{t('Failed')}</option>
+      </select>
+    </label>
+
+  const HistoryList = ({ uid }: { uid: string }) => <div className="admin-verification-history">
+    <M3Button className="admin-secondary" onClick={() => void loadHistory(uid)}>{t('Show decision history')}</M3Button>
+    {(history[uid] ?? []).map((h, i) => <div key={i} className="admin-muted" dir="auto">
+      <bdi>{new Date(String(h.created_at)).toLocaleString()}</bdi> · {String(h.action).replaceAll('_', ' ')}
+      {(h.details as Row | null)?.note ? ' · ' + String((h.details as Row).note) : ''}
+      {((h.details as Row | null)?.after as Row | undefined)?.note ? ' · ' + String(((h.details as Row).after as Row).note) : ''}
+    </div>)}
+  </div>
 
   return <div className="admin-verification">
     <div className="admin-verification-heading">
@@ -223,13 +211,29 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
                   <span key={k} className="admin-muted">{k.replaceAll('_', ' ')} unavailable</span>
               )}
             </div>
-            <label>{t('Review note')}<textarea value={notes[uid] ?? ''} onChange={e => setNotes(old => ({ ...old, [uid]: e.target.value }))} placeholder={t('Reason for rejection or resubmission, if applicable')} />
-            </label>
-            <div className="admin-actions">
-              <M3Button className="admin-button" disabled={busy === uid} onClick={() => void reviewRider(r, 'approved')}>{t('Approve')}</M3Button>
-              <M3Button className="admin-secondary" disabled={busy === uid} onClick={() => void reviewRider(r, 'request_resubmission')}>{t('Request resubmission')}</M3Button>
-              <M3Button className="admin-secondary danger" disabled={busy === uid} onClick={() => void reviewRider(r, 'rejected')}>{t('Reject')}</M3Button>
-            </div>
+            {(() => {
+              const edit = riderEdit(r)
+              const saved = Boolean(r.whatsapp_contact_checked) && Boolean(r.local_call_checked)
+              const act = contactActions(edit.whatsapp, edit.call, false, notes[uid] ?? '')
+              const dirty = edit.whatsapp !== outcomeFromFlag(r.whatsapp_contact_checked) || edit.call !== outcomeFromFlag(r.local_call_checked)
+              return <>
+                <div className="admin-check-grid">
+                  <CheckSelect label={t('WhatsApp check')} value={edit.whatsapp} disabled={busy === uid} onChange={x => setRiderEdits(old => ({ ...old, [uid]: { ...edit, whatsapp: x } }))} />
+                  <CheckSelect label={t('Local call check')} value={edit.call} disabled={busy === uid} onChange={x => setRiderEdits(old => ({ ...old, [uid]: { ...edit, call: x } }))} />
+                </div>
+                <div className="admin-actions">
+                  <M3Button className="admin-secondary" disabled={busy === uid || !act.recorded || !dirty} onClick={() => void saveRiderChecks(r)}>{t('Record checks')}</M3Button>
+                </div>
+                <label>{t('Review note')}<textarea value={notes[uid] ?? ''} onChange={e => setNotes(old => ({ ...old, [uid]: e.target.value }))} placeholder={t('Reason for rejection or resubmission, if applicable')} />
+                </label>
+                <div className="admin-actions">
+                  <M3Button className="admin-button" disabled={busy === uid || !saved || dirty || !act.canVerify} onClick={() => void reviewRider(r, 'approved')}>{t('Approve')}</M3Button>
+                  <M3Button className="admin-secondary" disabled={busy === uid || !act.canRequestUpdate} onClick={() => void reviewRider(r, 'request_resubmission')}>{t('Request resubmission')}</M3Button>
+                  <M3Button className="admin-secondary danger" disabled={busy === uid || !(notes[uid] ?? '').trim()} onClick={() => void reviewRider(r, 'rejected')}>{t('Reject')}</M3Button>
+                </div>
+                <HistoryList uid={uid} />
+              </>
+            })()}
             {busy === uid && <small>{t('Processing review…')}</small>}
           </article>
         })}
@@ -243,18 +247,7 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
         {t('Verify that the supplied business mobile number is reachable through WhatsApp and a local phone call. This is contact verification, not business-registration verification.')}
       </p>
 
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px',flexWrap:'wrap',marginBottom:'14px'}}>
-        <span className="admin-muted">
-          {vendors.length} vendor(s) · {vendors.filter(vendorDirty).length} unsaved change(s)
-        </span>
-        {canManageVendors && <M3Button
-          className="admin-button"
-          disabled={busy !== '' || loading || !vendors.some(vendorDirty)}
-          onClick={() => void saveAllVendors()}
-        >
-          {busy === 'all' ? 'Saving all…' : 'Save All Changes'}
-        </M3Button>}
-      </div>
+      <p className="admin-muted">{vendors.length} {t('vendor(s)')}</p>
 
       {!vendors.length && <p className="admin-muted">{t('No vendor contact records found.')}</p>}
 
@@ -276,7 +269,6 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
             const uid = idOf(r)
             const edit = vendorEdit(r)
             const expanded = expandedVendor === uid
-            const dirty = vendorDirty(r)
             const vendorNumber = value(r.vendor_number)
 
             return <article key={uid || index} style={{
@@ -310,53 +302,30 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
                   )}
                 </div>
 
-                <label className="admin-check-row">
-                  <input type="checkbox" checked={edit.whatsapp}
-                    disabled={!canManageVendors || busy !== ''}
-                    onChange={e => setEdits(old => ({
-                      ...old,
-                      [uid]: {...edit, whatsapp:e.target.checked}
-                    }))} />
-                  {t('WhatsApp contact checked')}
-                </label>
-
-                <label className="admin-check-row">
-                  <input type="checkbox" checked={edit.call}
-                    disabled={!canManageVendors || busy !== ''}
-                    onChange={e => setEdits(old => ({
-                      ...old,
-                      [uid]: {...edit, call:e.target.checked}
-                    }))} />
-                  {t('Local phone call checked')}
-                </label>
-
-                <label>
-                  {t('Verification status')}
-                  <select value={edit.status} disabled={!canManageVendors || busy !== ''}
-                    onChange={e => setEdits(old => ({
-                      ...old,
-                      [uid]: {...edit, status:e.target.value}
-                    }))}>
-                    <option value="pending">{t('Pending')}</option>
-                    <option value="verified">{t('Verified')}</option>
-                    <option value="unreachable">{t('Unreachable')}</option>
-                    <option value="update_requested">{t('Updated contact requested')}</option>
-                  </select>
-                </label>
-
-                <label>
-                  {t('Verification note')}
-                  <textarea value={edit.note} disabled={!canManageVendors || busy !== ''}
-                    onChange={e => setEdits(old => ({
-                      ...old,
-                      [uid]: {...edit, note:e.target.value}
-                    }))}
-                    placeholder={t('Optional contact-check outcome or explanation')} />
-                </label>
-
-                <span className="admin-muted">
-                  {dirty ? 'Unsaved changes' : 'No unsaved changes'}
-                </span>
+                {(() => {
+                  const verified = String(r.contact_verification_status) === 'verified'
+                  const act = contactActions(edit.whatsapp, edit.call, verified, edit.note)
+                  const disabled = !canManageVendors || busy !== ''
+                  return <>
+                    <p className="admin-muted">{t('Status')}: <strong>{t(String(r.contact_verification_status ?? 'pending'))}</strong></p>
+                    <div className="admin-check-grid">
+                      <CheckSelect label={t('WhatsApp check')} value={edit.whatsapp} disabled={disabled} onChange={x => setEdits(old => ({ ...old, [uid]: { ...edit, whatsapp: x } }))} />
+                      <CheckSelect label={t('Local call check')} value={edit.call} disabled={disabled} onChange={x => setEdits(old => ({ ...old, [uid]: { ...edit, call: x } }))} />
+                    </div>
+                    <label>
+                      {t('Verification note')}
+                      <textarea value={edit.note} disabled={disabled}
+                        onChange={e => setEdits(old => ({ ...old, [uid]: { ...edit, note: e.target.value } }))}
+                        placeholder={t('Reason is required to request an update')} />
+                    </label>
+                    <div className="admin-actions">
+                      <M3Button className="admin-secondary" disabled={disabled || !act.recorded} onClick={() => void saveVendor(r, 'pending')}>{t('Record checks')}</M3Button>
+                      {act.showVerify && <M3Button className="admin-button" disabled={disabled || !act.canVerify} onClick={() => void saveVendor(r, 'verified')}>{t('Verify contact')}</M3Button>}
+                      <M3Button className="admin-secondary" disabled={disabled || !act.canRequestUpdate} onClick={() => void saveVendor(r, 'update_requested')}>{t('Request update')}</M3Button>
+                    </div>
+                    <HistoryList uid={uid} />
+                  </>
+                })()}
               </div>}
             </article>
           })}

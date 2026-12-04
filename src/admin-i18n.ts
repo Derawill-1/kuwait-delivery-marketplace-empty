@@ -2,6 +2,17 @@ import { lookupExtra } from './admin-i18n-extra'
 export type AdminLanguage = 'en' | 'ar'
 
 const ar: Record<string, string> = {
+  'Not checked yet': 'لم يتم الفحص بعد',
+  'Passed': 'ناجح',
+  'Failed': 'فشل',
+  'WhatsApp check': 'فحص واتساب',
+  'Local call check': 'فحص المكالمة المحلية',
+  'Record checks': 'تسجيل الفحوصات',
+  'Verify contact': 'توثيق بيانات الاتصال',
+  'Request update': 'طلب تحديث',
+  'Reason is required to request an update': 'السبب مطلوب لطلب التحديث',
+  'Show decision history': 'عرض سجل القرارات',
+  'vendor(s)': 'متجر',
   'Verification actions are permission-controlled and recorded in the administrator audit history.': 'تخضع إجراءات التحقق للصلاحيات ويتم تسجيلها في سجل تدقيق الإدارة.',
   'Refresh verification queues': 'تحديث قوائم التحقق',
   'Refreshing…': 'جارٍ التحديث…',

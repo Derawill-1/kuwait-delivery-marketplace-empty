@@ -178,15 +178,35 @@ Deno.serve(async (req: Request) => {
         await adminFor(user.id, "vendors.manage");
         const vendorId = String(body.vendor_user_id ?? ""), status = String(body.status ?? "");
         if (!["active","suspended","revoked"].includes(status)) throw new Error("Invalid API account status.");
+        const current = await adminDb.from("vendor_api_accounts").select("status").eq("vendor_user_id", vendorId).maybeSingle();
+        if (current.error || !current.data) throw new Error("This vendor has no API application.");
+        // Lifecycle (mirrored in src/vendorApiStatus.ts): pending->active|revoked, active->suspended|revoked,
+        // suspended->active|revoked, revoked->nothing (permanent).
+        const allowed: Record<string, string[]> = { pending: ["active","revoked"], active: ["suspended","revoked"], suspended: ["active","revoked"], revoked: [] };
+        if (!(allowed[current.data.status] ?? []).includes(status)) throw new Error(`An API integration that is ${current.data.status} cannot be changed to ${status}.`);
         if (status === "active") await vendorFor(vendorId);
+        const reason = String(body.reason ?? "").trim().slice(0, 300);
         const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
         if (status === "active") { patch.approved_by = user.id; patch.approved_at = new Date().toISOString(); patch.suspended_at = null; patch.suspension_reason = null; }
-        if (status === "suspended") { patch.suspended_at = new Date().toISOString(); patch.suspension_reason = String(body.reason ?? "Suspended by Admin").slice(0, 300); }
-        const { data, error } = await adminDb.from("vendor_api_accounts").update(patch).eq("vendor_user_id", vendorId).select("vendor_user_id,status").single();
-        if (error) throw error;
-        if (status !== "active") await adminDb.from("vendor_api_credentials").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("vendor_user_id", vendorId).eq("status", "active");
-        await audit(user.id, "vendor_api.account_status_changed", vendorId, { status, reason: body.reason ?? null });
-        return json({ account: data });
+        if (status === "suspended") { patch.suspended_at = new Date().toISOString(); patch.suspension_reason = reason || "Suspended by Admin"; }
+        const { data, error } = await adminDb.from("vendor_api_accounts").update(patch).eq("vendor_user_id", vendorId).eq("status", current.data.status).select("vendor_user_id,status").single();
+        if (error) throw new Error("The API status was not changed: " + error.message);
+        const problems: string[] = [];
+        if (status !== "active") {
+          const revoked = await adminDb.from("vendor_api_credentials").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("vendor_user_id", vendorId).eq("status", "active");
+          if (revoked.error) problems.push("active keys could not be revoked");
+        }
+        const copy: Record<string, [string, string]> = {
+          active: ["Your API access is approved", "RABTA approved your API integration. You can now create credentials."],
+          suspended: ["Your API access is suspended", reason || "RABTA suspended your API integration. Active keys were revoked."],
+          revoked: ["Your API access was revoked", reason || "RABTA revoked your API integration. This cannot be reversed."],
+        };
+        const note = await adminDb.from("notifications").insert({ user_id: vendorId, kind: "vendor_api_status", title: copy[status][0], body: copy[status][1], link_section: "api", data: { status } });
+        if (note.error) problems.push("the vendor notification could not be created");
+        const audited = await adminDb.from("admin_audit_log").insert({ actor_id: user.id, action: "vendor_api.account_status_changed", target_type: "vendor_api", target_id: vendorId, details: { from: current.data.status, status, reason: reason || null } });
+        if (audited.error) problems.push("the audit entry could not be written");
+        if (problems.length) return fail(`The API status is now ${status}, but ${problems.join(" and ")}. Check the account and retry the missing step.`, 500, "PARTIAL_FAILURE");
+        return json({ account: data, notified: true });
       }
       if (action === "admin_review_topup") {
         return fail("Upfront API wallet top-ups are disabled. API billing will use the verified e-commerce checkout flow.", 409, "TOP_UP_DISABLED");
