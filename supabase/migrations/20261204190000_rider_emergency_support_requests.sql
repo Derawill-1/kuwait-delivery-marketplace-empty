@@ -223,13 +223,49 @@ begin
     set status='resolved',resolution_note=v_note,updated_at=now(),resolved_at=now()
     where id=p_case_id;
   elsif p_decision='request_replacement' then
-    update public.rider_emergency_requests
-    set status='replacement_required',reviewed_by=auth.uid(),reviewed_at=now(),review_note=v_note
-    where id=v_request.id;
+    if v_request.stage='pre_arrival' then
+      update public.rider_task_orders
+      set stop_status='skipped',completed_at=now()
+      where task_id=v_request.task_id and order_id=v_request.order_id and stop_status='pending';
+      if not found then raise exception 'The pre-arrival order is no longer awaiting pickup.'; end if;
 
-    update public.admin_support_cases
-    set status='in_progress',resolution_note=v_note,updated_at=now(),resolved_at=null
-    where id=p_case_id;
+      update public.delivery_orders
+      set status='confirmed',rider_task_id=null,accepted_at=null,history_date=null,
+          batch_id=null,updated_at=now()
+      where id=v_request.order_id and rider_task_id=v_request.task_id;
+      if not found then raise exception 'The pre-arrival order could not be released for reassignment.'; end if;
+
+      if exists(select 1 from public.rider_task_orders
+        where task_id=v_request.task_id and order_id<>v_request.order_id
+          and stop_status in ('pending','picked_up')) then
+        update public.rider_tasks
+        set status=v_request.task_status_before_review,updated_at=now()
+        where id=v_request.task_id and status='review_required';
+      else
+        update public.rider_tasks
+        set status='cancelled',cancelled_at=now(),
+            cancellation_reason='Customer Care reassigned a pre-arrival emergency task.',
+            updated_at=now()
+        where id=v_request.task_id and status='review_required';
+      end if;
+
+      update public.rider_emergency_requests
+      set status='recovery_created',reviewed_by=auth.uid(),reviewed_at=now(),review_note=v_note
+      where id=v_request.id;
+
+      update public.admin_support_cases
+      set status='resolved',resolution_note='Pre-arrival order released to the normal Rider dispatch queue. '||v_note,
+          updated_at=now(),resolved_at=now()
+      where id=p_case_id;
+    else
+      update public.rider_emergency_requests
+      set status='replacement_required',reviewed_by=auth.uid(),reviewed_at=now(),review_note=v_note
+      where id=v_request.id;
+
+      update public.admin_support_cases
+      set status='in_progress',resolution_note=v_note,updated_at=now(),resolved_at=null
+      where id=p_case_id;
+    end if;
   else
     update public.rider_emergency_requests
     set status='rejected',reviewed_by=auth.uid(),reviewed_at=now(),review_note=v_note
@@ -247,9 +283,10 @@ begin
   insert into public.rider_task_events(task_id,rider_user_id,event_type,event_note)
   values(
     v_request.task_id,v_request.rider_user_id,
-    case p_decision
-      when 'allow_extra_time' then 'rider_emergency_extra_time_authorized'
-      when 'request_replacement' then 'rider_emergency_replacement_required'
+    case
+      when p_decision='allow_extra_time' then 'rider_emergency_extra_time_authorized'
+      when p_decision='request_replacement' and v_request.stage='pre_arrival' then 'rider_emergency_pre_arrival_reassigned'
+      when p_decision='request_replacement' then 'rider_emergency_replacement_required'
       else 'rider_emergency_rejected'
     end,
     jsonb_build_object(
