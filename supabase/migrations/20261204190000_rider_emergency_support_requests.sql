@@ -182,8 +182,8 @@ begin
   if trim(coalesce(p_decision,'')) not in ('allow_extra_time','request_replacement','reject') then
     raise exception 'Select a valid emergency decision.';
   end if;
-  if p_decision='allow_extra_time' and (p_extra_time_minutes is null or p_extra_time_minutes not between 5 and 180) then
-    raise exception 'Enter an extension between 5 and 180 minutes.';
+  if p_decision='allow_extra_time' and (p_extra_time_minutes is null or p_extra_time_minutes not between 1 and 1440) then
+    raise exception 'Enter an extension between 1 and 1440 minutes.';
   end if;
 
   select * into v_request
