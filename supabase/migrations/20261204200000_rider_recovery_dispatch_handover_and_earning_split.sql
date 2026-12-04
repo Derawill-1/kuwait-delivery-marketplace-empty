@@ -301,6 +301,10 @@ begin
   where id=p_recovery_job_id and status in ('assigned','handed_over')
   for update;
   if not found then raise exception 'This recovery handover is no longer active.'; end if;
+  -- Check membership before returning even an already-completed handover state.
+  if v_rider not in (v_job.original_rider_user_id,coalesce(v_job.replacement_rider_user_id,'00000000-0000-0000-0000-000000000000'::uuid)) then
+    raise exception 'You are not part of this recovery handover.';
+  end if;
   if v_job.status='handed_over' then
     return jsonb_build_object('success',true,'status','handed_over',
       'original_handover_confirmed',v_job.original_handover_confirmed,
