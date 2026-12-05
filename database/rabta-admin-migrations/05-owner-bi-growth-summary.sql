@@ -55,10 +55,10 @@ begin
   from public.delivery_orders o
   where o.created_at >= v_start and o.created_at < v_end and o.returned_at is not null
   union all
-  select 'vendors_active', count(distinct o.vendor_user_id)::numeric, 'count'
+  select 'vendors_with_orders', count(distinct o.vendor_user_id)::numeric, 'count'
   from public.delivery_orders o where o.created_at >= v_start and o.created_at < v_end
   union all
-  select 'riders_active', count(distinct t.rider_user_id)::numeric, 'count'
+  select 'riders_with_accepted_tasks', count(distinct t.rider_user_id)::numeric, 'count'
   from public.rider_tasks t
   where t.rider_user_id is not null and t.accepted_at >= v_start and t.accepted_at < v_end
   union all
