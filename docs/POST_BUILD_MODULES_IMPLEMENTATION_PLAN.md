@@ -178,7 +178,10 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - System Health UI web CI passed at commit `23b6f0d89c99c69d3441ddae9f0677bbcd0972e2`: source audit, unit tests, production build and Playwright browser tests.
 - Native CI passed at commit `d1bc9c81e598562f1cfba378267645f63e05fea2`.
 - Web and native CI passed at commit `eee41d58a02bbb5e60d1eb37a5df447c41fa8b14`, including the Rider emergency submission UI's TypeScript/build checks and the then-current Admin emergency queue.
-- The custom emergency queue table, in-app alert display/mark-read UI, Fraud & Risk workspace and latest Operations Control Centre confirmation refinements are undergoing fresh CI; latest Fraud & Risk web run is `47577776516` and was in progress at the time this ledger was updated.
+- Web and native CI passed at commit `1893a8c2db63f730ea1bbc6f1ef833073ca01cf8`, including the Fraud & Risk human-review workspace and the Rider Safety queue.
+- Web CI passed at commit `5020640e0d1809348a4d2c567a51a54f37ff8938` after the Fraud & Risk module documentation update.
+- Native CI passed at commit `fa41e4c177b7bf05ae26b8a20e3af28b0a778aaf` for the protected Owner staff UI; the matching web workflow and subsequent owner-protection regression workflows are still running.
+- SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
