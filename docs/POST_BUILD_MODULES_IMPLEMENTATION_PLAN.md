@@ -177,7 +177,9 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Web and native CI passed at commit `8d1aff1c5a97150a589a5f7e316642d9a5f49b15`, including the BI dashboard UI and previous incident lifecycle code at that point.
 - System Health UI web CI passed at commit `23b6f0d89c99c69d3441ddae9f0677bbcd0972e2`: source audit, unit tests, production build and Playwright browser tests.
 - Native CI passed at commit `d1bc9c81e598562f1cfba378267645f63e05fea2`.
-- Latest incident lifecycle transition, Operations Control Centre and confirmation UI commits are undergoing a fresh web/native CI run; the latest run observed was `47577314112` and had reached the source audit/build stages without a reported failure.
+- Web and native CI passed at commit `eee41d58a02bbb5e60d1eb37a5df447c41fa8b14`, including the Rider emergency submission UI's TypeScript/build checks and the then-current Admin emergency queue.
+- The custom emergency queue table, in-app alert display/mark-read UI and latest Operations Control Centre confirmation refinements are undergoing fresh web/native CI; latest observed runs are `47577656451` and `47577656445`.
+- SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - No production migration, Edge Function deployment, API intake enablement or device test is claimed.
@@ -186,7 +188,7 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Durable e-commerce connection/event/idempotency schema, provider OAuth/onboarding, webhook endpoints, canonical service-role order wrapper, server-side route/pricing, payment-first intake and outbound status callbacks.
 - Expand Operations Control Centre to cover new vendor requests, rider registration, e-commerce intake, payment initiation, dispatch controls and maintenance mode. Only the new rider task acceptance pause/resume is currently implemented and enforced.
 - Full System Health telemetry for payments, push, maps, storage/backups, native apps, CI/deploy, vendor API and webhooks.
-- Rider Safety emergency response and recovery workflows.
+- Extend Rider Safety with a deployed push alert channel, staff escalation/coverage rules, recovery/reassignment workflows and an approved emergency-record retention policy.
 - Fraud/Risk case triage and explainable human-reviewed risk signals.
 - Expanded BI trends, reconciliation, retention/cohort reporting and the separate AI Business Analyst.
 - Intelligent Dispatch recommendations with voluntary rider acceptance.
