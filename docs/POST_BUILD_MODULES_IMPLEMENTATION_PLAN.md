@@ -157,7 +157,7 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 1. Finish the owner-only Incidents / Repairs / Maintenance lifecycle and verify the revised transitions in CI.
 2. Finish owner BI & Growth reporting with explicit metric definitions and date-boundary checks.
 3. Complete the first live System Health checks, keeping uninstrumented services visibly unknown.
-4. Build the Operations Control Centre only together with server-side enforcement at every relevant intake/acceptance boundary; never ship cosmetic switches.
+4. Expand the Operations Control Centre only with server-side enforcement at every relevant intake/acceptance boundary; never ship cosmetic switches.
 5. Continue Rider Safety, Fraud/Risk, Intelligent Dispatch, AI Analyst and Department/Staff modules in dependency order.
 
 ## 8.1 Current implementation ledger — 2026-12-06
@@ -175,13 +175,16 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 ### Verification evidence
 - Web CI fully passed at commit `d89c247044b54738a21b01e1b8dd9f0f30c74b1d`: source audit, unit tests, production build and Playwright browser tests for the initial incident register UI.
 - Web and native CI passed at commit `8d1aff1c5a97150a589a5f7e316642d9a5f49b15`, including the BI dashboard UI and previous incident lifecycle code at that point.
-- The subsequent lifecycle transition refinements and System Health UI are being re-verified; latest System Health web run is `47577134725` and was in progress at the time this ledger was updated.
+- System Health UI web CI passed at commit `23b6f0d89c99c69d3441ddae9f0677bbcd0972e2`: source audit, unit tests, production build and Playwright browser tests.
+- Native CI passed at commit `d1bc9c81e598562f1cfba378267645f63e05fea2`.
+- Latest incident lifecycle transition, Operations Control Centre and confirmation UI commits are undergoing a fresh web/native CI run; the latest run observed was `47577314112` and had reached the source audit/build stages without a reported failure.
+- SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - No production migration, Edge Function deployment, API intake enablement or device test is claimed.
 
 ### Not yet implemented or enabled
 - Durable e-commerce connection/event/idempotency schema, provider OAuth/onboarding, webhook endpoints, canonical service-role order wrapper, server-side route/pricing, payment-first intake and outbound status callbacks.
-- Operations Control Centre with real server-side enforcement for new vendor requests, rider registration, task acceptance/dispatch, payment initiation and maintenance mode.
+- Expand Operations Control Centre to cover new vendor requests, rider registration, e-commerce intake, payment initiation, dispatch controls and maintenance mode. Only the new rider task acceptance pause/resume is currently implemented and enforced.
 - Full System Health telemetry for payments, push, maps, storage/backups, native apps, CI/deploy, vendor API and webhooks.
 - Rider Safety emergency response and recovery workflows.
 - Fraud/Risk case triage and explainable human-reviewed risk signals.
