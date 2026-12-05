@@ -4,7 +4,10 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import {
   Alert,
+  AppState,
+  Image,
   Linking,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,7 +19,10 @@ import {
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
-import { AccountPreferences, useRabtaPreferences } from '../lib/preferences';
+import HeaderControls from '../components/HeaderControls';
+import { useRabtaPreferences } from '../lib/preferences';
+import { classifyFix, describeLocationFailure, kindFromServerMessage, parseGeofenceMessage, pickBestFix, allowsCustomerCare, DEFAULT_MAX_ACCURACY_M, LocationFailureKind } from '../lib/riderLocation';
+import { changedProfileFields, filterNationalities, isProfileComplete, nationalityLabel } from '../lib/riderProfile';
 import { RABTA_COLORS } from '../lib/designTokens';
 
 // Show both references: RABTA (RBT-00001) and the vendor's own (PP-00001).
@@ -93,6 +99,8 @@ type TaskStop = {
     vendor_order_number?: string | null;
     customer_name: string;
     delivery_address: string;
+    delivery_lat?: number | null;
+    delivery_lng?: number | null;
     vendor_serial?: number | null;
   };
 };
@@ -387,6 +395,26 @@ const ARABIC_COPY: Record<string, string> = {
   'Contact number unavailable':'رقم الاتصال غير متاح',
   'Could not start a phone call.':'تعذر بدء المكالمة الهاتفية.',
   'Could not open navigation on this device.':'تعذر فتح تطبيق الملاحة على هذا الجهاز.',
+  'Edit profile':'تعديل الملف الشخصي',
+  'Save changes':'حفظ التغييرات',
+  'Select nationality':'اختر الجنسية',
+  'Search nationality':'ابحث عن الجنسية',
+  'No matching nationality.':'لا توجد جنسية مطابقة.',
+  'Check this image':'راجع هذه الصورة',
+  'Make sure the document is sharp and fully visible. Press Done to use it, or Cancel to discard it.':'تأكد من أن المستند واضح ومرئي بالكامل. اضغط تم لاستخدامه أو إلغاء لتجاهله.',
+  'Done':'تم',
+  'Selected image preview':'معاينة الصورة المحددة',
+  'Image ready. Press Save to securely update your compliance documents.':'الصورة جاهزة. اضغط حفظ لتحديث مستندات الامتثال بأمان.',
+  'Your saved details. Press Edit profile to change them.':'بياناتك المحفوظة. اضغط تعديل الملف الشخصي لتغييرها.',
+  'RABTA asked you to update your details or documents. Open Account to resubmit.':'طلبت ربط تحديث بياناتك أو مستنداتك. افتح الحساب لإعادة الإرسال.',
+  'Your account was not approved. Open Account for details or contact Customer Care.':'لم يتم اعتماد حسابك. افتح الحساب للتفاصيل أو تواصل مع خدمة العملاء.',
+  'Complete your profile and upload your documents in Account to request approval. You may browse deliveries meanwhile.':'أكمل ملفك الشخصي وارفع مستنداتك من الحساب لطلب الاعتماد. يمكنك تصفح التوصيلات في الأثناء.',
+  ' Reason: ':' السبب: ',
+  'You are too far from the stop':'أنت بعيد عن نقطة التوقف',
+  'GPS is turned off':'خدمة GPS متوقفة',
+  'Location permission needed':'إذن الموقع مطلوب',
+  'GPS signal too weak':'إشارة GPS ضعيفة',
+  'Road route unavailable; showing a straight line.':'مسار الطريق غير متاح؛ يظهر خط مباشر.',
 };
 const ARABIC_COPY_KEYS = Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length);
 function localizeRiderCopy(value: string, language: 'en' | 'ar') {
@@ -414,6 +442,24 @@ function TextInput(props: React.ComponentProps<typeof NativeTextInput>) {
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Identifiers (references, phone numbers, coordinates, IBAN) always read left-to-right, aligned to the reading edge. */
+function Ltr({ children, style, ...rest }: React.ComponentProps<typeof NativeText>) {
+  const { isRTL, language } = useRabtaPreferences();
+  const localized = React.Children.map(children, child => typeof child === 'string' ? localizeRiderCopy(child, language) : child);
+  return <NativeText {...rest} style={[{ writingDirection: 'ltr', textAlign: isRTL ? 'right' : 'left' }, style]}>{'\u2066'}{localized}{'\u2069'}</NativeText>;
+}
+
+type CapturedFix = { p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string };
+class LocationFailure extends Error {
+  kind: LocationFailureKind;
+  fix: CapturedFix | null;
+  constructor(kind: LocationFailureKind, message: string, fix: CapturedFix | null = null) {
+    super(message);
+    this.kind = kind;
+    this.fix = fix;
+  }
 }
 
 function Button({
@@ -473,9 +519,25 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [withdrawalAmount, setWithdrawalAmount] = useState('');
   const [accountBusy, setAccountBusy] = useState(false);
   const [supportSettings, setSupportSettings] = useState<Record<string,string>>({});
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileDraft, setProfileDraft] = useState<Record<string, any>>({});
+  const [previewDoc, setPreviewDoc] = useState<{ kind: 'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path'; base64: string; mimeType: string } | null>(null);
+  const [nationalityOpen, setNationalityOpen] = useState(false);
+  const [nationalityQuery, setNationalityQuery] = useState('');
   const [helpArticles, setHelpArticles] = useState<Record<string, any>[]>([]);
   const [expandedHelpArticle, setExpandedHelpArticle] = useState<string | null>(null);
-  const riderApproved = canAcceptTasks || profile.verification_status === 'approved';
+  // The server profile is the source of truth once loaded, so an Admin decision (approve, revoke, request update) takes effect
+  // without re-login. Before the profile has loaded, fall back to the status the app was opened with.
+  const riderApproved = profile.verification_status ? profile.verification_status === 'approved' : canAcceptTasks;
+  const reviewNote = String(profile.verification_review_note ?? '').trim();
+  const approvalNotice = profile.verification_status === 'rejected' && profile.verification_review_action === 'resubmission_requested'
+      ? 'RABTA asked you to update your details or documents. Open Account to resubmit.' + (reviewNote ? ' Reason: ' + reviewNote : '')
+    : profile.verification_status === 'rejected'
+      ? 'Your account was not approved. Open Account for details or contact Customer Care.' + (reviewNote ? ' Reason: ' + reviewNote : '')
+    : profile.verification_status === 'unsubmitted'
+      ? 'Complete your profile and upload your documents in Account to request approval. You may browse deliveries meanwhile.'
+    : 'Your account is awaiting approval. You may browse available deliveries, but cannot accept tasks yet.';
+  const unreadCount = notifications.filter(n => !n.read_at).length;
   const complianceKinds = ['civil_id_front_path','civil_id_back_path','profile_photo_path'] as const;
   const hasAllComplianceImages = complianceKinds.every(kind => Boolean(pendingDocuments[kind] || profile[kind]));
   const hasPendingComplianceChanges = complianceKinds.some(kind => Boolean(pendingDocuments[kind]));
@@ -692,6 +754,28 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     void loadAccount().catch(e => setError(errorMessage(e)));
   }, [loadAccount]);
 
+  // Keep approval status and the notification bell current: on app resume, and every 45 s while the app is open.
+  const lastSyncRef = useRef(0);
+  useEffect(() => {
+    const sync = () => {
+      const now = Date.now();
+      if (now - lastSyncRef.current < 5000) return;
+      lastSyncRef.current = now;
+      void loadAccount().catch(() => undefined);
+      void refresh();
+    };
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') sync(); });
+    const timer = setInterval(() => { if (AppState.currentState === 'active') sync(); }, 45000);
+    return () => { sub.remove(); clearInterval(timer); };
+  }, [loadAccount, refresh]);
+
+  // A new Admin decision arrives as a notification; reload the profile immediately when the list gains an unread item.
+  const knownUnreadRef = useRef(0);
+  useEffect(() => {
+    if (unreadCount > knownUnreadRef.current) void refresh();
+    knownUnreadRef.current = unreadCount;
+  }, [unreadCount, refresh]);
+
   async function uploadRiderImage(kind: 'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path', camera: boolean) {
     setAccountBusy(true); setError('');
     try {
@@ -707,8 +791,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       if (!asset.base64) throw new Error('The selected image could not be read. Please try again.');
-      setPendingDocuments(p => ({ ...p, [kind]: { base64: asset.base64!, mimeType: asset.mimeType ?? 'image/jpeg' } }));
-      setNotice('Image selected. Press Save to securely update your compliance documents.');
+      // Show a preview first; the image only becomes a pending change when the rider presses Done.
+      setPreviewDoc({ kind, base64: asset.base64!, mimeType: asset.mimeType ?? 'image/jpeg' });
     } catch (e) { setError(errorMessage(e)); }
     finally { setAccountBusy(false); }
   }
@@ -722,21 +806,29 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     ]);
   }
 
+  function startProfileEdit() {
+    setProfileDraft({});
+    setEditingProfile(true);
+    setError(''); setNotice('');
+  }
+
+  function cancelProfileEdit() {
+    setProfileDraft({});
+    setEditingProfile(false);
+  }
+
   async function saveProfileDetails() {
+    const changes = changedProfileFields(profile, { ...profile, ...profileDraft });
+    if (!Object.keys(changes).length) { setEditingProfile(false); return; }
     setAccountBusy(true); setError(''); setNotice('');
     try {
       const {data:auth,error:authError}=await supabase.auth.getUser();
       if(authError||!auth.user)throw authError??new Error('Please sign in again.');
-      const {error}=await supabase.from('rider_profiles').update({
-        full_name:String(profile.full_name??'').trim(),
-        civil_id_number:String(profile.civil_id_number??'').trim(),
-        nationality:String(profile.nationality??'').trim(),
-        whatsapp_mobile:String(profile.whatsapp_mobile??'').trim(),
-        vehicle_type:profile.vehicle_type,
-        vehicle_registration:String(profile.vehicle_registration??'').trim(),
-      }).eq('user_id',auth.user.id);
+      const {error}=await supabase.from('rider_profiles').update(changes).eq('user_id',auth.user.id);
       if(error)throw error;
       setNotice('Personal and vehicle details saved.');
+      setEditingProfile(false);
+      setProfileDraft({});
       await loadAccount();
     } catch(e){setError(errorMessage(e));}
     finally{setAccountBusy(false);}
@@ -1052,14 +1144,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>{task.vendor_name || 'RABTA vendor'}</Text>
-            <Text style={styles.refText}>{batch ? (task.batch_number ?? '') : refLabel(task.order_number, task.vendor_order_number)}</Text>
+            <Ltr style={styles.refText}>{batch ? (task.batch_number ?? '') : refLabel(task.order_number, task.vendor_order_number)}</Ltr>
           </View>
           <Text style={[styles.chip, batch && styles.chipAccent]}>{batch ? 'Bulk' : 'Single'}</Text>
         </View>
         {batch ? (
           <View style={styles.refList}>
             {taskStops.map((stop, index) => (
-              <Text key={stop.order_id} style={styles.muted}>{index + 1}. {stop.vendor_order_number || stop.order_number}</Text>
+              <Ltr key={stop.order_id} style={styles.muted}>{index + 1}. {stop.vendor_order_number || stop.order_number}</Ltr>
             ))}
           </View>
         ) : null}
@@ -1099,7 +1191,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     return (
       <View style={styles.progressBlock}>
         <View style={styles.cardHeader}>
-          <Text style={styles.refText}>{ref}</Text>
+          <Ltr style={styles.refText}>{ref}</Ltr>
           <Text style={styles.chipBlue}>IN PROGRESS</Text>
         </View>
         <View style={styles.stepRow}>
@@ -1148,9 +1240,10 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       return (
         <View style={styles.card}>
           {renderTaskProgress('pickup', stops.filter(stop => pickupResolved.includes(stop.stop_status)).length, stops.length)}
+          <RabtaMap height={200} points={hasPickupPin ? [{ lat: vendorDetails.pickup_lat, lng: vendorDetails.pickup_lng, label: vendorName, kind: 'pickup', color: '#16834a' }] : []} />
           <Text style={styles.fieldLabel}>VENDOR DETAILS</Text>
           <Text style={styles.cardTitle}>{vendorName}</Text>
-          {!!vendorDetails.vendor_number && <Text style={styles.muted}>{String(vendorDetails.vendor_number)}</Text>}
+          {!!vendorDetails.vendor_number && <Ltr style={styles.muted}>{String(vendorDetails.vendor_number)}</Ltr>}
           {!!pickupAddress && <Text style={styles.address}>{pickupAddress}</Text>}
           {!!vendorDetails.pickup_instructions && <Text style={styles.muted}>{String(vendorDetails.pickup_instructions)}</Text>}
           <View style={styles.stopActions}>
@@ -1177,7 +1270,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             const done = pickupResolved.includes(status);
             return (
               <View key={stop.order_id} style={styles.stopCard}>
-                <Text style={styles.stopTitle}>{index + 1}. {refLabel(stop.order?.order_number, stop.order?.vendor_order_number) || 'Order'}</Text>
+                <Ltr style={styles.stopTitle}>{index + 1}. {refLabel(stop.order?.order_number, stop.order?.vendor_order_number) || 'Order'}</Ltr>
                 <Text style={styles.muted}>{done ? (status === 'skipped' ? 'Reported / skipped' : 'Pickup confirmed') : 'Awaiting vendor handover'}</Text>
                 {status === 'pending' ? (
                   <View style={styles.stopActions}>
@@ -1210,6 +1303,15 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     return (
       <View style={styles.card}>
         {renderTaskProgress('delivery', deliveryStops.filter(stop => ['delivered', 'failed', 'returned'].includes(stop.stop_status)).length, deliveryStops.length)}
+        <RabtaMap height={220} route points={[
+          ...(hasPickupPin ? [{ lat: vendorDetails.pickup_lat, lng: vendorDetails.pickup_lng, label: vendorName, kind: 'pickup' as const, color: '#16834a' }] : []),
+          ...deliveryStops.map((stop, i) => ({
+            lat: stop.order?.delivery_lat, lng: stop.order?.delivery_lng,
+            label: (stop.order?.customer_name || 'Delivery') + ' · ' + refLabel(stop.order?.order_number, stop.order?.vendor_order_number),
+            kind: 'stop' as const, n: i + 1,
+            color: i === safeIndex ? '#d9480f' : (['delivered', 'failed', 'returned'].includes(stop.stop_status) ? '#8a958e' : '#1c6ea4'),
+          })),
+        ]} />
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.fieldLabel}>CUSTOMER DELIVERY</Text>
@@ -1243,7 +1345,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
             }}
           >
             <Text style={styles.stopTitle}>{currentStop.order?.customer_name || 'Customer details'}</Text>
-            {!!customerContact?.mobile && <Text style={styles.muted}>{customerContact.mobile}</Text>}
+            {!!customerContact?.mobile && <Ltr style={styles.muted}>{customerContact.mobile}</Ltr>}
             <Text style={styles.address}>{currentStop.order?.delivery_address || 'Address unavailable'}</Text>
             <View style={styles.stopActions}>
               {!!customerContact?.mobile ? (
@@ -1256,7 +1358,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                   </Pressable>
                 </>
               ) : <Text style={styles.muted}>Customer contact unavailable</Text>}
-              <Pressable style={styles.smallButton} onPress={() => void openNavigation(currentStop.order?.delivery_address)}>
+              <Pressable style={styles.smallButton} onPress={() => void openNavigation(currentStop.order?.delivery_address, currentStop.order?.delivery_lat, currentStop.order?.delivery_lng)}>
                 <Text style={styles.smallButtonText}>↗ Navigate to customer</Text>
               </Pressable>
             </View>
@@ -1295,7 +1397,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 <NativeTextInput value={addressChangeAddress} onChangeText={setAddressChangeAddress} placeholder="Enter the updated address" placeholderTextColor="#8A958E" style={styles.accountInput}/>
                 <Text style={styles.muted}>Pin the new address on the map. Customer Care approval is required before the rider can continue.</Text>
                 <RabtaMap selectable height={210} points={addressChangeLat != null && addressChangeLng != null ? [{lat:addressChangeLat,lng:addressChangeLng,label:'Proposed customer address'}] : []} onSelect={(lat,lng)=>{setAddressChangeLat(lat);setAddressChangeLng(lng);}}/>
-                {addressChangeLat != null && addressChangeLng != null ? <Text style={styles.muted}>Pinned: {addressChangeLat.toFixed(6)}, {addressChangeLng.toFixed(6)}</Text> : null}
+                {addressChangeLat != null && addressChangeLng != null ? <Ltr style={styles.muted}>{addressChangeLat}, {addressChangeLng}</Ltr> : null}
                 <Button label="Submit address change for review" disabled={busy || !addressChangeAddress.trim() || addressChangeLat == null || addressChangeLng == null} onPress={() => void submitAddressChange(currentStop)}/>
                 <Pressable style={styles.smallButton} onPress={() => setAddressChangeOpenFor(null)}><Text style={styles.smallButtonText}>Cancel</Text></Pressable>
               </View>
@@ -1323,29 +1425,42 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
     );
   }
 
-  async function captureVerifiedLocation() {
+  async function captureVerifiedLocation(): Promise<CapturedFix> {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted') {
-      throw new Error('Location permission is required to confirm pickup or delivery. You can request Customer Care assistance if permission cannot be granted.');
+      throw new LocationFailure('permission_denied', describeLocationFailure('permission_denied', {}, language));
     }
     const enabled = await Location.hasServicesEnabledAsync();
-    if (!enabled) throw new Error('Turn on device location services, then try again or request Customer Care assistance.');
-    const fix = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,
-      mayShowUserSettingsDialog: true,
-    });
-    const mocked = (fix as Location.LocationObject & { mocked?: boolean }).mocked;
-    if (mocked) throw new Error('The device reported a simulated GPS location. Please use a genuine location fix or request Customer Care assistance.');
-    const accuracy = fix.coords.accuracy;
-    if (accuracy == null || !Number.isFinite(accuracy) || accuracy <= 0) {
-      throw new Error('GPS accuracy could not be verified. Try again or request Customer Care assistance.');
+    if (!enabled) throw new LocationFailure('services_off', describeLocationFailure('services_off', {}, language));
+    // Best-effort read of the server's accuracy threshold; the server remains the authority.
+    let maxAccuracy = DEFAULT_MAX_ACCURACY_M;
+    try {
+      const { data } = await supabase.from('platform_settings').select('setting_value').eq('setting_key', 'rider_location_max_accuracy_m').maybeSingle();
+      const n = Number(data?.setting_value);
+      if (Number.isFinite(n) && n > 0) maxAccuracy = n;
+    } catch { /* keep default */ }
+    const fixes: Location.LocationObject[] = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const fix = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: true });
+      if ((fix as Location.LocationObject & { mocked?: boolean }).mocked) {
+        throw new LocationFailure('mock_location', describeLocationFailure('mock_location', {}, language));
+      }
+      fixes.push(fix);
+      if (classifyFix(fix.coords.accuracy, maxAccuracy) === 'ok') break;
     }
-    return {
-      p_lat: fix.coords.latitude,
-      p_lng: fix.coords.longitude,
+    const best = pickBestFix(fixes.map(f => ({ ...f.coords, timestamp: f.timestamp, latitude: f.coords.latitude, longitude: f.coords.longitude })));
+    if (!best) throw new LocationFailure('accuracy_unavailable', describeLocationFailure('accuracy_unavailable', {}, language));
+    const accuracy = best.accuracy as number;
+    const captured: CapturedFix = {
+      p_lat: best.latitude,
+      p_lng: best.longitude,
       p_accuracy_m: accuracy,
-      p_captured_at: new Date(fix.timestamp).toISOString(),
+      p_captured_at: new Date(best.timestamp).toISOString(),
     };
+    if (classifyFix(accuracy, maxAccuracy) === 'accuracy_poor') {
+      throw new LocationFailure('accuracy_poor', describeLocationFailure('accuracy_poor', { accuracyM: accuracy, maxAccuracyM: maxAccuracy }, language), captured);
+    }
+    return captured;
   }
 
   async function requestLocationCare(stop: TaskStop, action: 'pickup' | 'skip' | 'deliver' | 'return', reason: string, fix?: { p_lat: number; p_lng: number; p_accuracy_m: number; p_captured_at: string } | null) {
@@ -1391,7 +1506,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
       setNotice(action === 'pickup' ? 'Package pickup confirmed.' : action === 'deliver' ? 'Delivery completion recorded.' : action === 'return' ? 'Return recorded at the vendor.' : 'Pickup skip request recorded.');
       await refresh();
     } catch (e) {
-      const message = errorMessage(e);
+      const rawMessage = errorMessage(e);
+      const kind: LocationFailureKind = e instanceof LocationFailure ? e.kind : kindFromServerMessage(rawMessage);
+      if (e instanceof LocationFailure && e.fix) fix = e.fix;
+      const geofence = parseGeofenceMessage(rawMessage);
+      const message = e instanceof LocationFailure ? rawMessage
+        : kind === 'outside_radius' && geofence ? describeLocationFailure('outside_radius', geofence, language)
+        : kind === 'accuracy_poor' ? describeLocationFailure('accuracy_poor', { accuracyM: fix?.p_accuracy_m, maxAccuracyM: DEFAULT_MAX_ACCURACY_M }, language)
+        : rawMessage;
       try {
         const { data: exceptionState, error: exceptionError } = await supabase.rpc('rider_location_exception_status', {
           p_task_id: active.id,
@@ -1419,12 +1541,12 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         return;
       }
       showRiderAlert(
-        'Location verification failed',
+        kind === 'outside_radius' ? 'You are too far from the stop' : kind === 'services_off' ? 'GPS is turned off' : kind === 'permission_denied' ? 'Location permission needed' : kind === 'accuracy_poor' || kind === 'accuracy_unavailable' ? 'GPS signal too weak' : 'Location verification failed',
         message,
         [
-          { text: 'Request Customer Care', onPress: () => void requestLocationCare(stop, action, message, fix) },
+          ...(allowsCustomerCare(kind) ? [{ text: 'Request Customer Care', onPress: () => void requestLocationCare(stop, action, message, fix) }] : []),
           { text: 'Try again', onPress: () => void performVerifiedStopAction(stop, action, reason) },
-          { text: 'Cancel', style: 'cancel' },
+          { text: 'Cancel', style: 'cancel' as const },
         ],
       );
     } finally {
@@ -1588,18 +1710,13 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         ) : (
           <>
             <View><Text style={styles.brand}>RABTA</Text><Text style={styles.headerSubtitle}>RIDER APP</Text></View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>{ previousTabRef.current = tab; setTab('alerts'); }} style={styles.headerNotification}>
-              <Text style={styles.headerNotificationIcon}>🔔</Text>
-              {notifications.some(n=>!n.read_at)?<View style={styles.notificationDot}/>:null}
-            </Pressable>
+            <HeaderControls unread={unreadCount} onBell={() => { previousTabRef.current = tab; setTab('alerts'); }} />
           </>
         )}
       </View>
 
-      {!canAcceptTasks && (
-        <Text style={styles.notice}>
-          Your account is awaiting approval. You may browse available deliveries, but cannot accept tasks yet.
-        </Text>
+      {!riderApproved && !loading && (
+        <Text style={styles.notice}>{approvalNotice}</Text>
       )}
 
       {!!error && <Text style={styles.error}>{error}</Text>}
@@ -1669,8 +1786,8 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               {earningRows.length ? earningRows.slice(0, 15).map((row, i) => (
                 <View key={String(row.id ?? i)} style={styles.stopCard}>
                   <View style={styles.cardHeader}>
-                    <Text style={styles.stopTitle}>{refLabel(row.order_number, row.vendor_order_number) || 'Delivery'}</Text>
-                    <Text style={styles.stopTitle}>{Number(row.amount ?? 0).toFixed(3)} KWD</Text>
+                    <Ltr style={styles.stopTitle}>{refLabel(row.order_number, row.vendor_order_number) || 'Delivery'}</Ltr>
+                    <Ltr style={styles.stopTitle}>{Number(row.amount ?? 0).toFixed(3)} KWD</Ltr>
                   </View>
                   <Text style={styles.muted}>{row.vendor_name ? `${row.vendor_name} · ` : ''}{String(row.status ?? '').replace(/_/g, ' ')} · {row.created_at ? new Date(row.created_at).toLocaleDateString() : ''}</Text>
                 </View>
@@ -1691,17 +1808,45 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
               </View>
               <View style={styles.card}>
                 <View style={styles.cardHeader}><Text style={styles.cardTitle}>Personal & vehicle profile</Text><Text style={styles.tag}>Profile</Text></View>
-                <Text style={styles.muted}>Keep your personal and vehicle information accurate so RABTA can identify and contact you.</Text>
-                {([
-                  ['full_name','Full name'],['civil_id_number','Civil ID number'],['nationality','Nationality'],
-                  ['whatsapp_mobile','WhatsApp number'],['vehicle_registration','Vehicle registration number'],
-                ] as const).map(([key,label])=><View key={key} style={{marginTop:10}}>
-                  <Text style={styles.fieldLabel}>{label.toUpperCase()}</Text>
-                  <TextInput value={String(profile[key]??'')} onChangeText={v=>setProfile(p=>({...p,[key]:v}))} keyboardType={key==='civil_id_number'?'number-pad':key==='whatsapp_mobile'?'phone-pad':'default'} style={styles.accountInput}/>
-                </View>)}
-                <Text style={styles.fieldLabel}>VEHICLE TYPE</Text>
-                <View style={styles.stopActions}>{(['Car','Bike'] as const).map(v=><Pressable key={v} onPress={()=>setProfile(p=>({...p,vehicle_type:v}))} style={[styles.smallButton,profile.vehicle_type===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>
-                <Button label={accountBusy?'Saving…':'Save profile'} disabled={accountBusy} onPress={()=>void saveProfileDetails()}/>
+                {(() => {
+                  const complete = isProfileComplete(profile);
+                  const readOnly = complete && !editingProfile;
+                  // `profile` is the saved server copy; every edit (first save included) goes to the draft.
+                  const source = { ...profile, ...profileDraft };
+                  const dirty = Object.keys(changedProfileFields(profile, source)).length > 0;
+                  const setField = (key: string, v: string) => setProfileDraft(d => ({ ...d, [key]: v }));
+                  const ltrKeys = ['civil_id_number','whatsapp_mobile','vehicle_registration'];
+                  return <>
+                    <Text style={styles.muted}>{readOnly ? 'Your saved details. Press Edit profile to change them.' : 'Keep your personal and vehicle information accurate so RABTA can identify and contact you.'}</Text>
+                    {([
+                      ['full_name','Full name'],['civil_id_number','Civil ID number'],
+                      ['whatsapp_mobile','WhatsApp number'],['vehicle_registration','Vehicle registration number'],
+                    ] as const).map(([key,label])=><View key={key} style={{marginTop:10}}>
+                      <Text style={styles.fieldLabel}>{label.toUpperCase()}</Text>
+                      {readOnly
+                        ? (ltrKeys.includes(key) ? <Ltr style={styles.readValue}>{String(profile[key]??'')}</Ltr> : <Text style={styles.readValue}>{String(profile[key]??'')}</Text>)
+                        : <TextInput value={String(source[key]??'')} onChangeText={v=>setField(key,v)} keyboardType={key==='civil_id_number'?'number-pad':key==='whatsapp_mobile'?'phone-pad':'default'} style={styles.accountInput}/>}
+                    </View>)}
+                    <View style={{marginTop:10}}>
+                      <Text style={styles.fieldLabel}>NATIONALITY</Text>
+                      {readOnly
+                        ? <Text style={styles.readValue}>{nationalityLabel(String(profile.nationality??''), language)}</Text>
+                        : <Pressable accessibilityRole="button" onPress={()=>{setNationalityQuery('');setNationalityOpen(true);}} style={styles.accountInput}>
+                            <Text style={{color: source.nationality ? (isDark ? '#E3ECE6' : '#26342C') : '#8A958E'}}>{source.nationality ? nationalityLabel(String(source.nationality), language) : 'Select nationality'}</Text>
+                          </Pressable>}
+                    </View>
+                    <Text style={styles.fieldLabel}>VEHICLE TYPE</Text>
+                    {readOnly
+                      ? <Text style={styles.readValue}>{String(profile.vehicle_type??'')}</Text>
+                      : <View style={styles.stopActions}>{(['Car','Bike'] as const).map(v=><Pressable key={v} onPress={()=>setField('vehicle_type',v)} style={[styles.smallButton,source.vehicle_type===v&&styles.completeButton]}><Text style={styles.smallButtonText}>{v}</Text></Pressable>)}</View>}
+                    {readOnly
+                      ? <Button label="Edit profile" disabled={accountBusy} onPress={startProfileEdit}/>
+                      : <>
+                          <Button label={accountBusy?'Saving…':complete?'Save changes':'Save profile'} disabled={accountBusy||!dirty} onPress={()=>void saveProfileDetails()}/>
+                          {complete ? <Pressable style={styles.smallButton} disabled={accountBusy} onPress={cancelProfileEdit}><Text style={styles.smallButtonText}>Cancel</Text></Pressable> : null}
+                        </>}
+                  </>;
+                })()}
               </View>
 
               <View style={styles.card}>
@@ -1710,6 +1855,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 {([
                   ['civil_id_front_path','Civil ID front'],['civil_id_back_path','Civil ID back'],['profile_photo_path','Rider profile photo'],
                 ] as const).map(([key,label])=><View key={key} style={[styles.stopActions,{alignItems:'center',marginTop:12}]}>
+                  {pendingDocuments[key] ? <Image accessibilityLabel={label} source={{uri:`data:${pendingDocuments[key]!.mimeType};base64,${pendingDocuments[key]!.base64}`}} style={styles.docThumb}/> : null}
                   <View style={{flex:1}}><Text style={styles.stopTitle}>{label}</Text><Text style={styles.muted}>{pendingDocuments[key] ? 'Ready to save' : profile[key]?'Uploaded ✓':'Not uploaded'}</Text></View>
                   <Pressable disabled={accountBusy} style={styles.smallButton} onPress={()=>chooseRiderImage(key)}><Text style={styles.smallButtonText}>{profile[key]||pendingDocuments[key]?'Replace':'Upload'}</Text></Pressable>
                 </View>)}
@@ -1728,7 +1874,6 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 <Button label={accountBusy?'Saving…':'Save account details'} disabled={accountBusy} onPress={()=>void savePayoutDetails()}/>
               </View>
 
-              <AccountPreferences />
               {onSignOut?<Pressable style={styles.signOutAccount} onPress={onSignOut}><Text style={styles.signOutAccountText}>Sign out</Text></Pressable>:null}
             </>
           )}
@@ -1741,6 +1886,40 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
         </ScrollView>
       )}
+      <Modal visible={!!previewDoc} transparent animationType="fade" onRequestClose={() => setPreviewDoc(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.cardTitle}>Check this image</Text>
+            <Text style={styles.muted}>Make sure the document is sharp and fully visible. Press Done to use it, or Cancel to discard it.</Text>
+            {previewDoc ? <Image accessibilityLabel="Selected image preview" source={{ uri: `data:${previewDoc.mimeType};base64,${previewDoc.base64}` }} style={styles.previewImage} /> : null}
+            <Button label="Done" onPress={() => {
+              if (!previewDoc) return;
+              const { kind, base64, mimeType } = previewDoc;
+              setPendingDocuments(p => ({ ...p, [kind]: { base64, mimeType } }));
+              setPreviewDoc(null);
+              setNotice('Image ready. Press Save to securely update your compliance documents.');
+            }} />
+            <Pressable style={styles.smallButton} onPress={() => setPreviewDoc(null)}><Text style={styles.smallButtonText}>Cancel</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={nationalityOpen} transparent animationType="fade" onRequestClose={() => setNationalityOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.cardTitle}>Select nationality</Text>
+            <TextInput value={nationalityQuery} onChangeText={setNationalityQuery} autoFocus placeholder="Search nationality" placeholderTextColor="#8A958E" style={styles.accountInput} />
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ marginTop: 8 }}>
+              {filterNationalities(nationalityQuery).map(n => (
+                <Pressable key={n.en} accessibilityRole="button" style={styles.pickerRow} onPress={() => { setProfileDraft(d => ({ ...d, nationality: n.en })); setNationalityOpen(false); }}>
+                  <Text style={styles.stopTitle}>{language === 'ar' ? n.ar : n.en}</Text>
+                </Pressable>
+              ))}
+              {filterNationalities(nationalityQuery).length === 0 ? <Text style={styles.muted}>No matching nationality.</Text> : null}
+            </ScrollView>
+            <Pressable style={styles.smallButton} onPress={() => setNationalityOpen(false)}><Text style={styles.smallButtonText}>Cancel</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
       {tab !== 'alerts' ? <View style={styles.bottomTabs}>
         {([
           ['available', 'Jobs', '⌂'], ['active', 'Current', '➤'], ['history', 'History', '↺'],
@@ -1787,6 +1966,12 @@ const createRiderStyles = (isDark: boolean, isRTL: boolean) => StyleSheet.create
   headerNotification: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: '#78978C', alignItems: 'center', justifyContent: 'center', position: 'relative' },
   headerNotificationIcon: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
   notificationDot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: RABTA_COLORS.accent, borderWidth: 1, borderColor: RABTA_COLORS.primary },
+  readValue: { color: isDark ? '#E3ECE6' : '#26342C', fontSize: 15, fontWeight: '600', paddingVertical: 4 },
+  docThumb: { width: 52, height: 52, borderRadius: 8, marginEnd: 10, backgroundColor: isDark ? '#263B30' : '#EAF1EC' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 18 },
+  modalCard: { backgroundColor: isDark ? '#1B2822' : '#FFFFFF', borderRadius: 16, padding: 16, maxHeight: '90%' },
+  previewImage: { width: '100%', height: 340, borderRadius: 12, resizeMode: 'contain', backgroundColor: isDark ? '#0D1712' : '#F0F4F1', marginVertical: 12 },
+  pickerRow: { paddingVertical: 13, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: isDark ? '#34483D' : '#E6E9E5' },
   signOutAccount: { borderWidth: 1, borderColor: isDark ? '#805B5B' : '#D9BABA', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 2, marginBottom: 18, backgroundColor: isDark ? '#302020' : '#FFF9F8' },
   signOutAccountText: { color: isDark ? '#F0B5B5' : '#8B3434', fontWeight: '800', fontSize: 14 },
   accountInput: { borderWidth: 1, borderColor: isDark ? '#40564A' : '#D8E0D9', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 10, color: isDark ? '#E3ECE6' : '#26342C', backgroundColor: isDark ? '#1B2822' : '#FFFFFF' },
