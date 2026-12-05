@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase';
 import { M3Button } from './components/ui/M3Components';
 import { M3RecordCard } from './components/ui/M3RecordCard';
 import { M3Toast } from './components/ui/M3Toast';
+import { fmtDateTime } from './formatDate'
 
 type Row = {
   key: string; label: string; group_name: string; unit: string; value: number;
@@ -234,7 +235,7 @@ export default function AdminPricing(props: PricingProps) {
                 subtitle={<span>{Number(h.old_value)} → {Number(h.new_value)}</span>}
                 status={<small>{new Date(h.changed_at).toLocaleDateString(props.language === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' })}</small>}>
                 <dl className="m3-details">
-                  <div><dt>When</dt><dd>{new Date(h.changed_at).toLocaleString()}</dd></div>
+                  <div><dt>When</dt><dd>{fmtDateTime(h.changed_at)}</dd></div>
                   <div><dt>Changed by</dt><dd>{names[h.changed_by] || 'Direct database change'}</dd></div>
                   <div className="m3-details__wide"><dt>Reason</dt><dd>{h.reason}</dd></div>
                 </dl>

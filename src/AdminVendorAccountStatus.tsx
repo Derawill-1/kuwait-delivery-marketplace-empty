@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { M3Toast } from './components/ui/M3Toast'
 import { supabase } from './lib/supabase'
 import { translateAdmin } from './admin-i18n'
+import { fmtDateTime } from './formatDate'
 
 type Row = Record<string, any>
 
@@ -207,7 +208,7 @@ export default function AdminVendorAccountStatus({
             {isOpen && <div className="vas-item-body">
               <div><span className="admin-muted">{t('Change')}</span><div>{r.previous_status} → {r.requested_status}</div></div>
               <div><span className="admin-muted">{t('Reason')}</span><div>{r.reason || '—'}</div></div>
-              <div><span className="admin-muted">{t('Requested')}</span><div>{r.requested_at ? new Date(r.requested_at).toLocaleString() : '—'}</div></div>
+              <div><span className="admin-muted">{t('Requested')}</span><div>{r.requested_at ? fmtDateTime(r.requested_at) : '—'}</div></div>
               {r.rejection_reason && <div><span className="admin-muted">{t('Rejection reason')}</span><div>{r.rejection_reason}</div></div>}
               {st === 'pending' && canApprove && <div className="vas-pending">
                 <textarea
@@ -258,7 +259,7 @@ export default function AdminVendorAccountStatus({
       </div>
       {staff.map(s => <p className="admin-muted" key={s.user_id}>
         {s.full_name || s.mobile || s.user_id}: {s.is_delegated ? 'Delegated' : 'Not delegated'}
-        {s.expires_at ? ` · Expires ${new Date(s.expires_at).toLocaleString()}` : ''}
+        {s.expires_at ? ` · Expires ${fmtDateTime(s.expires_at)}` : ''}
       </p>)}
     </div>}
   </section>

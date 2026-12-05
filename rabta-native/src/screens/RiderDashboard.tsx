@@ -20,7 +20,8 @@ import {
 import { supabase } from '../lib/supabase';
 import RabtaMap from '../components/RabtaMap';
 import HeaderControls from '../components/HeaderControls';
-import { useRabtaPreferences } from '../lib/preferences';
+import { useRabtaPreferences, getCurrentLanguage } from '../lib/preferences';
+import { formatDateTime, formatDate } from '../lib/format';
 import { classifyFix, describeLocationFailure, kindFromServerMessage, parseGeofenceMessage, pickBestFix, allowsCustomerCare, DEFAULT_MAX_ACCURACY_M, LocationFailureKind } from '../lib/riderLocation';
 import { changedProfileFields, filterNationalities, isProfileComplete, nationalityLabel } from '../lib/riderProfile';
 import { RABTA_COLORS } from '../lib/designTokens';
@@ -415,6 +416,8 @@ const ARABIC_COPY: Record<string, string> = {
   'Location permission needed':'إذن الموقع مطلوب',
   'GPS signal too weak':'إشارة GPS ضعيفة',
   'Road route unavailable; showing a straight line.':'مسار الطريق غير متاح؛ يظهر خط مباشر.',
+ "This delivery has been resolved. Move to the next order.": "تمت معالجة هذا التوصيل. انتقل إلى الطلب التالي.",
+ "YOUR EARNINGS": "أرباحك",
 };
 const ARABIC_COPY_KEYS = Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length);
 function localizeRiderCopy(value: string, language: 'en' | 'ar') {
@@ -1658,7 +1661,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           >
             <Text style={[styles.cardTitle, { color: '#174A91' }]}>ACTIVE DELIVERY · CONTINUE</Text>
             <Text style={{ color: '#174A91', fontWeight: '800', marginTop: 7, textTransform: 'capitalize' }}>{active.status.replace(/_/g, ' ')}</Text>
-            <Text style={styles.muted}>Accepted: {new Date(active.accepted_at).toLocaleString()}</Text>
+            <Text style={styles.muted}>Accepted: {formatDateTime(active.accepted_at, getCurrentLanguage())}</Text>
             <Text style={{ color: '#174A91', fontWeight: '800', marginTop: 9 }}>Return to delivery workflow →</Text>
           </Pressable>
         ) : null}
@@ -1684,11 +1687,11 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           ●  {task.status.replace(/_/g, ' ')}
         </Text>
         <Text style={styles.muted}>
-          Accepted: {new Date(task.accepted_at).toLocaleString()}
+          Accepted: {formatDateTime(task.accepted_at, getCurrentLanguage())}
         </Text>
         {task.delivered_at && (
           <Text style={styles.muted}>
-            Delivered: {new Date(task.delivered_at).toLocaleString()}
+            Delivered: {formatDateTime(task.delivered_at, getCurrentLanguage())}
           </Text>
         )}
       </View>
@@ -1789,14 +1792,14 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                     <Ltr style={styles.stopTitle}>{refLabel(row.order_number, row.vendor_order_number) || 'Delivery'}</Ltr>
                     <Ltr style={styles.stopTitle}>{Number(row.amount ?? 0).toFixed(3)} KWD</Ltr>
                   </View>
-                  <Text style={styles.muted}>{row.vendor_name ? `${row.vendor_name} · ` : ''}{String(row.status ?? '').replace(/_/g, ' ')} · {row.created_at ? new Date(row.created_at).toLocaleDateString() : ''}</Text>
+                  <Text style={styles.muted}>{row.vendor_name ? `${row.vendor_name} · ` : ''}{String(row.status ?? '').replace(/_/g, ' ')} · {row.created_at ? formatDate(row.created_at, getCurrentLanguage()) : ''}</Text>
                 </View>
               )) : <Text style={styles.muted}>No earnings recorded yet.</Text>}
               <Text style={styles.fieldLabel}>REQUEST A WITHDRAWAL</Text>
               <TextInput value={withdrawalAmount} onChangeText={setWithdrawalAmount} keyboardType="decimal-pad" placeholder="Amount in KWD" style={styles.accountInput}/>
               <Button label={accountBusy ? 'Please wait…' : 'Submit withdrawal request'} disabled={accountBusy} onPress={() => void requestPayout()}/>
               <Text style={styles.fieldLabel}>PAYOUT HISTORY</Text>
-              {payoutHistory.length ? payoutHistory.map((item, i) => <View key={String(item.id ?? i)} style={styles.stopCard}><Text style={styles.stopTitle}>{Number(item.amount ?? 0).toFixed(3)} KWD · {String(item.status ?? 'pending').replace(/_/g,' ')}</Text><Text style={styles.muted}>{item.created_at ? new Date(String(item.created_at)).toLocaleString() : ''}</Text></View>) : <Text style={styles.muted}>No payout records yet.</Text>}
+              {payoutHistory.length ? payoutHistory.map((item, i) => <View key={String(item.id ?? i)} style={styles.stopCard}><Text style={styles.stopTitle}>{Number(item.amount ?? 0).toFixed(3)} KWD · {String(item.status ?? 'pending').replace(/_/g,' ')}</Text><Text style={styles.muted}>{item.created_at ? formatDateTime(String(item.created_at), getCurrentLanguage()) : ''}</Text></View>) : <Text style={styles.muted}>No payout records yet.</Text>}
             </View>
           )}
           {tab === 'profile' && (
@@ -1880,7 +1883,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
           {tab === 'alerts' && (
             <View style={styles.card}>
               {notifications.some(n=>!n.read_at) && <Button label="Mark all as read" disabled={accountBusy} onPress={()=>void markNotificationsRead(null)}/>}
-              {notifications.length ? notifications.map((n,i)=><Pressable key={String(n.id??i)} style={styles.stopCard} onPress={()=>{if(!n.read_at)void markNotificationsRead([String(n.id)]);}}><Text style={styles.stopTitle}>{String(n.title??'RABTA update')}</Text><Text style={styles.muted}>{String(n.body??'')}</Text><Text style={styles.muted}>{n.created_at?new Date(String(n.created_at)).toLocaleString():''}</Text></Pressable>) : <Text style={styles.muted}>No notifications yet.</Text>}
+              {notifications.length ? notifications.map((n,i)=><Pressable key={String(n.id??i)} style={styles.stopCard} onPress={()=>{if(!n.read_at)void markNotificationsRead([String(n.id)]);}}><Text style={styles.stopTitle}>{String(n.title??'RABTA update')}</Text><Text style={styles.muted}>{String(n.body??'')}</Text><Text style={styles.muted}>{n.created_at?formatDateTime(String(n.created_at), getCurrentLanguage()):''}</Text></Pressable>) : <Text style={styles.muted}>No notifications yet.</Text>}
             </View>
           )}
 

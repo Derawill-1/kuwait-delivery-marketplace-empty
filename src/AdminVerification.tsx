@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { translateAdmin } from './admin-i18n'
 import { checkNote, contactActions, outcomeFromFlag, type CheckOutcome } from './contactVerification'
+import { fmtDateTime } from './formatDate'
 
 type Row = Record<string, unknown>
 type Edit = { whatsapp: CheckOutcome; call: CheckOutcome; note: string }
@@ -176,7 +177,7 @@ export default function AdminVerification({ canReviewRiders, canViewVendors, can
   const HistoryList = ({ uid }: { uid: string }) => <div className="admin-verification-history">
     <M3Button className="admin-secondary" onClick={() => void loadHistory(uid)}>{t('Show decision history')}</M3Button>
     {(history[uid] ?? []).map((h, i) => <div key={i} className="admin-muted" dir="auto">
-      <bdi>{new Date(String(h.created_at)).toLocaleString()}</bdi> · {String(h.action).replaceAll('_', ' ')}
+      <bdi>{fmtDateTime(String(h.created_at))}</bdi> · {String(h.action).replaceAll('_', ' ')}
       {(h.details as Row | null)?.note ? ' · ' + String((h.details as Row).note) : ''}
       {((h.details as Row | null)?.after as Row | undefined)?.note ? ' · ' + String(((h.details as Row).after as Row).note) : ''}
     </div>)}

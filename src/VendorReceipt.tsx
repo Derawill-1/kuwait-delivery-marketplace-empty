@@ -1,3 +1,4 @@
+import { fmtDateTime } from './formatDate'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const kd = (n: unknown) => Number(n ?? 0).toFixed(3);
 
@@ -8,7 +9,7 @@ export function VendorReceipt({ order }: { order: any }) {
     'Order ' + label + ' · ' + order.order_number,
     'Delivery price: ' + kd(order.rabta_service_fee) + ' KWD',
     'Paid from credit: ' + kd(order.credit_applied) + ' KWD',
-    'Date: ' + (order.paid_at ? new Date(order.paid_at).toLocaleString() : new Date(order.created_at).toLocaleString()),
+    'Date: ' + (order.paid_at ? fmtDateTime(order.paid_at) : fmtDateTime(order.created_at)),
     'Status: Paid',
   ];
   const share = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
@@ -20,7 +21,7 @@ export function VendorReceipt({ order }: { order: any }) {
         <div><dt>RABTA number</dt><dd>{order.order_number}</dd></div>
         <div><dt>Delivery price</dt><dd>{kd(order.rabta_service_fee)} KWD</dd></div>
         <div><dt>Paid from credit</dt><dd>{kd(order.credit_applied)} KWD</dd></div>
-        <div><dt>Date</dt><dd>{order.paid_at ? new Date(order.paid_at).toLocaleString() : new Date(order.created_at).toLocaleString()}</dd></div>
+        <div><dt>Date</dt><dd>{order.paid_at ? fmtDateTime(order.paid_at) : fmtDateTime(order.created_at)}</dd></div>
         <div><dt>Status</dt><dd>Paid</dd></div>
       </dl>
       <div className="vendor-orderbody__actions">

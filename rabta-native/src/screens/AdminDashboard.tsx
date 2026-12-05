@@ -3,6 +3,7 @@ import { Alert, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleS
 import { supabase } from '../lib/supabase';
 import { CASE_STATUSES, canCreateReplacement, money, validateCaseUpdate, type CancelledRow } from '../lib/cancelledOrders';
 import { AccountPreferences, getCurrentLanguage, useRabtaPreferences } from '../lib/preferences';
+import { formatDateTime } from '../lib/format';
 import { RABTA_COLORS } from '../lib/designTokens';
 import { createArabicMatcher } from '../lib/arabicMatch';
 
@@ -288,6 +289,9 @@ const NATIVE_AR:Record<string,string>={
   "Only the Platform Owner login and role remain. Platform settings, payment account configuration, pricing configuration, payout settings, admin roles and rider help content were preserved.": "يبقى فقط تسجيل دخول مالك المنصة ودوره. تم الحفاظ على إعدادات المنصة وإعداد حساب الدفع وإعدادات التسعير وإعدادات الدفعات وأدوار المسؤولين ومحتوى مساعدة السائقين.",
   "The Platform Owner login and role will be preserved. All other Auth logins, vendor/rider accounts, orders, financial records, compliance/operations records, automation history and private rider documents will be deleted. Complete admin/security audit history will be preserved. Platform settings, payment receiving-account configuration, pricing/payout settings, admin roles and rider help content will remain.": "سيتم الاحتفاظ بتسجيل دخول مالك المنصة ودوره. سيتم حذف جميع حسابات تسجيل الدخول الأخرى وحسابات المتاجر/السائقين والطلبات والسجلات المالية وسجلات الامتثال/العمليات وسجل الأتمتة ومستندات السائقين الخاصة. سيتم الاحتفاظ بسجل التدقيق الإداري/الأمني كاملًا. ستبقى إعدادات المنصة وإعداد حساب استقبال المدفوعات وإعدادات التسعير/الدفعات وأدوار المسؤولين ومحتوى مساعدة السائقين.",
   "This permanently removes all non-Owner Auth accounts, Vendor and Rider profiles, orders, financial records, operations, compliance records, automation history and private rider documents. Complete admin/security audit history will be preserved, along with the active Platform Owner login and role, admin role definitions, platform settings, payment accounts, pricing and payout configuration, and rider help content. Continue only if this is the intended fresh start.": "يؤدي هذا إلى حذف جميع حسابات المصادقة غير الخاصة بالمالك وملفات المتاجر والسائقين والطلبات والسجلات المالية والعمليات وسجلات الامتثال وسجل الأتمتة ومستندات السائقين الخاصة بشكل نهائي. سيتم الاحتفاظ بسجل التدقيق الإداري/الأمني كاملًا، إضافة إلى تسجيل دخول مالك المنصة النشط ودوره وتعريفات أدوار المسؤولين وإعدادات المنصة وحسابات الدفع وإعدادات التسعير والدفعات ومحتوى مساعدة السائقين. تابع فقط إذا كانت هذه هي البداية الجديدة المقصودة.",
+ "ADMINISTRATION": "الإدارة",
+ "Clear": "مسح",
+ "Search": "بحث",
 };
 const matchNativeArabic=createArabicMatcher(NATIVE_AR);
 function nativeArabic(value:string,language:'en'|'ar'){
@@ -372,7 +376,7 @@ function CancelledOrdersPanel({st,canManage}:{st:ReturnType<typeof createAdminSt
         <Text style={st.rowTitle}>{String(x.vendor_order_number??'—')} · {String(x.order_number)}</Text>
         <Text style={st.copy}>{String(x.vendor_name??'—')} · {String(x.vendor_number??'')}</Text>
         <Text style={st.copy}>Customer: {String(x.customer_name??'—')}</Text>
-        <Text style={st.copy}>Cancelled: {x.cancelled_at?new Date(String(x.cancelled_at)).toLocaleString():'—'}</Text>
+        <Text style={st.copy}>Cancelled: {x.cancelled_at?formatDateTime(String(x.cancelled_at), getCurrentLanguage()):'—'}</Text>
         <Text style={st.copy}>Reason: {String(x.reason??'—')}</Text>
         <Text style={st.copy}>Delivery charge: {money(x.service_fee)} KWD</Text>
         <Text style={st.copy}>Refund to wallet: {money(x.refund_amount)} KWD</Text>
@@ -390,7 +394,7 @@ function CancelledOrdersPanel({st,canManage}:{st:ReturnType<typeof createAdminSt
         </View>:null}
         <Pressable style={st.smallButton} onPress={()=>void loadHistory(r.order_id)}><Text style={st.secondaryText}>Show case history</Text></Pressable>
         {hist&&hist.length===0?<Text style={st.copy}>No history yet.</Text>:null}
-        {(hist??[]).map((h,i)=><Text key={i} style={st.copy}>{new Date(h.created_at).toLocaleString()} · {h.actor_name??'Vendor'} · {String(h.action).replace(/[_.]/g,' ')}{h.details&&(h.details.note||h.details.reason)?' · '+String(h.details.note??h.details.reason):''}</Text>)}
+        {(hist??[]).map((h,i)=><Text key={i} style={st.copy}>{formatDateTime(h.created_at, getCurrentLanguage())} · {h.actor_name??'Vendor'} · {String(h.action).replace(/[_.]/g,' ')}{h.details&&(h.details.note||h.details.reason)?' · '+String(h.details.note??h.details.reason):''}</Text>)}
       </View>;
     })}
   </View>;

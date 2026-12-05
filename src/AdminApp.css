@@ -1058,3 +1058,17 @@
 .admin-pill { display: inline-block; padding: 4px 12px; border-radius: 16px; font-size: 12px; background: var(--md-sys-color-surface-container-high, rgba(127,127,127,.16)); }
 .admin-pill-resolved { background: var(--md-sys-color-tertiary-container, rgba(46,160,67,.2)); }
 .admin-pill-reviewing { background: var(--md-sys-color-secondary-container, rgba(255,176,32,.25)); }
+
+/* Stage 14: remaining dark-mode gaps (pricing editor, logout, disabled and read-only fields, code/history blocks) */
+.admin-app.dark-mode .admin-pricing-editor input{background:#101a15;color:#f2f6f3;border-color:#405448;}
+.admin-app.dark-mode .admin-logout{background:#26392e;color:#e8f0eb;border-color:#405448;}
+.admin-app.dark-mode input:disabled,.admin-app.dark-mode select:disabled,.admin-app.dark-mode textarea:disabled,
+.admin-app.dark-mode input[readonly]{background:#1a2a21;color:#b5c5ba;border-color:#34463a;opacity:1;-webkit-text-fill-color:#b5c5ba;}
+.admin-app.dark-mode ::placeholder{color:#8fa497;opacity:1;}
+.admin-app.dark-mode .admin-cancelled-facts dt{opacity:1;color:#b5c5ba;}
+.admin-app.dark-mode a{color:#9cd3b5;}
+.admin-app.dark-mode :focus-visible{outline:2px solid #9cd3b5;outline-offset:2px;}
+/* Identifiers stay left-to-right inside Arabic (RTL) pages */
+.admin-app[dir="rtl"] .admin-ltr,.vendor-app[dir="rtl"] .vendor-ltr,[dir="rtl"] bdi.ltr,[dir="rtl"] .rabta-ltr{direction:ltr;unicode-bidi:isolate;text-align:start;display:inline-block;}
+[dir="rtl"] input[type="tel"],[dir="rtl"] input[type="email"],[dir="rtl"] input[type="url"],[dir="rtl"] input[inputmode="numeric"],[dir="rtl"] input[inputmode="decimal"],[dir="rtl"] input[autocomplete="one-time-code"]{direction:ltr;text-align:right;}
+[dir="rtl"] code,[dir="rtl"] .mono{direction:ltr;unicode-bidi:isolate;display:inline-block;}

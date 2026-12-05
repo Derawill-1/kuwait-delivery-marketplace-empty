@@ -132,3 +132,12 @@ test('verification and API lifecycle messages', () => {
   assert.equal(apiStatusInfo(undefined).canRequestAgain, true);
   assert.equal(apiStatusInfo('revoked').canRequestAgain, false);
 });
+
+import { formatDateTime, formatDate } from '../../rabta-native/src/lib/format.ts';
+test('dates are shown in Kuwait time, with Latin digits in Arabic', () => {
+  assert.match(formatDateTime('2026-12-05T08:42:00Z', 'en'), /05 Dec 2026.*11:42/);
+  assert.doesNotMatch(formatDateTime('2026-12-05T08:42:00Z', 'ar'), /[٠-٩]/);
+  assert.match(formatDateTime('2026-12-05T08:42:00Z', 'ar'), /2026/);
+  assert.equal(formatDateTime(null), '');
+  assert.equal(formatDate('not a date'), '');
+});

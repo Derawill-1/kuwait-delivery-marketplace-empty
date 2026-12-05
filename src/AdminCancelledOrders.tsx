@@ -3,6 +3,7 @@ import { M3Button } from './components/ui/M3Components'
 import { supabase } from './lib/supabase'
 import { translateAdmin } from './admin-i18n'
 import { CASE_STATUSES, canCreateReplacement, money, validateCaseUpdate, type CancelledRow } from './cancelledOrders'
+import { fmtDateTime } from './formatDate'
 
 type Row = CancelledRow & Record<string, unknown>
 type Hist = { created_at: string; actor_name: string | null; action: string; details: Record<string, unknown> | null }
@@ -89,7 +90,7 @@ export default function AdminCancelledOrders({ canView, canManage, language = 'e
           <p className="admin-muted">{String(r.vendor_name ?? '—')} · <bdi dir="ltr">{String(r.vendor_number ?? '')}</bdi></p>
           <dl className="admin-cancelled-facts">
             <div><dt>{t('Customer')}</dt><dd dir="auto">{String(r.customer_name ?? '—')}</dd></div>
-            <div><dt>{t('Cancelled')}</dt><dd><bdi dir="ltr">{r.cancelled_at ? new Date(String(r.cancelled_at)).toLocaleString() : '—'}</bdi></dd></div>
+            <div><dt>{t('Cancelled')}</dt><dd><bdi dir="ltr">{r.cancelled_at ? fmtDateTime(String(r.cancelled_at)) : '—'}</bdi></dd></div>
             <div><dt>{t('Reason')}</dt><dd dir="auto">{String(r.reason ?? '—')}</dd></div>
             <div><dt>{t('Delivery charge')}</dt><dd><bdi dir="ltr">{money(r.service_fee)} KWD</bdi></dd></div>
             <div><dt>{t('Refund to wallet')}</dt><dd><bdi dir="ltr">{money(r.refund_amount)} KWD</bdi></dd></div>
@@ -118,7 +119,7 @@ export default function AdminCancelledOrders({ canView, canManage, language = 'e
             <M3Button className="admin-secondary" onClick={() => void loadHistory(r.order_id)}>{t('Show case history')}</M3Button>
             {hist && !hist.length && <span className="admin-muted">{t('No history yet.')}</span>}
             {(hist ?? []).map((h, i) => <div key={i} className="admin-muted" dir="auto">
-              <bdi dir="ltr">{new Date(h.created_at).toLocaleString()}</bdi> · {h.actor_name ?? t('Vendor')} · {String(h.action).replaceAll('_', ' ').replaceAll('.', ' ')}
+              <bdi dir="ltr">{fmtDateTime(h.created_at)}</bdi> · {h.actor_name ?? t('Vendor')} · {String(h.action).replaceAll('_', ' ').replaceAll('.', ' ')}
               {h.details && (h.details.note || h.details.reason) ? ' · ' + String(h.details.note ?? h.details.reason) : ''}
             </div>)}
           </div>

@@ -3,11 +3,12 @@ import { M3Button } from './components/ui/M3Components';
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { translateAdmin } from './admin-i18n'
+import { fmtDateTime } from './formatDate'
 
 type Row = Record<string, any>
 const rows = (v: any): Row[] => Array.isArray(v) ? v : v ? [v] : []
 
-const dateText = (v: any) => v ? new Date(v).toLocaleString() : '—'
+const dateText = (v: any) => v ? fmtDateTime(v) : '—'
 const pretty = (v: any) => {
   if (v === null || v === undefined) return '—'
   if (typeof v !== 'object') return String(v)

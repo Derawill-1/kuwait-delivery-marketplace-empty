@@ -1,6 +1,7 @@
 import { M3Button } from './components/ui/M3Components';
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { fmtDate, fmtDateTime } from './formatDate'
 
 type Row = Record<string, any>
 
@@ -81,7 +82,7 @@ export default function RiderPayouts() {
         <div className="rp-table-wrap"><table className="rp-table">
           <thead><tr><th>Date</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead>
           <tbody>{history.map((r,i) => <tr key={r.id || i}>
-            <td>{r.created_at ? new Date(r.created_at).toLocaleString() : '—'}</td>
+            <td>{r.created_at ? fmtDateTime(r.created_at) : '—'}</td>
             <td>{money(r.amount)}</td><td>{r.status || '—'}</td>
             <td>{r.transfer_reference || r.reference || '—'}</td>
           </tr>)}</tbody>
@@ -93,7 +94,7 @@ export default function RiderPayouts() {
         <div className="rp-table-wrap"><table className="rp-table">
           <thead><tr><th>Date</th><th>Amount</th><th>Status</th><th>Details</th></tr></thead>
           <tbody>{earnings.map((r,i) => <tr key={r.id || i}>
-            <td>{r.created_at ? new Date(r.created_at).toLocaleDateString() : '—'}</td>
+            <td>{r.created_at ? fmtDate(r.created_at) : '—'}</td>
             <td>{money(r.amount)}</td><td>{r.status || '—'}</td>
             <td>{r.description || r.order_number || r.delivery_id || '—'}</td>
           </tr>)}</tbody>

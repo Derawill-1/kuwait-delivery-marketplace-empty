@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase';
 import { M3Button } from './components/ui/M3Components';
 import { M3Pill, M3RecordCard } from './components/ui/M3RecordCard';
 import { M3Toast } from './components/ui/M3Toast';
+import { fmtDateTime } from './formatDate'
 
 const money = (n: unknown) => Number(n || 0).toFixed(3) + ' KWD';
 const FILTERS: [string, string][] = [['', 'All'], ['outstanding', 'Outstanding'], ['partially_paid', 'Partly paid'], ['paid', 'Paid'], ['waived', 'Waived']];
@@ -122,7 +123,7 @@ export default function AdminOutstandingCharges() {
                   <div><dt>Still owed</dt><dd>{money(remaining)}</dd></div>
                   <div><dt>Type</dt><dd>{String(c.charge_type || '').replace(/_/g, ' ')}</dd></div>
                   {c.reason ? <div className="m3-details__wide"><dt>Reason</dt><dd>{c.reason}</dd></div> : null}
-                  {c.created_at ? <div><dt>Date</dt><dd>{new Date(c.created_at).toLocaleString()}</dd></div> : null}
+                  {c.created_at ? <div><dt>Date</dt><dd>{fmtDateTime(c.created_at)}</dd></div> : null}
                 </dl>
                 {remaining > 0 && c.status !== 'waived' && (
                   <div className="vendor-orderbody__actions">

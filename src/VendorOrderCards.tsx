@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { M3Pill, M3RecordCard, statusTone } from './components/ui/M3RecordCard';
 import { VendorReceipt } from './VendorReceipt';
 import { BULK_LABEL, BULK_TONE, bulkAggregate, canCancelOrder, canPayOrder, normStatus } from './orderStatus';
+import { fmtDateTime } from './formatDate'
 
 type Props = {
   groups: any[];
@@ -35,7 +36,7 @@ function OrderBody({ order, schedule, showRef, onCancel, onPay, busy }: {
         {order.rabta_service_fee ? <div><dt>Delivery price</dt><dd>{Number(order.rabta_service_fee).toFixed(3)} KWD</dd></div> : null}
         <div className="m3-details__wide"><dt>Delivery address</dt><dd>{order.delivery_address}</dd></div>
         <div><dt>Payment</dt><dd>{payText(order.payment_status)}</dd></div>
-        <div><dt>Placed</dt><dd>{new Date(order.created_at).toLocaleString()}</dd></div>
+        <div><dt>Placed</dt><dd>{fmtDateTime(order.created_at)}</dd></div>
       </dl>
       {order.payment_status === 'paid' && order.rabta_service_fee ? <VendorReceipt order={order} /> : null}
       <div className="vendor-orderbody__actions">

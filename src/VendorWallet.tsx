@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { fmtDateTime } from './formatDate'
 
 type Props = {
   balance: number;
@@ -8,7 +9,7 @@ type Props = {
   orders: any[];
 };
 const kd=(n:unknown)=>Number(n??0).toFixed(3);
-const when=(v:unknown)=>(v?new Date(String(v)).toLocaleString():'');
+const when=(v:unknown)=>(v?fmtDateTime(String(v)):'');
 type HistoryItem={id:string;date:string;kind:'order'|'wallet'|'payment'|'charge';title:string;amount:number;positive:boolean;details:Record<string,unknown>};
 export function VendorWallet({balance,history,charges,payments,orders}:Props){
  const [expanded,setExpanded]=useState<string|null>(null);
