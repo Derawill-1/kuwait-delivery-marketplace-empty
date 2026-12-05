@@ -2,6 +2,7 @@ import { RiderJobsScreen, RiderHistoryScreen, RiderAccountScreen, RiderHelpScree
 import { RiderTabs } from './RiderTabs';
 import RiderEarnings from './RiderEarnings';
 import { stopLabel } from './riderJobHelpers';
+import { rankDispatchTasks } from './lib/dispatchRanking.mjs';
 
 
 import { useRiderDialogs, } from './RiderDialogs';
@@ -78,6 +79,9 @@ type AvailableTask = {
   roadKm?: number | null;
   roadMinutes?: number | null;
   routeOrder?: Stop[];
+  dispatchScore?: number;
+  dispatchReasons?: string[];
+  dispatchRank?: number;
 };
 type Task = {
   id: string;
@@ -671,8 +675,7 @@ void routeError;
         }
       }
       if (!cancelled) {
-        sorted.sort((a, b) => (a.roadKm ?? Infinity) - (b.roadKm ?? Infinity));
-        setAvailable(sorted);
+        setAvailable(rankDispatchTasks(sorted));
       }
     }
     void calculate();
