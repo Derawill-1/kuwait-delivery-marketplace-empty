@@ -152,42 +152,42 @@ A module is complete only when all applicable items are true:
 
 The public `/rider` route was rendering the rider sign-up form even though the agreed public journey is to show Android/iPhone app download options. The route now initializes the existing download screen on this branch. The download buttons remain unavailable until verified official distribution URLs and signing/release assets exist; no fake download links are introduced.
 
-## 8. Immediate next work
+## 8. Current implementation focus
 
-1. Run web source audit, unit tests, lint, TypeScript/Vite build and Playwright checks on this branch.
-2. Fix any verified failures without changing unrelated behavior.
-3. Review the public download page and correct its layout/accessibility and install guidance.
-4. Reconcile the live Vendor API, schema and payment/order-creation path read-only before gateway runtime implementation.
-5. Continue with Operations Control Centre and System Health foundation only after shared permission/audit contracts are established.
+1. Finish the owner-only Incidents / Repairs / Maintenance lifecycle and verify the revised transitions in CI.
+2. Finish owner BI & Growth reporting with explicit metric definitions and date-boundary checks.
+3. Complete the first live System Health checks, keeping uninstrumented services visibly unknown.
+4. Build the Operations Control Centre only together with server-side enforcement at every relevant intake/acceptance boundary; never ship cosmetic switches.
+5. Continue Rider Safety, Fraud/Risk, Intelligent Dispatch, AI Analyst and Department/Staff modules in dependency order.
 
-## 8.1 Current implementation ledger — 2026-12-05
+## 8.1 Current implementation ledger — 2026-12-06
 
-### Implemented on this isolated branch
-- Public `/rider` now opens the app-download page; the download content renders in the main page body.
-- A Playwright regression test covers the public Rider download journey and confirms it does not open rider registration.
-- Web verification now runs source audit, unit tests, Vite production build and Playwright browser tests on feature/PR changes.
-- Native verification now runs locked dependency installation, TypeScript validation and Expo config checks for Rider, Vendor and Admin.
-- Shared custom API HMAC signing/verification helper implemented, with exact raw-body canonicalization, timestamp skew checks and nonce format validation.
-- Shared Shopify and WooCommerce raw-body webhook signature verification helpers implemented.
-- Strict provider-neutral delivery request validation implemented: allow-listed fields, no caller-supplied prices/payment/rider/dispatch/vendor/RABTA IDs, strict nested object checks, address/contact/coordinate/time validation and explicit-null rejection.
-- Unit tests cover valid signatures, altered bodies, wrong secrets, malformed headers, expired timestamps, request validation, privileged-field rejection and malformed payloads.
-- Read-only Supabase inspection documented the existing payment-first vendor order submission routine and the live Vendor API v13 disabled-intake behavior. The canonical integration boundary is recorded in `ECOMMERCE_CANONICAL_ORDER_PAYMENT_INTEGRATION.md`.
+### Implemented on the isolated branch
+- Public `/rider` opens the app-download page; a Playwright regression covers the route and prevents accidental rider sign-up routing.
+- Web CI runs source audit, unit tests, Vite production build and Playwright browser tests. Native CI validates dependencies, TypeScript and Rider/Vendor/Admin Expo configurations.
+- E-commerce gateway foundation includes custom RABTA HMAC signing/verification, Shopify and WooCommerce raw-body webhook signature verification, and strict provider-neutral request validation.
+- Read-only Supabase inspection documented the canonical payment-first vendor order RPC and why the service-role gateway must resolve a trusted vendor identity instead of blindly calling the user-authenticated RPC.
+- Owner-only Incidents / Repairs / Maintenance UI added with lifecycle queue, timeline viewer, status progression and reasoned reopening. Migration pack `04-incident-repairs-maintenance-lifecycle.sql` adds an RLS-protected append-only event table, event trigger, owner/staff permission-checked RPCs and transition constraints.
+- Owner-only BI & Growth UI added with Kuwait-local inclusive date range and separate operational/financial KPI cards. Migration pack `05-owner-bi-growth-summary.sql` provides the read-only reporting RPC; `OWNER_BI_METRIC_DEFINITIONS.md` explains every metric and prevents fees/earnings/liabilities being mislabeled as profit.
+- Owner-only System Health & Security UI added with real read-only checks for database query access, Supabase Auth verification and active Owner authorization. Payment, push, maps, storage/backups, native app, deployment, vendor API intake and webhook telemetry are explicitly shown as unmonitored/unknown until instrumented.
+- Structural SQL regression tests added for incident lifecycle permissions/RLS and owner BI authorization/date boundaries.
 
 ### Verification evidence
-- Native workflow passed at commit `11c0f8fbd3d8f23f88e0e05de7eb351bc20999ad`: npm ci, TypeScript and all three Expo role configs.
-- Web workflow passed at the same commit: dependency install, source audit, unit tests, production build, Chromium install and Playwright browser regression tests.
-- The subsequent provider-specific webhook helper commit `e70f236997f15db2dfce09f71890014d4d177c66` has its own web CI run; source audit, unit tests and build have passed, and Playwright is still running at the time of this update.
-- The docs-only follow-up commit `33831e2dd8c39f3300a2f8a3d47d80276c2fc571` records the helper implementations.
+- Web CI fully passed at commit `d89c247044b54738a21b01e1b8dd9f0f30c74b1d`: source audit, unit tests, production build and Playwright browser tests for the initial incident register UI.
+- Web and native CI passed at commit `8d1aff1c5a97150a589a5f7e316642d9a5f49b15`, including the BI dashboard UI and previous incident lifecycle code at that point.
+- The subsequent lifecycle transition refinements and System Health UI are being re-verified; latest System Health web run is `47577134725` and was in progress at the time this ledger was updated.
+- SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
+- No production migration, Edge Function deployment, API intake enablement or device test is claimed.
 
 ### Not yet implemented or enabled
-- Durable integration connection/event/idempotency database schema.
-- Shopify OAuth installation and store binding.
-- WooCommerce connection setup and webhook registration.
-- Custom-store connection onboarding.
-- Provider webhook HTTP endpoints and durable replay/event deduplication.
-- Canonical service-role order submission wrapper sharing the existing payment-first domain logic.
-- Server-side routing/pricing integration and verified RABTA delivery-fee settlement.
-- Outbound status-event outbox dispatcher and SSRF/DNS-safe callback delivery.
-- Operations Control Centre, System Health, Incidents, Rider Safety, Fraud/Risk, BI/AI, Intelligent Dispatch and Departments/Staff modules.
+- Durable e-commerce connection/event/idempotency schema, provider OAuth/onboarding, webhook endpoints, canonical service-role order wrapper, server-side route/pricing, payment-first intake and outbound status callbacks.
+- Operations Control Centre with real server-side enforcement for new vendor requests, rider registration, task acceptance/dispatch, payment initiation and maintenance mode.
+- Full System Health telemetry for payments, push, maps, storage/backups, native apps, CI/deploy, vendor API and webhooks.
+- Rider Safety emergency response and recovery workflows.
+- Fraud/Risk case triage and explainable human-reviewed risk signals.
+- Expanded BI trends, reconciliation, retention/cohort reporting and the separate AI Business Analyst.
+- Intelligent Dispatch recommendations with voluntary rider acceptance.
+- Full Department/Staff permissions expansion and negative authorization tests.
+- Final cross-module integration, staging acceptance and production release.
 - No migration has been applied and no Edge Function has been deployed.
 
