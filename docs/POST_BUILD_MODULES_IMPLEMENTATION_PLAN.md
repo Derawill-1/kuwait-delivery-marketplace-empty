@@ -181,7 +181,9 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Web and native CI passed at commit `1893a8c2db63f730ea1bbc6f1ef833073ca01cf8`, including the Fraud & Risk human-review workspace and the Rider Safety queue.
 - Web CI passed at commit `5020640e0d1809348a4d2c567a51a54f37ff8938` after the Fraud & Risk module documentation update.
 - Native CI passed at commit `fa41e4c177b7bf05ae26b8a20e3af28b0a778aaf` for the protected Owner staff UI; the matching web workflow and subsequent owner-protection regression workflows are still running.
-- Dispatch ranking unit tests passed in the web workflow at commit `aa473c607fdb70e89933faaedbfdc02d8166ee95`; the production build and native TypeScript validation for that commit were still running at the time of this update.
+- Web and native CI passed at commit `aa473c607fdb70e89933faaedbfdc02d8166ee95`, including dispatch ranking unit tests, TypeScript validation, production build and Playwright browser regression tests.
+- Web and native CI passed at commit `10324261e13b22a79866b747ea21340a1c783e36` after the Intelligent Dispatch scoring documentation update.
+- The latest Owner-protection UI and SQL test workflows are still being checked; native CI passed at `6b06509ed1271fabe70e42c7b6655505c69c8168`, while its web browser regression workflow is still running.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - No production migration, Edge Function deployment, API intake enablement or device test is claimed.
 
