@@ -1,6 +1,21 @@
 name: Validate RABTA Native TypeScript
 on:
+  push:
+    branches:
+      - rabta/native-suite-consolidated
+      - rabta/ecommerce-gateway-foundation
+    paths:
+      - 'rabta-native/**'
+      - '.github/workflows/validate-rabta-native.yml'
+  pull_request:
+    branches:
+      - rabta/native-suite-consolidated
+    paths:
+      - 'rabta-native/**'
+      - '.github/workflows/validate-rabta-native.yml'
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   typecheck:
     runs-on: ubuntu-latest
@@ -11,16 +26,30 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: rabta-native/package-lock.json
-      - name: Install dependencies
+      - name: Install locked native dependencies
         working-directory: rabta-native
-        run: npm install
+        run: npm ci
       - name: TypeScript validation
         working-directory: rabta-native
-        run: npx tsc --noEmit
-      - name: Expo configuration validation
+        run: npm run typecheck
+      - name: Validate Rider Expo configuration
         working-directory: rabta-native
         env:
           EXPO_PUBLIC_APP_ROLE: rider
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: validation-placeholder
+        run: npx expo config --type public
+      - name: Validate Vendor Expo configuration
+        working-directory: rabta-native
+        env:
+          EXPO_PUBLIC_APP_ROLE: vendor
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: validation-placeholder
+        run: npx expo config --type public
+      - name: Validate Admin Expo configuration
+        working-directory: rabta-native
+        env:
+          EXPO_PUBLIC_APP_ROLE: admin
           EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: validation-placeholder
         run: npx expo config --type public
