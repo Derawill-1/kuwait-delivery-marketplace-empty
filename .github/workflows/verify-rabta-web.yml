@@ -47,3 +47,7 @@ jobs:
       - run: npm run test:source-audit
       - run: npm run test:unit
       - run: npm run build
+      - name: Install Chromium for browser regression tests
+        run: npx playwright install --with-deps chromium
+      - name: Run browser regression tests
+        run: npm run test:e2e
