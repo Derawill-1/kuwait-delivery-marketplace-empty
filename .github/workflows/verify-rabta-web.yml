@@ -42,7 +42,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install web dependencies (reconcile the currently stale lockfile)\n        run: npm install --no-audit --no-fund
+      - name: Install web dependencies (reconcile the currently stale lockfile)
+        run: npm install --no-audit --no-fund
       - run: npm run test:source-audit
       - run: npm run test:unit
       - run: npm run build
