@@ -45,4 +45,13 @@ has('rabta-native/app.config.ts', /icon-rider\.png/, 'Rider native launcher icon
 has('rabta-native/app.config.ts', /icon-vendor\.png/, 'Vendor native launcher icon must be configured');
 has('rabta-native/app.config.ts', /icon-admin\.png/, 'Admin native launcher icon must be configured');
 
+// Stage 11: cancelled-orders review must exist on web and native, use the server RPCs, and never reopen an order.
+has('src/AdminApp.tsx', /<AdminCancelledOrders/, 'Web Admin must mount the cancelled-orders screen');
+has('src/AdminCancelledOrders.tsx', /rabta_admin_create_replacement_order/, 'Web cancelled-orders screen must create replacements through the server RPC');
+has('src/AdminCancelledOrders.tsx', /validateCaseUpdate/, 'Web cancelled-orders screen must require a resolution note');
+has('rabta-native/src/screens/AdminDashboard.tsx', /<CancelledOrdersPanel/, 'Native Admin must mount the cancelled-orders panel');
+has('rabta-native/src/screens/AdminDashboard.tsx', /rabta_admin_resolve_cancelled_order/, 'Native cancelled-orders panel must resolve through the server RPC');
+lacks('src/AdminCancelledOrders.tsx', /status:\s*'pending'|update\(\{\s*status/, 'Cancelled orders must never be reactivated from the client');
+has('supabase/migrations/20261204160000_admin_cancelled_orders_cases.sql', /A replacement order was already created/, 'Replacement creation must be one-time');
+
 console.log('RABTA source audit passed: role routes, logos, splash screens, Arabic, Account controls, order actions, history integrity, Admin actions and Android icons.');

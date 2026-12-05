@@ -1049,3 +1049,12 @@
 .admin-check-grid select { min-height: 48px; }
 .admin-verification-history { display: grid; gap: 8px; margin-block-start: 8px; }
 .admin-verification-history > div { overflow-wrap: anywhere; }
+
+/* Cancelled orders (8pt grid, logical properties for RTL) */
+.admin-cancelled-search { display: grid; gap: 8px; margin-block: 16px; max-inline-size: 480px; }
+.admin-cancelled-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; margin: 0 0 16px; }
+.admin-cancelled-facts dt { font-size: 12px; opacity: .75; }
+.admin-cancelled-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-pill { display: inline-block; padding: 4px 12px; border-radius: 16px; font-size: 12px; background: var(--md-sys-color-surface-container-high, rgba(127,127,127,.16)); }
+.admin-pill-resolved { background: var(--md-sys-color-tertiary-container, rgba(46,160,67,.2)); }
+.admin-pill-reviewing { background: var(--md-sys-color-secondary-container, rgba(255,176,32,.25)); }

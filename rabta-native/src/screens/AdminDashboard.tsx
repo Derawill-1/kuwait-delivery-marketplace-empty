@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput as RNTextInput, View, type AlertButton, type AlertOptions } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { CASE_STATUSES, canCreateReplacement, money, validateCaseUpdate, type CancelledRow } from '../lib/cancelledOrders';
 import { AccountPreferences, getCurrentLanguage, useRabtaPreferences } from '../lib/preferences';
 import { RABTA_COLORS } from '../lib/designTokens';
 import { createArabicMatcher } from '../lib/arabicMatch';
@@ -253,6 +254,32 @@ const NATIVE_AR:Record<string,string>={
   "Your role does not have staff access.": "ليس لدورك صلاحية الوصول إلى الموظفين.",
   "Mobile:": "الهاتف:",
   "Severity:": "الخطورة:",
+  "Cancelled orders": "الطلبات الملغاة",
+  "Search cancelled orders": "البحث في الطلبات الملغاة",
+  "RBT number, vendor reference, vendor or customer": "رقم RBT أو مرجع المتجر أو المتجر أو العميل",
+  "No cancelled orders found.": "لا توجد طلبات ملغاة.",
+  "Cancelled:": "تاريخ الإلغاء:",
+  "Reason:": "السبب:",
+  "Delivery charge:": "رسوم التوصيل:",
+  "Refund to wallet:": "المبلغ المسترد إلى المحفظة:",
+  "Cancellation charge:": "رسوم الإلغاء:",
+  "Case status:": "حالة الحالة:",
+  "Open": "مفتوحة",
+  "Reviewing": "قيد المراجعة",
+  "Resolved": "تمت المعالجة",
+  "Replacement order:": "طلب الاستبدال:",
+  "Resolution note": "ملاحظة المعالجة",
+  "Required to resolve a case": "مطلوبة لإغلاق الحالة",
+  "Save case": "حفظ الحالة",
+  "Case saved.": "تم حفظ الحالة.",
+  "Create replacement order": "إنشاء طلب استبدال",
+  "Replacement order created": "تم إنشاء طلب الاستبدال",
+  "Create a NEW order from this cancelled order? The cancelled order stays cancelled and the vendor must pay for the new one before riders see it.": "هل تريد إنشاء طلب جديد من هذا الطلب الملغى؟ يبقى الطلب الملغى ملغياً ويجب على المتجر دفع قيمة الطلب الجديد قبل أن يراه السائقون.",
+  "Create": "إنشاء",
+  "Show case history": "عرض سجل الحالة",
+  "No history yet.": "لا يوجد سجل بعد.",
+  "Choose a case status.": "اختر حالة.",
+  "Write a resolution note (at least 5 characters) before resolving.": "اكتب ملاحظة معالجة (5 أحرف على الأقل) قبل الإغلاق.",
   "Call": "اتصال",
   "check passed and acknowledged.": "تم اجتياز الفحص والإقرار به.",
   "updated and audited.": "تم التحديث والتدقيق.",
@@ -292,6 +319,82 @@ const labels: Record<string, string> = {
   support_open: 'Open support cases',
 };
 const RESET_PHRASE = 'RESET RABTA TEST ENVIRONMENT';
+
+type CancelledHist={created_at:string;actor_name:string|null;action:string;details:Record<string,unknown>|null};
+function CancelledOrdersPanel({st,canManage}:{st:ReturnType<typeof createAdminStyles>;canManage:boolean}){
+  const [rows,setRows]=useState<(CancelledRow&Record<string,unknown>)[]>([]);
+  const [search,setSearch]=useState('');
+  const [drafts,setDrafts]=useState<Record<string,{status:string;note:string}>>({});
+  const [history,setHistory]=useState<Record<string,CancelledHist[]>>({});
+  const [busy,setBusy]=useState('');
+  const [msg,setMsg]=useState('');
+  const [err,setErr]=useState('');
+  const load=useCallback(async()=>{
+    const {data,error:e}=await supabase.rpc('rabta_admin_list_cancelled_orders',{p_search:search.trim()||null});
+    if(e)setErr(e.message);else{setErr('');setRows((data??[]) as (CancelledRow&Record<string,unknown>)[]);}
+  },[search]);
+  useEffect(()=>{void load();},[load]);
+  const draft=(r:CancelledRow)=>drafts[r.order_id]??{status:r.case_status,note:String((r as Record<string,unknown>).resolution_note??'')};
+  async function loadHistory(id:string){
+    const {data,error:e}=await supabase.rpc('rabta_admin_cancelled_order_history',{p_order_id:id});
+    if(e)setErr(e.message);else setHistory(o=>({...o,[id]:(data??[]) as CancelledHist[]}));
+  }
+  async function save(r:CancelledRow){
+    const d=draft(r);const problem=validateCaseUpdate(d.status,d.note);
+    if(problem){setErr(problem);return;}
+    setBusy(r.order_id);setErr('');setMsg('');
+    const {error:e}=await supabase.rpc('rabta_admin_resolve_cancelled_order',{p_order_id:r.order_id,p_status:d.status,p_note:d.note.trim()||null});
+    setBusy('');
+    if(e){setErr(e.message);return;}
+    setMsg('Case saved.');setDrafts(o=>{const n={...o};delete n[r.order_id];return n;});
+    await load();if(history[r.order_id])await loadHistory(r.order_id);
+  }
+  async function replace(r:CancelledRow){
+    const run=async()=>{
+      setBusy(r.order_id);setErr('');setMsg('');
+      const {data,error:e}=await supabase.rpc('rabta_admin_create_replacement_order',{p_order_id:r.order_id,p_note:draft(r).note.trim()||null});
+      setBusy('');
+      if(e){setErr(e.message);return;}
+      const o=(data??{}) as {order_number?:string;vendor_order_number?:string};
+      setMsg('Replacement order created: '+(o.vendor_order_number?o.vendor_order_number+' · ':'')+(o.order_number??''));
+      await load();if(history[r.order_id])await loadHistory(r.order_id);
+    };
+    alertAr('Create replacement order','Create a NEW order from this cancelled order? The cancelled order stays cancelled and the vendor must pay for the new one before riders see it.',[{text:'Cancel',style:'cancel'},{text:'Create',onPress:()=>void run()}]);
+  }
+  return <View style={st.card}>
+    <Text style={st.rowTitle}>Cancelled orders</Text>
+    <TextInput value={search} onChangeText={setSearch} placeholder="RBT number, vendor reference, vendor or customer" style={st.input}/>
+    {err?<Text style={st.error}>{err}</Text>:null}
+    {msg?<Text style={st.copy}>{msg}</Text>:null}
+    {rows.length===0?<Text style={st.copy}>No cancelled orders found.</Text>:rows.map(r=>{
+      const d=draft(r);const hist=history[r.order_id];const x=r as Record<string,unknown>;
+      return <View key={r.order_id} style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#8884'}}>
+        <Text style={st.rowTitle}>{String(x.vendor_order_number??'—')} · {String(x.order_number)}</Text>
+        <Text style={st.copy}>{String(x.vendor_name??'—')} · {String(x.vendor_number??'')}</Text>
+        <Text style={st.copy}>Customer: {String(x.customer_name??'—')}</Text>
+        <Text style={st.copy}>Cancelled: {x.cancelled_at?new Date(String(x.cancelled_at)).toLocaleString():'—'}</Text>
+        <Text style={st.copy}>Reason: {String(x.reason??'—')}</Text>
+        <Text style={st.copy}>Delivery charge: {money(x.service_fee)} KWD</Text>
+        <Text style={st.copy}>Refund to wallet: {money(x.refund_amount)} KWD</Text>
+        <Text style={st.copy}>Cancellation charge: {money(x.charge_amount)} KWD</Text>
+        <Text style={st.copy}>Payment: {String(x.payment_status??'—').replace(/_/g,' ')}</Text>
+        <Text style={st.copy}>Case status: {d.status==='open'?'Open':d.status==='reviewing'?'Reviewing':'Resolved'}</Text>
+        {r.replacement_order_id?<Text style={st.copy}>Replacement order: {String(x.replacement_vendor_order_number??'')} · {String(x.replacement_order_number??'')}</Text>:null}
+        {canManage?<View>
+          <View style={st.actions}>{CASE_STATUSES.map(s=><Pressable key={s} disabled={busy===r.order_id} style={st.smallButton} onPress={()=>setDrafts(o=>({...o,[r.order_id]:{...d,status:s}}))}><Text style={st.secondaryText}>{(d.status===s?'● ':'')+(s==='open'?'Open':s==='reviewing'?'Reviewing':'Resolved')}</Text></Pressable>)}</View>
+          <TextInput value={d.note} onChangeText={v=>setDrafts(o=>({...o,[r.order_id]:{...d,note:v}}))} placeholder="Required to resolve a case" multiline style={st.input}/>
+          <View style={st.actions}>
+            <Pressable disabled={busy===r.order_id} style={st.smallButton} onPress={()=>void save(r)}><Text style={st.secondaryText}>Save case</Text></Pressable>
+            {canCreateReplacement(r,canManage)?<Pressable disabled={busy===r.order_id} style={st.smallButton} onPress={()=>void replace(r)}><Text style={st.secondaryText}>Create replacement order</Text></Pressable>:null}
+          </View>
+        </View>:null}
+        <Pressable style={st.smallButton} onPress={()=>void loadHistory(r.order_id)}><Text style={st.secondaryText}>Show case history</Text></Pressable>
+        {hist&&hist.length===0?<Text style={st.copy}>No history yet.</Text>:null}
+        {(hist??[]).map((h,i)=><Text key={i} style={st.copy}>{new Date(h.created_at).toLocaleString()} · {h.actor_name??'Vendor'} · {String(h.action).replace(/[_.]/g,' ')}{h.details&&(h.details.note||h.details.reason)?' · '+String(h.details.note??h.details.reason):''}</Text>)}
+      </View>;
+    })}
+  </View>;
+}
 
 export default function AdminDashboard({ permissions, onSignOut }: { permissions: string[]; onSignOut: () => void }) {
   const { isDark, isRTL } = useRabtaPreferences();
@@ -562,6 +665,7 @@ export default function AdminDashboard({ permissions, onSignOut }: { permissions
         {!loading && !error && section === 'operations' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.order_id ?? r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.order_number ?? r.full_name ?? r.business_name ?? r.name ?? 'RABTA record')}{r.vendor_order_number ? ` · ${String(r.vendor_order_number)}` : ''}{r.is_bulk ? ' · Bulk' : ''}</Text><Text style={st.copy}>Status: {String(r.status ?? '—')} · Vendor: {String(r.vendor_name ?? '—')}</Text><Text style={st.copy}>Rider: {String(r.rider_name ?? 'Unassigned')}{r.rider_status ? ` · Task: ${String(r.rider_status)}` : ''}</Text><Text style={st.copy}>Customer: {String(r.customer_name ?? '—')} · Scheduled: {String(r.scheduled_date ?? '—')}</Text></View>))}
         {!loading && !error && section === 'people' && (rows.length === 0 ? <Text style={st.empty}>No records returned.</Text> : rows.map((r, i) => <View key={String(r.id ?? r.user_id ?? i)} style={st.card}><Text style={st.rowTitle}>{String(r.full_name ?? r.business_name ?? r.name ?? 'RABTA account')}</Text><Text style={st.copy}>{Object.entries(r).filter(([k, v]) => !['id', 'user_id', 'order_number', 'full_name', 'business_name', 'name'].includes(k) && v !== null && typeof v !== 'object').slice(0, 5).map(([k, v]) => k.replaceAll('_', ' ') + ': ' + String(v)).join(' · ')}</Text></View>))}
         {!loading && !error && ['support','finance','compliance','automation','staff','audit','settings'].includes(section) && <View>
+          {section==='support' && (can('orders.view')||can('disputes.view')) && <CancelledOrdersPanel st={st} canManage={can('disputes.manage')||can('orders.manage')}/>}
           {section==='support' && can('support.manage') && <View style={st.card}><Text style={st.rowTitle}>Create customer-care case</Text>
             <TextInput value={newCase.subject} onChangeText={v=>setNewCase(p=>({...p,subject:v}))} placeholder="Case subject" style={st.input}/>
             <TextInput value={newCase.description} onChangeText={v=>setNewCase(p=>({...p,description:v}))} placeholder="Case description" style={st.input}/>
