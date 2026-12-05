@@ -378,6 +378,11 @@ export default function RiderApp() {
   const [position, setPosition] = useState<[number, number] | null>(null);
   const dlg = useRiderDialogs(position);
   const [acctEdit, setAcctEdit] = useState(false);
+  const [emergencyOpen,setEmergencyOpen]=useState(false);
+  const [emergencyCategory,setEmergencyCategory]=useState("accident");
+  const [emergencyDescription,setEmergencyDescription]=useState("");
+  const [emergencyShareLocation,setEmergencyShareLocation]=useState(false);
+  const [emergencySubmitting,setEmergencySubmitting]=useState(false);
   useEffect(() => {
     let l = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
     if (!l) { l = document.createElement("link"); l.rel = "manifest"; document.head.appendChild(l); }
@@ -872,6 +877,38 @@ void routeError;
     }
   }
 
+  async function submitEmergencyReport() {
+    if (!userId) return;
+    if (!emergencyDescription.trim()) {
+      setError("Briefly describe the emergency so RABTA can respond.");
+      return;
+    }
+    if (emergencyShareLocation && !position) {
+      setError("Your current location is unavailable. You can still submit the report without sharing GPS.");
+      return;
+    }
+    setEmergencySubmitting(true);
+    setError("");
+    try {
+      const { data, error: reportError } = await supabase.rpc("rider_report_emergency", {
+        p_task_id: activeTask?.id ?? null,
+        p_category: emergencyCategory,
+        p_description: emergencyDescription.trim(),
+        p_latitude: emergencyShareLocation && position ? position[0] : null,
+        p_longitude: emergencyShareLocation && position ? position[1] : null,
+      });
+      if (reportError) throw reportError;
+      setNotice(`Emergency report ${data?.report_number ?? ""} sent to RABTA Admin and Customer Care. Call 112 first if anyone is in immediate danger.`);
+      setEmergencyOpen(false);
+      setEmergencyDescription("");
+      setEmergencyShareLocation(false);
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setEmergencySubmitting(false);
+    }
+  }
+
   async function saveProfile() {
     if (!userId) return;
     setBusy(true);
@@ -1035,6 +1072,19 @@ void currentTaskCard;
           </label>
           {error && <div className="rider-alert error">{error}</div>}
           {notice && <div className="rider-alert success">{notice}</div>}
+          <section className="rider-panel" aria-label="Emergency support">
+            <div className="rider-panel-heading"><h2>Emergency support</h2><M3Button type="button" className="danger" onClick={()=>setEmergencyOpen(true)}>Report emergency</M3Button></div>
+            <p>If you are in immediate danger or someone needs urgent medical help, call Kuwait emergency services on <a href="tel:112">112</a> first. This RABTA report alerts the platform and does not replace emergency services.</p>
+          </section>
+          {emergencyOpen&&<section className="rider-panel" role="dialog" aria-modal="true" aria-labelledby="rider-emergency-title">
+            <div className="rider-panel-heading"><h2 id="rider-emergency-title">Report an emergency</h2><M3Button type="button" className="rider-secondary" onClick={()=>setEmergencyOpen(false)}>Close</M3Button></div>
+            <p className="rider-muted">You can report an emergency whether or not you currently have an accepted task. The task stage is attached by RABTA when available.</p>
+            <label>Emergency type<select value={emergencyCategory} onChange={e=>setEmergencyCategory(e.target.value)}><option value="accident">Accident</option><option value="medical">Medical emergency</option><option value="threat">Threat or violence</option><option value="unsafe_location">Unsafe location</option><option value="vehicle_breakdown">Vehicle breakdown</option><option value="other">Other urgent situation</option></select></label>
+            <label>What happened?<textarea value={emergencyDescription} onChange={e=>setEmergencyDescription(e.target.value)} maxLength={1000} rows={3} placeholder="Briefly describe what happened and what help is needed." required /></label>
+            <label><input type="checkbox" checked={emergencyShareLocation} onChange={e=>setEmergencyShareLocation(e.target.checked)} /> Share my current GPS location with RABTA for this report only</label>
+            {emergencyShareLocation&&!position&&<p className="rider-alert error">Current location is unavailable. You may submit without GPS.</p>}
+            <div className="rider-panel-heading"><a href="tel:112">Call emergency services · 112</a><M3Button type="button" className="danger" disabled={emergencySubmitting||!emergencyDescription.trim()} onClick={()=>void submitEmergencyReport()}>{emergencySubmitting?"Sending report…":"Send emergency report"}</M3Button></div>
+          </section>}
           <M3Button className="rider-primary" disabled={authBusy} onClick={() => void submitAuth()}>
             {authBusy ? "Please wait…" : authMode === "register" ? "Create account" : "Sign in"}
           </M3Button>
