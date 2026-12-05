@@ -130,6 +130,23 @@ begin
   for update;
   if not found then raise exception 'Incident not found'; end if;
 
+  if v_previous_status in ('resolved','closed') and p_status = 'open'
+     and nullif(trim(coalesce(p_note,'')), '') is null then
+    raise exception 'A reason is required to reopen a resolved or closed incident';
+  end if;
+  if p_status = 'closed' and v_previous_status <> 'resolved' then
+    raise exception 'An incident must be resolved before it can be closed';
+  end if;
+  if p_status = 'fixing' and v_previous_status not in ('investigating','fixing','monitoring') then
+    raise exception 'An incident must be investigated before repair begins';
+  end if;
+  if p_status = 'monitoring' and v_previous_status not in ('fixing','monitoring') then
+    raise exception 'An incident must enter fixing before monitoring';
+  end if;
+  if p_status = 'resolved' and v_previous_status not in ('investigating','fixing','monitoring','referred','resolved') then
+    raise exception 'An incident must be investigated before it can be resolved';
+  end if;
+
   update public.admin_incidents
   set status = p_status,
       outcome_note = coalesce(nullif(trim(p_note), ''), outcome_note),
