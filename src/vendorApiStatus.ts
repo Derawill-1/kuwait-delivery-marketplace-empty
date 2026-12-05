@@ -1,4 +1,4 @@
-// Vendor API account lifecycle. Mirrored in supabase/functions/vendor-api/index.ts (the Edge Function is authoritative).
+// Vendor API account lifecycle. Mirrored in the database function rabta_vendor_api_set_status (supabase/migrations/20261205200000_vendor_api_atomic_status.sql), which is authoritative.
 export type ApiStatus = 'pending' | 'active' | 'suspended' | 'revoked';
 export type ApiAction = 'approve' | 'suspend' | 'reactivate' | 'revoke';
 
