@@ -159,3 +159,34 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 3. Review the public download page and correct its layout/accessibility and install guidance.
 4. Reconcile the live Vendor API, schema and payment/order-creation path read-only before gateway runtime implementation.
 5. Continue with Operations Control Centre and System Health foundation only after shared permission/audit contracts are established.
+
+## 8.1 Current implementation ledger — 2026-12-05
+
+### Implemented on this isolated branch
+- Public `/rider` now opens the app-download page; the download content renders in the main page body.
+- A Playwright regression test covers the public Rider download journey and confirms it does not open rider registration.
+- Web verification now runs source audit, unit tests, Vite production build and Playwright browser tests on feature/PR changes.
+- Native verification now runs locked dependency installation, TypeScript validation and Expo config checks for Rider, Vendor and Admin.
+- Shared custom API HMAC signing/verification helper implemented, with exact raw-body canonicalization, timestamp skew checks and nonce format validation.
+- Shared Shopify and WooCommerce raw-body webhook signature verification helpers implemented.
+- Unit tests cover valid signatures, altered bodies, wrong secrets, malformed headers and timestamp expiry.
+- Read-only Supabase inspection documented the existing payment-first vendor order submission routine and the live Vendor API v13 disabled-intake behavior. The canonical integration boundary is recorded in `ECOMMERCE_CANONICAL_ORDER_PAYMENT_INTEGRATION.md`.
+
+### Verification evidence
+- Native workflow passed at commit `11c0f8fbd3d8f23f88e0e05de7eb351bc20999ad`: npm ci, TypeScript and all three Expo role configs.
+- Web workflow passed at the same commit: dependency install, source audit, unit tests, production build, Chromium install and Playwright browser regression tests.
+- The subsequent provider-specific webhook helper commit `e70f236997f15db2dfce09f71890014d4d177c66` has its own web CI run; source audit, unit tests and build have passed, and Playwright is still running at the time of this update.
+- The docs-only follow-up commit `33831e2dd8c39f3300a2f8a3d47d80276c2fc571` records the helper implementations.
+
+### Not yet implemented or enabled
+- Durable integration connection/event/idempotency database schema.
+- Shopify OAuth installation and store binding.
+- WooCommerce connection setup and webhook registration.
+- Custom-store connection onboarding.
+- Provider webhook HTTP endpoints and durable replay/event deduplication.
+- Canonical service-role order submission wrapper sharing the existing payment-first domain logic.
+- Server-side routing/pricing integration and verified RABTA delivery-fee settlement.
+- Outbound status-event outbox dispatcher and SSRF/DNS-safe callback delivery.
+- Operations Control Centre, System Health, Incidents, Rider Safety, Fraud/Risk, BI/AI, Intelligent Dispatch and Departments/Staff modules.
+- No migration has been applied and no Edge Function has been deployed.
+
