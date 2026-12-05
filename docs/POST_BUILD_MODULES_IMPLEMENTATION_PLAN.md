@@ -178,7 +178,7 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - System Health UI web CI passed at commit `23b6f0d89c99c69d3441ddae9f0677bbcd0972e2`: source audit, unit tests, production build and Playwright browser tests.
 - Native CI passed at commit `d1bc9c81e598562f1cfba378267645f63e05fea2`.
 - Web and native CI passed at commit `eee41d58a02bbb5e60d1eb37a5df447c41fa8b14`, including the Rider emergency submission UI's TypeScript/build checks and the then-current Admin emergency queue.
-- The custom emergency queue table, in-app alert display/mark-read UI and latest Operations Control Centre confirmation refinements are undergoing fresh web/native CI; latest observed runs are `47577656451` and `47577656445`.
+- The custom emergency queue table, in-app alert display/mark-read UI, Fraud & Risk workspace and latest Operations Control Centre confirmation refinements are undergoing fresh CI; latest Fraud & Risk web run is `47577776516` and was in progress at the time this ledger was updated.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
@@ -189,7 +189,7 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Expand Operations Control Centre to cover new vendor requests, rider registration, e-commerce intake, payment initiation, dispatch controls and maintenance mode. Only the new rider task acceptance pause/resume is currently implemented and enforced.
 - Full System Health telemetry for payments, push, maps, storage/backups, native apps, CI/deploy, vendor API and webhooks.
 - Extend Rider Safety with a deployed push alert channel, staff escalation/coverage rules, recovery/reassignment workflows and an approved emergency-record retention policy.
-- Fraud/Risk case triage and explainable human-reviewed risk signals.
+- Automated fraud/risk signal ingestion and explainable risk ranking are not implemented; the current Fraud & Risk page is only a human review queue for manually created suspicion incidents.
 - Expanded BI trends, reconciliation, retention/cohort reporting and the separate AI Business Analyst.
 - Intelligent Dispatch recommendations with voluntary rider acceptance.
 - Full Department/Staff permissions expansion and negative authorization tests.
