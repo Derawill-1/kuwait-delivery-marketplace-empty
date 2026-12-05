@@ -69,3 +69,66 @@ test('haversine is about 111 km per degree of latitude', () => {
   const d = haversineM({ lat: 0, lng: 0 }, { lat: 1, lng: 0 });
   assert.ok(d > 111000 && d < 111400);
 });
+
+import { shouldSearch, toResult, createLatest, inKuwait, normalizeTerm } from '../../rabta-native/src/lib/addressSearch.ts';
+import { orderMoney, returnRefundNote, buildLedger, filterLedger, paymentStatusLabel, visibleDetails } from '../../rabta-native/src/lib/vendorFinance.ts';
+import { verificationInfo, apiStatusInfo } from '../../rabta-native/src/lib/vendorStatus.ts';
+
+test('address search: short or repeated terms do not search; whitespace is normalised', () => {
+  assert.equal(shouldSearch('ab', null), false);
+  assert.equal(shouldSearch('  Salmiya   block 3 ', null), true);
+  assert.equal(shouldSearch('Salmiya block 3', 'Salmiya block 3'), false);
+  assert.equal(normalizeTerm('  a   b '), 'a b');
+});
+test('address result keeps full-precision coordinates and rejects invalid ones', () => {
+  const r = toResult({ place_id: 1, display_name: 'X', lat: '29.378586123456', lon: '47.990341654321', address: { suburb: 'Salmiya', road: 'Salem St', house_number: '4' } });
+  assert.equal(r.lat, 29.378586123456); assert.equal(r.lng, 47.990341654321);
+  assert.deepEqual([r.area, r.street, r.building], ['Salmiya', 'Salem St', '4']);
+  assert.equal(toResult({ place_id: 2, display_name: 'Y', lat: 'x', lon: '1' }), null);
+  assert.equal(inKuwait(29.3, 47.9), true); assert.equal(inKuwait(6.4, 8.0), false);
+});
+test('only the latest address request is current', () => {
+  const l = createLatest(); const a = l.next(); const b = l.next();
+  assert.equal(l.isCurrent(a), false); assert.equal(l.isCurrent(b), true);
+});
+
+const order = { id: 'o1', order_number: 'RBT-1', rabta_service_fee: 1.5, credit_applied: 0, payment_status: 'paid', status: 'cancelled', created_at: '2026-12-01T10:00:00Z' };
+test('refund credit and cancellation charge are summed per order', () => {
+  const wh = [{ id: 'w1', order_id: 'o1', transaction_type: 'cancellation_credit', direction: 'credit', amount: 1.2, created_at: '2026-12-02T10:00:00Z' }, { id: 'w2', order_id: 'other', transaction_type: 'cancellation_credit', amount: 9 }];
+  const ch = [{ id: 'c1', order_id: 'o1', amount: 0.3, created_at: '2026-12-02T11:00:00Z' }];
+  const m = orderMoney(order, wh, ch);
+  assert.equal(m.refundCredit, 1.2); assert.equal(m.cancellationCharge, 0.3);
+  assert.match(returnRefundNote(order, m), /Refund credit 1\.200 KWD.*Cancellation charge 0\.300 KWD/);
+  assert.match(returnRefundNote({ ...order, status: 'returned' }, m), /Returned/);
+  assert.equal(returnRefundNote({ ...order, status: 'delivered' }, m), null);
+  const none = orderMoney(order, [], []);
+  assert.match(returnRefundNote(order, none), /credited to your wallet after review/);
+});
+test('ledger is newest first, signs money in/out and filters by kind', () => {
+  const wh = [{ id: 'w1', order_id: 'o1', transaction_type: 'cancellation_credit', direction: 'credit', amount: 1.2, created_at: '2026-12-02T10:00:00Z' }];
+  const pays = [{ id: 'p1', amount: 2, status: 'pending_review', submitted_at: '2026-12-03T10:00:00Z' }];
+  const items = buildLedger({ orders: [order], walletHistory: wh, payments: pays, charges: [], vendorRef: o => o.order_number });
+  assert.deepEqual(items.map(i => i.kind), ['payment', 'credit', 'order']);
+  assert.equal(items.find(i => i.kind === 'credit').signed, 1.2);
+  assert.equal(items.find(i => i.kind === 'payment').signed, -2);
+  assert.equal(filterLedger(items, 'payment').length, 1);
+  assert.equal(filterLedger(items, 'all').length, 3);
+  assert.deepEqual(visibleDetails({ id: 1, order_id: 2, amount: 3, note: '' }), [['amount', '3']]);
+});
+test('payment status wording never calls an unconfirmed transfer paid', () => {
+  assert.equal(paymentStatusLabel('pending_review').tone, 'attention');
+  assert.equal(paymentStatusLabel('confirmed').tone, 'success');
+  assert.equal(paymentStatusLabel('expired').tone, 'danger');
+});
+test('verification and API lifecycle messages', () => {
+  assert.equal(verificationInfo({ contact_verification_status: 'verified' }).tone, 'success');
+  assert.equal(verificationInfo({ contact_verification_status: 'update_requested', contact_verification_note: ' fix ' }).note, 'fix');
+  assert.equal(verificationInfo({}).status, 'pending');
+  assert.equal(verificationInfo({ contact_verification_status: 'unreachable' }).needsAction, true);
+  assert.equal(apiStatusInfo('active').canIssueKeys, true);
+  assert.equal(apiStatusInfo('active', false).canIssueKeys, false);
+  assert.equal(apiStatusInfo('revoked').canIssueKeys, false);
+  assert.match(apiStatusInfo('revoked').message, /permanently/);
+  assert.equal(apiStatusInfo(undefined).canRequestAgain, true);
+  assert.equal(apiStatusInfo('revoked').canRequestAgain, false);
+});
