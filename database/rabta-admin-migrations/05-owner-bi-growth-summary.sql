@@ -31,8 +31,8 @@ begin
     raise exception 'Reporting range cannot exceed 366 calendar days';
   end if;
 
-  v_start := p_from::timestamp at time zone 'UTC';
-  v_end := (p_to + 1)::timestamp at time zone 'UTC';
+  v_start := p_from::timestamp at time zone 'Asia/Kuwait';
+  v_end := (p_to + 1)::timestamp at time zone 'Asia/Kuwait';
 
   return query
   select 'orders_total'::text, count(*)::numeric, 'count'::text
