@@ -90,6 +90,16 @@ test("rejects invalid or reversed delivery windows", () => {
   assert.throws(() => validateDeliveryRequest(reversed), /earlier than ends_at/);
 });
 
+test("rejects explicit nulls for optional fields instead of silently dropping them", () => {
+  const nullDescription = validRequest();
+  nullDescription.package.description = null;
+  assert.throws(() => validateDeliveryRequest(nullDescription), /must not be null/);
+
+  const nullCoordinate = validRequest();
+  nullCoordinate.dropoff.latitude = null;
+  assert.throws(() => validateDeliveryRequest(nullCoordinate), /must not be null/);
+});
+
 test("rejects unsupported providers and missing required request fields", () => {
   const unsupported = validRequest();
   unsupported.source.provider = "talabat";
