@@ -26,7 +26,7 @@ create table if not exists public.rider_emergency_reports (
   constraint rider_emergency_location_pair check (
     (latitude is null and longitude is null and location_captured_at is null)
     or
-    (latitude between -90 and 90 and longitude between -180 and 180 and location_captured_at is not null)
+    (latitude is not null and longitude is not null and latitude between -90 and 90 and longitude between -180 and 180 and location_captured_at is not null)
   )
 );
 
@@ -219,7 +219,7 @@ begin
   if not public.rabta_admin_has_permission('incidents.manage') then
     raise exception 'Permission denied';
   end if;
-  if p_status not in ('acknowledged','responding','resolved','false_alarm') then
+  if p_status is null or p_status not in ('acknowledged','responding','resolved','false_alarm') then
     raise exception 'Invalid emergency response status';
   end if;
   if p_note is not null and length(trim(p_note)) > 2000 then
