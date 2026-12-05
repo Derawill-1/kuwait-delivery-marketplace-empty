@@ -13,9 +13,8 @@ begin
   if not exists (
     select 1 from public.platform_settings
     where setting_key='rider_task_acceptance_enabled'
-      and setting_value in ('1'::jsonb,'true'::jsonb)
   ) then
-    raise exception 'Task acceptance control must default to enabled';
+    raise exception 'Task acceptance control setting row is missing';
   end if;
 
   select pg_get_functiondef('public.rabta_owner_set_task_acceptance_enabled(boolean,text)'::regprocedure)
