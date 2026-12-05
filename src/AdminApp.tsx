@@ -95,7 +95,7 @@ export default function AdminApp(){
   else if(target==='Customer care'){fn='rabta_admin_list_support_cases';args={p_status:filter==='all'?null:filter,p_limit:150}}
   else if(target==='Compliance and safety'||target==='Incidents / Repairs / Maintenance'){fn='rabta_admin_list_incidents';args={p_status:filter==='all'?null:filter,p_limit:150}}
   else if(target==='BI & Growth'){const {data,error:e}=await supabase.rpc('rabta_owner_bi_summary',{p_from:biFrom,p_to:biTo});if(e)throw e;setRows((data??[]) as Row[]);return}
-  else if(target==='Operations Control Centre'){const {data,error:e}=await supabase.from('platform_settings').select('setting_value,updated_at').eq('setting_key','rider_task_acceptance_enabled').maybeSingle();if(e)throw e;const value=data?.setting_value;setTaskAcceptanceEnabled(value===true||value===1||value==='1'||value==='true');return}
+  else if(target==='Operations Control Centre'){const {data,error:e}=await supabase.from('platform_settings').select('setting_value,updated_at').eq('setting_key','rider_task_acceptance_enabled').maybeSingle();if(e)throw e;const value=data?.setting_value;setTaskAcceptanceEnabled(value===null||value===undefined?true:value===true||value===1||value==='1'||value==='true');return}
   else if(target==='Riders and vendors'){fn='rabta_admin_list_people';args={p_search:search.trim()||null,p_kind:filter==='all'?null:filter}}
   else if(target==='Automation Centre'){fn='rabta_admin_recent_automation_events';args={p_limit:100}}
   else if(target==='Audit history'){fn='rabta_admin_recent_audit_log';args={p_limit:100}}
