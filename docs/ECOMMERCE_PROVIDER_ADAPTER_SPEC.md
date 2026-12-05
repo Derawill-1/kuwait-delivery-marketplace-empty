@@ -160,3 +160,6 @@ The isolated gateway branch now includes:
 - `supabase/functions/_shared/provider-webhook-signatures.mjs`: raw-body HMAC-SHA256/base64 verification helpers for Shopify's `X-Shopify-Hmac-Sha256` and WooCommerce's `X-WC-Webhook-Signature`.
 
 Both helpers reject malformed signatures and short secrets. Unit tests cover valid signatures, altered payloads, wrong secrets, malformed headers and expired timestamps. These are reusable security primitives only: no provider webhook endpoint, connection lookup, durable replay store or live webhook subscription has been enabled yet.
+
+- `supabase/functions/_shared/ecommerce-request-validation.mjs`: strict provider-neutral request validator aligned to the OpenAPI contract. It rejects unknown properties, explicit nulls, invalid contacts/addresses/coordinates/date windows, and caller-supplied RABTA-controlled fields such as price, paid/payment state, rider ID, dispatch state, vendor identity and RABTA order numbers. It returns only normalized allow-listed fields.
+- `tests/unit/ecommerceRequestValidation.test.mjs`: validates normal requests and rejects privilege-bearing fields, malformed data, invalid windows and nulls.
