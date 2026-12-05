@@ -190,6 +190,7 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Full System Health telemetry for payments, push, maps, storage/backups, native apps, CI/deploy, vendor API and webhooks.
 - Extend Rider Safety with a deployed push alert channel, staff escalation/coverage rules, recovery/reassignment workflows and an approved emergency-record retention policy.
 - Automated fraud/risk signal ingestion and explainable risk ranking are not implemented; the current Fraud & Risk page is only a human review queue for manually created suspicion incidents.
+- Department-specific landing dashboards, delegated approvals with expiry/revocation, full negative authorization tests and a separate owner-transfer process remain outstanding.
 - Expanded BI trends, reconciliation, retention/cohort reporting and the separate AI Business Analyst.
 - Intelligent Dispatch recommendations with voluntary rider acceptance.
 - Full Department/Staff permissions expansion and negative authorization tests.
