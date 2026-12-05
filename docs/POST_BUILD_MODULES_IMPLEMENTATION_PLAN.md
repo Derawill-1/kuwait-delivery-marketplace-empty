@@ -169,7 +169,8 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Native verification now runs locked dependency installation, TypeScript validation and Expo config checks for Rider, Vendor and Admin.
 - Shared custom API HMAC signing/verification helper implemented, with exact raw-body canonicalization, timestamp skew checks and nonce format validation.
 - Shared Shopify and WooCommerce raw-body webhook signature verification helpers implemented.
-- Unit tests cover valid signatures, altered bodies, wrong secrets, malformed headers and timestamp expiry.
+- Strict provider-neutral delivery request validation implemented: allow-listed fields, no caller-supplied prices/payment/rider/dispatch/vendor/RABTA IDs, strict nested object checks, address/contact/coordinate/time validation and explicit-null rejection.
+- Unit tests cover valid signatures, altered bodies, wrong secrets, malformed headers, expired timestamps, request validation, privileged-field rejection and malformed payloads.
 - Read-only Supabase inspection documented the existing payment-first vendor order submission routine and the live Vendor API v13 disabled-intake behavior. The canonical integration boundary is recorded in `ECOMMERCE_CANONICAL_ORDER_PAYMENT_INTEGRATION.md`.
 
 ### Verification evidence
