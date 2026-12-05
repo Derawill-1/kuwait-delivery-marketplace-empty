@@ -17,7 +17,7 @@ export function rankDispatchTasks(tasks, nowMs = Date.now()) {
       const score = Math.round((routeScore * 0.7 + waitingScore * 0.3) * 100);
       const reasons = [];
       if (etaMinutes === null) {
-        reasons.push("No verified road ETA; ranked lower");
+        reasons.push("No verified road ETA");
       } else if (etaMinutes <= 10) {
         reasons.push("Short pickup ETA");
       } else {
