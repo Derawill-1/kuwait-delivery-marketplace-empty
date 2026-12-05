@@ -25,7 +25,7 @@ begin
      or position('cannot be demoted or deactivated' in v_assign) = 0 then
     raise exception 'Staff assignment must protect the single Owner identity';
   end if;
-  if position('role_key=''owner''' in replace(v_active,' ','')) = 0
+  if position('v_role=''owner''' in replace(v_active,' ','')) = 0
      or position('cannot be deactivated' in v_active) = 0 then
     raise exception 'Staff activation RPC must protect the Owner account';
   end if;
