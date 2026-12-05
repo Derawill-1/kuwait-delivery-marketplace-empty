@@ -183,9 +183,6 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Native CI passed at commit `fa41e4c177b7bf05ae26b8a20e3af28b0a778aaf` for the protected Owner staff UI; the matching web workflow and subsequent owner-protection regression workflows are still running.
 - Dispatch ranking unit tests passed in the web workflow at commit `aa473c607fdb70e89933faaedbfdc02d8166ee95`; the production build and native TypeScript validation for that commit were still running at the time of this update.
 - SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
-- SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
-- SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
-- SQL migration packs and SQL structural tests have not been applied or executed against a disposable/staging database. They are review candidates only.
 - No production migration, Edge Function deployment, API intake enablement or device test is claimed.
 
 ### Not yet implemented or enabled
@@ -196,8 +193,8 @@ The public `/rider` route was rendering the rider sign-up form even though the a
 - Automated fraud/risk signal ingestion and explainable risk ranking are not implemented; the current Fraud & Risk page is only a human review queue for manually created suspicion incidents.
 - Department-specific landing dashboards, delegated approvals with expiry/revocation, full negative authorization tests and a separate owner-transfer process remain outstanding.
 - Expanded BI trends, reconciliation, retention/cohort reporting and the separate AI Business Analyst.
-- Intelligent Dispatch recommendations with voluntary rider acceptance.
-- Full Department/Staff permissions expansion and negative authorization tests.
+- Full Intelligent Dispatch platform optimization remains outstanding; the Rider-side recommendation foundation is implemented, but multi-rider balancing, traffic-aware routing and demand prediction are not.
+- Full Department/Staff dashboards, delegated approval controls and negative authorization tests.
 - Final cross-module integration, staging acceptance and production release.
 - No migration has been applied and no Edge Function has been deployed.
 
