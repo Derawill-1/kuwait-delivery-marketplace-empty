@@ -177,6 +177,7 @@ returns table(
   description text,
   latitude double precision,
   longitude double precision,
+  location_captured_at timestamptz,
   created_at timestamptz,
   updated_at timestamptz
 )
@@ -191,7 +192,7 @@ begin
   end if;
   return query
     select e.id,e.report_number,e.category,e.severity,e.task_stage,e.status,
-      rp.full_name,o.order_number,e.description,e.latitude,e.longitude,e.created_at,e.updated_at
+      rp.full_name,o.order_number,e.description,e.latitude,e.longitude,e.location_captured_at,e.created_at,e.updated_at
     from public.rider_emergency_reports e
     join public.rider_profiles rp on rp.user_id=e.rider_user_id
     left join public.delivery_orders o on o.id=e.order_id
@@ -215,6 +216,8 @@ declare
   v_incident_id uuid;
   v_support_case_id uuid;
   v_previous_status text;
+  v_previous_incident_status text;
+  v_new_incident_status text;
 begin
   if not public.rabta_admin_has_permission('incidents.manage') then
     raise exception 'Permission denied';
@@ -229,11 +232,12 @@ begin
     raise exception 'A response note is required to resolve or dismiss an emergency report';
   end if;
 
-  select e.status,e.incident_id,e.support_case_id
-    into v_previous_status,v_incident_id,v_support_case_id
+  select e.status,e.incident_id,e.support_case_id,i.status
+    into v_previous_status,v_incident_id,v_support_case_id,v_previous_incident_status
   from public.rider_emergency_reports e
+  left join public.admin_incidents i on i.id=e.incident_id
   where e.id=p_report_id
-  for update;
+  for update of e;
   if not found then raise exception 'Emergency report not found'; end if;
 
   if v_previous_status in ('resolved','false_alarm') then
@@ -244,12 +248,15 @@ begin
   set status=p_status,updated_at=now()
   where id=p_report_id;
 
+  v_new_incident_status := case
+    when p_status='resolved' then 'resolved'
+    when p_status='false_alarm' then 'closed'
+    when p_status in ('acknowledged','responding') then 'investigating'
+    else v_previous_incident_status
+  end;
+
   update public.admin_incidents
-  set status=case
-        when p_status in ('resolved','false_alarm') then case when p_status='resolved' then 'resolved' else 'closed' end
-        when p_status='acknowledged' then 'investigating'
-        when p_status='responding' then 'investigating'
-        else status end,
+  set status=v_new_incident_status,
       outcome_note=coalesce(nullif(trim(p_note),''),outcome_note),
       updated_at=now(),
       resolved_at=case when p_status in ('resolved','false_alarm') then now() else null end
@@ -268,7 +275,7 @@ begin
   insert into public.admin_incident_events(
     incident_id,event_type,previous_status,new_status,note,assigned_to,actor_id
   )
-  select v_incident_id,'status_changed',v_previous_status,p_status,
+  select v_incident_id,'status_changed',v_previous_incident_status,v_new_incident_status,
     nullif(trim(p_note),''),i.assigned_to,auth.uid()
   from public.admin_incidents i where i.id=v_incident_id;
 
