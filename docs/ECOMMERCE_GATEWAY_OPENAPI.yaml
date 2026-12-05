@@ -136,7 +136,7 @@ components:
       type: apiKey
       in: header
       name: X-Rabta-Signature
-      description: HMAC-SHA256 signature of timestamp + nonce + exact raw request body.
+      description: 'HMAC-SHA256 over the UTF-8 bytes of timestamp + "." + nonce + "." + exact raw request body; compare signatures in constant time.'
   parameters:
     ConnectionId:
       name: connectionId
@@ -210,13 +210,16 @@ components:
           - required: [dispatch_status]
           - required: [rabta_order_number]
     LocationContact:
-      allOf:
-        - $ref: '#/components/schemas/Location'
-        - type: object
-          required: [contact_name, phone]
-          properties:
-            contact_name: { type: string, minLength: 1, maxLength: 160 }
-            phone: { type: string, minLength: 6, maxLength: 32 }
+      type: object
+      additionalProperties: false
+      required: [address, contact_name, phone]
+      properties:
+        address: { type: string, minLength: 5, maxLength: 1000 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        address_reference: { type: string, maxLength: 200 }
+        contact_name: { type: string, minLength: 1, maxLength: 160 }
+        phone: { type: string, minLength: 6, maxLength: 32 }
     Location:
       type: object
       additionalProperties: false
