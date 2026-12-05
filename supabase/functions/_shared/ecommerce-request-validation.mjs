@@ -34,10 +34,11 @@ function allowedKeys(value, allowed, path) {
 }
 
 function stringField(value, path, { required = false, min = 0, max = 1000 } = {}) {
-  if (value === undefined || value === null) {
+  if (value === undefined) {
     if (required) throw new DeliveryRequestValidationError(path, "is required");
     return undefined;
   }
+  if (value === null) throw new DeliveryRequestValidationError(path, "must not be null");
   if (typeof value !== "string") throw new DeliveryRequestValidationError(path, "must be text");
   const normalized = value.trim();
   if (required && normalized.length < Math.max(1, min)) throw new DeliveryRequestValidationError(path, "must not be empty");
@@ -54,7 +55,8 @@ function dateTimeField(value, path) {
 }
 
 function coordinate(value, path, min, max) {
-  if (value === undefined || value === null) return undefined;
+  if (value === undefined) return undefined;
+  if (value === null) throw new DeliveryRequestValidationError(path, "must not be null");
   if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
     throw new DeliveryRequestValidationError(path, `must be a number between ${min} and ${max}`);
   }
