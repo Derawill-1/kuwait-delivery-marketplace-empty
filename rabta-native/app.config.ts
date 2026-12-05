@@ -52,9 +52,12 @@ const config: ExpoConfig = {
       backgroundColor: app.color,
     },
     permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'VIBRATE', 'POST_NOTIFICATIONS'],
+    // Firebase config for Android push (FCM). Supplied at build time as a file path (e.g. a Codemagic secure file);
+    // when unset the build is unchanged and remote push is simply unavailable.
+    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
   },
   plugins: [
-    'expo-notifications',
+    ['expo-notifications', { color: app.color, ...(role === 'rider' ? { defaultChannel: 'rider-deliveries' } : {}) }],
     ['expo-location', { locationWhenInUsePermission: 'RABTA uses your location during active deliveries to verify vendor pickups and customer drop-offs.' }],
     ['expo-image-picker', {
       photosPermission: 'RABTA uses your photos to upload rider identity documents and profile photos.',

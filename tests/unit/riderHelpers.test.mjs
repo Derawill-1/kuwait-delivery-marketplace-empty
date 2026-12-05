@@ -141,3 +141,63 @@ test('dates are shown in Kuwait time, with Latin digits in Arabic', () => {
   assert.equal(formatDateTime(null), '');
   assert.equal(formatDate('not a date'), '');
 });
+
+import { isExpoPushToken, buildMessage, planDispatch, chunk, classifyTicket, classifyReceipt, safeEqual, outcomeForOutbox } from '../../supabase/functions/rider-push-dispatch/lib.ts';
+const row = (o = {}) => ({ outbox_id: 'ob1', order_id: 'or1', batch_id: null, order_count: 1, device_id: 'd1', user_id: 'u1', expo_push_token: 'ExponentPushToken[AAAAAAAAAAAAAAAAAAAAAA]', ...o });
+test('push: token validation', () => {
+  assert.equal(isExpoPushToken('ExponentPushToken[AAAAAAAAAAAAAAAAAAAAAA]'), true);
+  assert.equal(isExpoPushToken('ExpoPushToken[abcdefghij_-1]'), true);
+  assert.equal(isExpoPushToken('fcm:abc'), false); assert.equal(isExpoPushToken(null), false); assert.equal(isExpoPushToken('ExponentPushToken[x]'), false);
+});
+test('push: payload is high priority, audible, generic and bilingual, with no customer data', () => {
+  const m = buildMessage(row({ order_count: 3 }));
+  assert.equal(m.sound, 'default'); assert.equal(m.priority, 'high'); assert.equal(m.channelId, 'rider-deliveries');
+  assert.match(m.title, /New delivery available/); assert.match(m.title, /توصيل/);
+  assert.match(m.body, /3 new deliveries/);
+  assert.deepEqual(Object.keys(m.data).sort(), ['batch_id', 'order_count', 'order_id', 'outbox_id', 'type']);
+  assert.match(buildMessage(row()).body, /A new delivery is waiting/);
+});
+test('push: planning closes rows without devices and drops malformed tokens', () => {
+  const p = planDispatch([row(), row({ device_id: 'd2', expo_push_token: 'bad' }), row({ outbox_id: 'ob2', device_id: null, user_id: null, expo_push_token: null })]);
+  assert.deepEqual(p.outboxIds, ['ob1', 'ob2']); assert.equal(p.targets.length, 1); assert.deepEqual(p.badTokens, [{ outboxId: 'ob1', deviceId: 'd2' }]);
+});
+test('push: chunking, ticket and receipt classification', () => {
+  assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+  assert.deepEqual(classifyTicket({ status: 'ok', id: 'T1' }), { kind: 'sent', ticketId: 'T1' });
+  assert.equal(classifyTicket({ status: 'error', details: { error: 'DeviceNotRegistered' } }).kind, 'invalid_token');
+  assert.equal(classifyTicket({ status: 'error', message: 'slow down', details: { error: 'MessageRateExceeded' } }).kind, 'error');
+  assert.equal(classifyTicket(undefined).kind, 'error');
+  assert.equal(classifyReceipt({ status: 'ok' }).ok, true);
+  assert.equal(classifyReceipt({ status: 'error', details: { error: 'DeviceNotRegistered' } }).invalid, true);
+  assert.equal(classifyReceipt(undefined).ok, false);
+});
+test('push: shared secret comparison and outbox outcomes', () => {
+  assert.equal(safeEqual('abc', 'abc'), true); assert.equal(safeEqual('abc', 'abd'), false); assert.equal(safeEqual('abc', 'abcd'), false); assert.equal(safeEqual('', ''), true);
+  assert.equal(outcomeForOutbox(0, 0, false).status, 'skipped');
+  assert.equal(outcomeForOutbox(2, 1, true).status, 'done');
+  assert.equal(outcomeForOutbox(0, 2, true).status, 'pending');
+  assert.equal(outcomeForOutbox(0, 0, true).status, 'done');
+});
+
+import { parsePushData, routeForPush, createHandledTracker, platformFor } from '../../rabta-native/src/lib/pushRouting.ts';
+const good = { type: 'new_delivery', outbox_id: 'ob1', order_id: 'or1', batch_id: null, order_count: 2 };
+test('push routing: payload validation rejects anything unexpected', () => {
+  assert.deepEqual(parsePushData(good), { type: 'new_delivery', outboxId: 'ob1', orderId: 'or1', batchId: null, orderCount: 2 });
+  assert.equal(parsePushData(null), null); assert.equal(parsePushData('x'), null);
+  assert.equal(parsePushData({ ...good, type: 'other' }), null);
+  assert.equal(parsePushData({ ...good, order_id: '' }), null);
+  assert.equal(parsePushData({ ...good, order_id: 'x'.repeat(65) }), null);
+  assert.equal(parsePushData({ ...good, order_count: 'abc' }).orderCount, 1);
+  assert.equal(parsePushData({ ...good, order_count: 99999 }).orderCount, 500);
+});
+test('push routing: tap opens Jobs, or stays on the active task', () => {
+  assert.deepEqual(routeForPush(parsePushData(good), false), { tab: 'available', refresh: true });
+  assert.deepEqual(routeForPush(parsePushData(good), true), { tab: 'active', refresh: true });
+  assert.deepEqual(routeForPush(null, false), { tab: null, refresh: false });
+});
+test('push routing: a response is handled once; platform mapping', () => {
+  const t = createHandledTracker(2);
+  assert.equal(t.firstTime('a'), true); assert.equal(t.firstTime('a'), false);
+  t.firstTime('b'); t.firstTime('c'); assert.equal(t.firstTime('a'), true);
+  assert.equal(platformFor('android'), 'android'); assert.equal(platformFor('web'), null);
+});

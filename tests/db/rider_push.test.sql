@@ -48,20 +48,20 @@ begin
   -- P3 eligibility: approved + no active task + enabled device only
   perform set_config('request.jwt.claim.role', 'service_role', true);
   create temp table claimed on commit drop as select * from rider_push_claim(10);
-  select count(*) into n from claimed;
+  select count(device_id) into n from claimed;
   ok := n = 3 and not exists (select 1 from claimed c join rider_push_devices d on d.id = c.device_id where d.user_id = r3);
   out := out || 'P3_eligible_devices=' || n || ';'; if not coalesce(ok,false) then fails := fails || 'P3 '; end if;
-  ob := (select outbox_id from claimed limit 1);
+  ob := (select outbox_id from claimed where device_id is not null limit 1);
 
   -- P4 record: one in-app history row per rider even with two devices; duplicates are not re-claimed
-  for rec in select * from claimed loop
+  for rec in select * from claimed where device_id is not null loop
     perform rider_push_record(rec.outbox_id, rec.device_id, 'ticket-' || rec.device_id, 'sent', null);
   end loop;
   select count(*) into n from notifications where kind = 'new_delivery' and data->>'outbox_id' = ob::text;
   ok := n = 2; -- r1 (1 device) and r2 (2 devices) => 2 riders
   out := out || 'P4_history_rows=' || n || ';'; if not ok then fails := fails || 'P4 '; end if;
   perform rider_push_finish(ob, 'done', null);
-  select count(*) into n from rider_push_claim(10);
+  select count(device_id) into n from rider_push_claim(10);
   ok := n = 0; out := out || 'P5_no_duplicates=' || ok || ';'; if not ok then fails := fails || 'P5 '; end if;
 
   -- P6 invalid token disables the device; repeated errors disable after 5

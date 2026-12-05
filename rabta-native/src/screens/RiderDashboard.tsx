@@ -25,6 +25,8 @@ import { formatDateTime, formatDate } from '../lib/format';
 import { classifyFix, describeLocationFailure, kindFromServerMessage, parseGeofenceMessage, pickBestFix, allowsCustomerCare, DEFAULT_MAX_ACCURACY_M, LocationFailureKind } from '../lib/riderLocation';
 import { changedProfileFields, filterNationalities, isProfileComplete, nationalityLabel } from '../lib/riderProfile';
 import { RABTA_COLORS } from '../lib/designTokens';
+import { configureNotificationHandler, ensureAndroidChannel, registerRiderPush, unregisterRiderPush } from '../lib/riderPush';
+import { createHandledTracker, parsePushData, routeForPush } from '../lib/pushRouting';
 
 // Show both references: RABTA (RBT-00001) and the vendor's own (PP-00001).
 function refLabel(rbt?: string | null, vendorRef?: string | null) {
@@ -418,6 +420,7 @@ const ARABIC_COPY: Record<string, string> = {
   'Road route unavailable; showing a straight line.':'مسار الطريق غير متاح؛ يظهر خط مباشر.',
  "This delivery has been resolved. Move to the next order.": "تمت معالجة هذا التوصيل. انتقل إلى الطلب التالي.",
  "YOUR EARNINGS": "أرباحك",
+ "Notifications are turned off. Turn them on in your phone settings to be alerted about new deliveries.": "الإشعارات متوقفة. فعّلها من إعدادات الهاتف لتصلك تنبيهات التوصيلات الجديدة.",
 };
 const ARABIC_COPY_KEYS = Object.keys(ARABIC_COPY).sort((a,b)=>b.length-a.length);
 function localizeRiderCopy(value: string, language: 'en' | 'ar') {
@@ -523,6 +526,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
   const [accountBusy, setAccountBusy] = useState(false);
   const [supportSettings, setSupportSettings] = useState<Record<string,string>>({});
   const [editingProfile, setEditingProfile] = useState(false);
+  const [pushWarning, setPushWarning] = useState('');
   const [profileDraft, setProfileDraft] = useState<Record<string, any>>({});
   const [previewDoc, setPreviewDoc] = useState<{ kind: 'civil_id_front_path' | 'civil_id_back_path' | 'profile_photo_path'; base64: string; mimeType: string } | null>(null);
   const [nationalityOpen, setNationalityOpen] = useState(false);
@@ -692,39 +696,46 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
 
   useEffect(() => {
     void refresh();
-    const configureNotifications = async () => {
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('rider-deliveries', {
-          name: 'New delivery opportunities',
-          importance: Notifications.AndroidImportance.MAX,
-          sound: 'default',
-          vibrationPattern: [0, 300, 150, 300],
-          lightColor: RABTA_COLORS.primary,
-        });
-      }
-      const permission = await Notifications.getPermissionsAsync();
-      if (permission.status !== 'granted') await Notifications.requestPermissionsAsync();
-    };
-    void configureNotifications().catch(() => undefined);
+    // Audible alerts are delivered by server push (see rider-push-dispatch). This subscription only keeps the lists fresh;
+    // it deliberately does not raise local notifications, which fired for unpaid orders and duplicated the push.
+    void ensureAndroidChannel().catch(() => undefined);
     const channel = supabase.channel('rider-available-orders-native')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_orders' }, payload => {
-        void refresh();
-        if (payload.eventType === 'INSERT') {
-          void Notifications.scheduleNotificationAsync({
-            content: {
-              title: 'New delivery opportunity',
-              body: 'A new order has entered the RABTA delivery queue. Open the app to check availability.',
-              sound: 'default',
-              ...(Platform.OS === 'android' ? { channelId: 'rider-deliveries' } : {}),
-            },
-            trigger: null,
-          }).catch(() => undefined);
-        }
-      }).on('postgres_changes', { event: '*', schema: 'public', table: 'rider_tasks' }, () => { void refresh(); }).subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_orders' }, () => { void refresh(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rider_tasks' }, () => { void refresh(); }).subscribe();
     return () => {
       void supabase.removeChannel(channel);
     };
   }, [refresh]);
+
+  // Push: show/sound while open, register the device token, and open Jobs when a notification is tapped.
+  const pushHandledRef = useRef(createHandledTracker());
+  const activeRef = useRef(false);
+  const pushRegisteredAtRef = useRef(0);
+  useEffect(() => { activeRef.current = !!active; }, [active]);
+  useEffect(() => { configureNotificationHandler(); }, []);
+  const registerPush = useCallback(async (force = false) => {
+    const now = Date.now();
+    if (!force && now - pushRegisteredAtRef.current < 6 * 3600 * 1000) return;
+    pushRegisteredAtRef.current = now;
+    const result = await registerRiderPush();
+    if (!result.ok) { pushRegisteredAtRef.current = 0; if (result.reason === 'permission') setPushWarning('Notifications are turned off. Turn them on in your phone settings to be alerted about new deliveries.'); }
+    else setPushWarning('');
+  }, []);
+  useEffect(() => { void registerPush(true); }, [registerPush, riderApproved]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') void registerPush(); });
+    const tokenSub = Notifications.addPushTokenListener(() => { void registerPush(true); });
+    const received = Notifications.addNotificationReceivedListener(() => { void refresh(); });
+    return () => { sub.remove(); tokenSub.remove(); received.remove(); };
+  }, [registerPush, refresh]);
+  const lastResponse = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!lastResponse || lastResponse.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    if (!pushHandledRef.current.firstTime(lastResponse.notification.request.identifier)) return;
+    const route = routeForPush(parsePushData(lastResponse.notification.request.content.data), activeRef.current);
+    if (route.tab) setTab(route.tab);
+    if (route.refresh) void refresh();
+  }, [lastResponse, refresh]);
 
   const loadAccount = useCallback(async () => {
     const { data: auth, error: authError } = await supabase.auth.getUser();
@@ -1718,6 +1729,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
         )}
       </View>
 
+      {!!pushWarning && <Text style={styles.notice}>{pushWarning}</Text>}
       {!riderApproved && !loading && (
         <Text style={styles.notice}>{approvalNotice}</Text>
       )}
@@ -1877,7 +1889,7 @@ export default function RiderDashboard({ canAcceptTasks, onSignOut }: Props) {
                 <Button label={accountBusy?'Saving…':'Save account details'} disabled={accountBusy} onPress={()=>void savePayoutDetails()}/>
               </View>
 
-              {onSignOut?<Pressable style={styles.signOutAccount} onPress={onSignOut}><Text style={styles.signOutAccountText}>Sign out</Text></Pressable>:null}
+              {onSignOut?<Pressable style={styles.signOutAccount} onPress={() => { void unregisterRiderPush().finally(onSignOut); }}><Text style={styles.signOutAccountText}>Sign out</Text></Pressable>:null}
             </>
           )}
           {tab === 'alerts' && (
