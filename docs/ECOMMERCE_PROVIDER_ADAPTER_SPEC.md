@@ -152,3 +152,11 @@ A provider is not marked supported until the exact supported version/configurati
 7. Confirm whether outbound store callbacks are enabled for the pilot and what minimum delivery status fields they may contain.
 
 No decision above is silently assumed by this specification.
+
+## Implemented shared signature primitives
+
+The isolated gateway branch now includes:
+- `supabase/functions/_shared/ecommerce-signature.mjs`: RABTA custom API HMAC-SHA256 over the exact UTF-8 bytes of `timestamp.nonce.rawBody`, a five-minute default clock-skew window, nonce syntax validation and WebCrypto signature verification.
+- `supabase/functions/_shared/provider-webhook-signatures.mjs`: raw-body HMAC-SHA256/base64 verification helpers for Shopify's `X-Shopify-Hmac-Sha256` and WooCommerce's `X-WC-Webhook-Signature`.
+
+Both helpers reject malformed signatures and short secrets. Unit tests cover valid signatures, altered payloads, wrong secrets, malformed headers and expired timestamps. These are reusable security primitives only: no provider webhook endpoint, connection lookup, durable replay store or live webhook subscription has been enabled yet.
