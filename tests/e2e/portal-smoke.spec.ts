@@ -134,6 +134,17 @@ test.describe("RABTA public website", () => {
     expect(errors, "The public website must not throw browser runtime errors").toEqual([]);
   });
 
+  test("public Rider entry opens the app download options, not registration", async ({ page }) => {
+    const errors = await collectPageErrors(page);
+    await page.goto("/rider");
+    await expect(page.getByRole("heading", { name: "Get the RABTA Rider App" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Android" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "iPhone" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create rider account" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Coming soon" })).toHaveCount(2);
+    expect(errors, "Public Rider download page must not throw browser runtime errors").toEqual([]);
+  });
+
   test("public information pages open and return home", async ({ page }) => {
     const errors = await collectPageErrors(page);
     await page.goto("/");
