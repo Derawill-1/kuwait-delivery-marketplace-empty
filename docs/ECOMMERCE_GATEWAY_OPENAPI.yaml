@@ -1,0 +1,323 @@
+openapi: 3.1.0
+info:
+  title: RABTA E-commerce Gateway API
+  version: 1.0.0-draft
+  description: |
+    Draft provider-neutral contract for approved e-commerce integrations.
+    This is a design artifact, not a statement that the endpoint is deployed.
+    Order intake remains disabled until RABTA's billing, authorization,
+    idempotency, security and release gates are approved.
+servers:
+  - url: https://api.rabta.example
+    description: Placeholder only; replace with the approved production API host.
+tags:
+  - name: Delivery requests
+  - name: Delivery status
+paths:
+  /v1/integrations/{connectionId}/delivery-requests:
+    post:
+      tags: [Delivery requests]
+      operationId: createDeliveryRequest
+      summary: Submit an eligible store order for RABTA delivery
+      description: |
+        The integration submits delivery facts, not payment or dispatch authority.
+        RABTA must resolve the vendor from the authenticated connection, validate
+        serviceability and pricing server-side, and verify RABTA delivery payment
+        before the request can become dispatch-eligible. Store merchandise payment
+        does not settle RABTA's delivery charge.
+      security:
+        - integrationKey: []
+          requestHmac: []
+      parameters:
+        - $ref: '#/components/parameters/ConnectionId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/RequestTimestamp'
+        - $ref: '#/components/parameters/RequestNonce'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryRequest'
+            examples:
+              storeOrder:
+                value:
+                  source:
+                    provider: woocommerce
+                    external_store_id: store-84
+                    external_order_id: "WC-10482"
+                    event_id: "evt-7b2d"
+                    occurred_at: "2026-12-06T00:00:00Z"
+                  recipient:
+                    name: "Recipient"
+                    phone: "+96550000000"
+                  pickup:
+                    contact_name: "Store dispatch"
+                    phone: "+96551111111"
+                    address: "Store pickup address, Kuwait"
+                  dropoff:
+                    address: "Recipient delivery address, Kuwait"
+                  package:
+                    category: retail
+                    description: "Sealed retail parcel"
+                  requested_window:
+                    starts_at: "2026-12-06T09:00:00Z"
+                    ends_at: "2026-12-06T11:00:00Z"
+      responses:
+        '202':
+          description: Accepted for validation or awaiting RABTA delivery payment; not dispatch-eligible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingDeliveryRequest'
+        '201':
+          description: Delivery request created and payment gate satisfied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedDeliveryRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: Intake disabled or temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/integrations/{connectionId}/delivery-requests/{requestId}:
+    get:
+      tags: [Delivery status]
+      operationId: getDeliveryRequest
+      summary: Retrieve the RABTA status of a submitted delivery request
+      security:
+        - integrationKey: []
+          requestHmac: []
+      parameters:
+        - $ref: '#/components/parameters/ConnectionId'
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Current delivery status and safe external reference.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Request not found for this connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    integrationKey:
+      type: apiKey
+      in: header
+      name: X-Rabta-Integration-Key
+      description: Per-connection secret; shown once at creation and revocable.
+    requestHmac:
+      type: apiKey
+      in: header
+      name: X-Rabta-Signature
+      description: HMAC-SHA256 signature of timestamp + nonce + exact raw request body.
+  parameters:
+    ConnectionId:
+      name: connectionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    RequestTimestamp:
+      name: X-Rabta-Timestamp
+      in: header
+      required: true
+      schema: { type: string, format: date-time }
+    RequestNonce:
+      name: X-Rabta-Nonce
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+  schemas:
+    DeliveryRequest:
+      type: object
+      additionalProperties: false
+      required: [source, recipient, pickup, dropoff, package]
+      properties:
+        source:
+          type: object
+          additionalProperties: false
+          required: [provider, external_store_id, external_order_id, occurred_at]
+          properties:
+            provider:
+              type: string
+              enum: [shopify, woocommerce, adobe_commerce, custom]
+            external_store_id: { type: string, minLength: 1, maxLength: 200 }
+            external_order_id: { type: string, minLength: 1, maxLength: 200 }
+            event_id: { type: string, maxLength: 200 }
+            occurred_at: { type: string, format: date-time }
+        recipient:
+          type: object
+          additionalProperties: false
+          required: [name, phone]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 160 }
+            phone: { type: string, minLength: 6, maxLength: 32 }
+        pickup:
+          $ref: '#/components/schemas/LocationContact'
+        dropoff:
+          $ref: '#/components/schemas/Location'
+        package:
+          type: object
+          additionalProperties: false
+          required: [category]
+          properties:
+            category: { type: string, minLength: 1, maxLength: 80 }
+            description: { type: string, maxLength: 500 }
+        delivery_instructions: { type: string, maxLength: 1000 }
+        requested_window:
+          type: object
+          additionalProperties: false
+          properties:
+            starts_at: { type: string, format: date-time }
+            ends_at: { type: string, format: date-time }
+        merchant_reference: { type: string, maxLength: 200 }
+      not:
+        anyOf:
+          - required: [paid]
+          - required: [price]
+          - required: [rider_id]
+          - required: [dispatch_status]
+          - required: [rabta_order_number]
+    LocationContact:
+      allOf:
+        - $ref: '#/components/schemas/Location'
+        - type: object
+          required: [contact_name, phone]
+          properties:
+            contact_name: { type: string, minLength: 1, maxLength: 160 }
+            phone: { type: string, minLength: 6, maxLength: 32 }
+    Location:
+      type: object
+      additionalProperties: false
+      required: [address]
+      properties:
+        address: { type: string, minLength: 5, maxLength: 1000 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        address_reference: { type: string, maxLength: 200 }
+    PendingDeliveryRequest:
+      type: object
+      required: [request_id, state, payment]
+      properties:
+        request_id: { type: string, format: uuid }
+        state:
+          type: string
+          enum: [pending_validation, payment_required]
+        payment:
+          type: object
+          properties:
+            state: { type: string, enum: [required, pending] }
+            checkout_reference: { type: string }
+            expires_at: { type: string, format: date-time }
+        idempotent_replay: { type: boolean }
+    CreatedDeliveryRequest:
+      type: object
+      required: [request_id, state, rabta_reference, external_reference]
+      properties:
+        request_id: { type: string, format: uuid }
+        state: { type: string, enum: [created, awaiting_dispatch] }
+        rabta_reference:
+          type: object
+          required: [global, vendor_local]
+          properties:
+            global: { type: string, example: RBT-00001 }
+            vendor_local: { type: string, example: PP-00001 }
+        external_reference:
+          type: object
+          required: [store_id, order_id]
+          properties:
+            store_id: { type: string }
+            order_id: { type: string }
+        status_url: { type: string, format: uri }
+        idempotent_replay: { type: boolean }
+    DeliveryStatus:
+      type: object
+      required: [request_id, state, updated_at]
+      properties:
+        request_id: { type: string, format: uuid }
+        state:
+          type: string
+          enum: [pending_validation, payment_required, created, awaiting_dispatch, accepted, picked_up, in_transit, delivered, cancelled, return_started, returned, exception]
+        rabta_reference:
+          type: object
+          properties:
+            global: { type: string }
+            vendor_local: { type: string }
+        updated_at: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [INVALID_REQUEST, UNAUTHORIZED, VENDOR_NOT_ELIGIBLE, INTEGRATION_NOT_ACTIVE, SERVICE_NOT_AVAILABLE, PAYMENT_REQUIRED, PAYMENT_NOT_VERIFIED, IDEMPOTENCY_CONFLICT, DUPLICATE_EXTERNAL_ORDER, RATE_LIMITED, INTAKE_DISABLED, NOT_FOUND]
+            message: { type: string }
+            request_id: { type: string }
+    BadRequest:
+      description: Malformed request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing or invalid integration authentication or signature.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Connection is not authorized for this vendor or operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Idempotency or external-order conflict.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: Business validation, serviceability or payment validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
