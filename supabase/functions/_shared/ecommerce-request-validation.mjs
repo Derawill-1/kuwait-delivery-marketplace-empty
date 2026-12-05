@@ -41,13 +41,13 @@ function stringField(value, path, { required = false, min = 0, max = 1000 } = {}
   if (value === null) throw new DeliveryRequestValidationError(path, "must not be null");
   if (typeof value !== "string") throw new DeliveryRequestValidationError(path, "must be text");
   const normalized = value.trim();
-  if (required && normalized.length < Math.max(1, min)) throw new DeliveryRequestValidationError(path, "must not be empty");
+  if (required && normalized.length === 0) throw new DeliveryRequestValidationError(path, "must not be empty");
   if (normalized.length < min || normalized.length > max) throw new DeliveryRequestValidationError(path, `must be between ${min} and ${max} characters`);
   return normalized;
 }
 
 function dateTimeField(value, path) {
-  const text = stringField(value, path, { required: true, min: 20, max: 40 });
+  const text = stringField(value, path, { required: true, min: 1, max: 40 });
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(text) || !Number.isFinite(Date.parse(text))) {
     throw new DeliveryRequestValidationError(path, "must be an RFC 3339 date-time");
   }
