@@ -126,10 +126,11 @@ test.describe("RABTA public website", () => {
     await expect(page.locator(".app-shell")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { name: /أعمالك/ })).toBeVisible();
 
-    await page.getByRole("button", { name: "Toggle navigation" }).click();
-    await expect(page.locator(".menu-panel")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.locator(".menu-panel")).toHaveCount(0);
+    // The landing page now has a visible top navigation instead of a hamburger menu.
+    const mainNav = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(mainNav).toBeVisible();
+    await expect(mainNav.getByRole("button")).toHaveCount(6);
+    await expect(mainNav.locator("button.active")).toHaveCount(1);
 
     expect(errors, "The public website must not throw browser runtime errors").toEqual([]);
   });
@@ -148,8 +149,7 @@ test.describe("RABTA public website", () => {
   test("public information pages open and return home", async ({ page }) => {
     const errors = await collectPageErrors(page);
     await page.goto("/");
-    await page.getByRole("button", { name: "Toggle navigation" }).click();
-    await page.getByRole("button", { name: "About RABTA" }).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "About RABTA" }).click();
     await expect(page.getByRole("heading", { name: "About RABTA" })).toBeVisible();
     await page.getByRole("button", { name: "Back" }).click();
     await expect(page.getByRole("heading", { name: /Your business/i })).toBeVisible();
