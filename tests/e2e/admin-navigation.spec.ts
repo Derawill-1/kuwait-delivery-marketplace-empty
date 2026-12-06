@@ -219,6 +219,8 @@ for (const variant of [
       const active = page.locator(".admin-nav-item.admin-nav-active");
       await expect(active).toHaveCount(1);
       await expect(active).toHaveAttribute("aria-current", "page");
+      await expect(page.locator(".admin-workspace-tabs .admin-workspace-tab")).toHaveCount(2);
+      await expect(page.locator(".admin-workspace-tabs .admin-workspace-tab-active")).toHaveAttribute("aria-current", "page");
       const bg = async (loc: ReturnType<Page["locator"]>) => loc.evaluate(el => getComputedStyle(el).backgroundColor);
       const activeBg = await bg(active);
       const inactiveBg = await bg(items.nth(1));
@@ -228,6 +230,7 @@ for (const variant of [
       await expect(items.nth(1)).toHaveClass(/admin-nav-active/);
       await expect(items.nth(1)).toHaveAttribute("aria-current", "page");
       await expect(items.nth(0)).not.toHaveAttribute("aria-current", "page");
+      await expect(page.locator(".admin-workspace-tabs .admin-workspace-tab-active")).toHaveText("BI & Growth");
       // The selected item is kept inside the scroller's visible area.
       const visible = await items.nth(1).evaluate(el => {
         const b = el.closest(".admin-nav-scroll")!.getBoundingClientRect(), r = el.getBoundingClientRect();
