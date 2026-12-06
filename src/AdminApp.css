@@ -956,7 +956,7 @@
 .admin-app.dark-mode td{border-color:#34463a;color:#e8f0eb;}
 .admin-app.dark-mode .admin-secondary{background:#26392e;color:#e8f0eb;border-color:#405448;}
 
-.admin-brand{margin-left:52px;}.admin-brand-icon{width:43px;height:43px;object-fit:contain;border-radius:12px;}.admin-summary-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;font:inherit;cursor:pointer;}.admin-summary-card:hover,.admin-summary-card:focus-visible{outline:2px solid var(--md3-legacy-color-23865a,#23865a);outline-offset:2px;transform:translateY(-1px);}
+.admin-brand{margin:0;min-width:0;flex-shrink:0;align-items:center;gap:12px;}.admin-brand > div{min-width:0;text-align:start;}.admin-brand strong,.admin-brand span{display:block;text-align:start;}.admin-brand-icon{width:43px;height:43px;object-fit:contain;border-radius:12px;flex:0 0 auto;}.admin-summary-card{appearance:none;-webkit-appearance:none;width:100%;text-align:left;font:inherit;cursor:pointer;}.admin-summary-card:hover,.admin-summary-card:focus-visible{outline:2px solid var(--md3-legacy-color-23865a,#23865a);outline-offset:2px;transform:translateY(-1px);}
 
 /* Centrally managed Rider help and training editor */
 .admin-help-article-list{display:grid;gap:8px;margin:16px 0;}
@@ -1077,7 +1077,11 @@
   font-weight: 500;
   line-height: 20px;
   text-align: start;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  min-width: 0;
+  max-width: 100%;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color .15s ease, color .15s ease;
