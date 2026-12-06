@@ -230,7 +230,7 @@ for (const variant of [
       await expect(items.nth(1)).toHaveClass(/admin-nav-active/);
       await expect(items.nth(1)).toHaveAttribute("aria-current", "page");
       await expect(items.nth(0)).not.toHaveAttribute("aria-current", "page");
-      await expect(page.locator(".admin-workspace-tabs .admin-workspace-tab-active")).toHaveText("BI & Growth");
+      await expect(page.locator(".admin-workspace-tabs .admin-workspace-tab-active")).toHaveText("Operations Control Centre");
       // The selected item is kept inside the scroller's visible area.
       const visible = await items.nth(1).evaluate(el => {
         const b = el.closest(".admin-nav-scroll")!.getBoundingClientRect(), r = el.getBoundingClientRect();
