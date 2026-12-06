@@ -1108,7 +1108,7 @@
 }
 
 
-/* Admin mobile alignment: shared page gutters and compact scroll navigation */
+/* Admin mobile navigation: equal outer gutters and scrolling contained inside the padded bar */
 @media (max-width: 760px) {
   .admin-header {
     box-sizing: border-box;
@@ -1124,33 +1124,30 @@
   }
   .admin-sidebar {
     box-sizing: border-box;
-    width: calc(100% - 24px) !important;
-    min-width: 0;
-    margin: 0 auto !important;
-    padding: 8px 12px !important;
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
+    width: 100% !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 8px 12px !important;
     gap: 2px !important;
+    align-items: center;
+    flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    overscroll-behavior-inline: contain;
+    overscroll-behavior-x: contain;
     scroll-padding-inline: 12px;
     -webkit-overflow-scrolling: touch;
   }
   .admin-sidebar::before,
   .admin-sidebar::after {
-    content: "";
-    display: block;
-    flex: 0 0 4px;
-    width: 4px;
-    height: 1px;
-    pointer-events: none;
+    content: none !important;
+    display: none !important;
   }
   .admin-sidebar .admin-nav-item {
     box-sizing: border-box;
     flex: 0 0 auto;
     width: auto;
+    min-width: max-content;
     min-height: 38px;
     margin: 0 !important;
     padding: 8px 9px !important;
