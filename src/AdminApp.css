@@ -1051,6 +1051,9 @@
   text-align: start;
 }
 .admin-app .admin-nav { display: block; min-width: 0; }
+.admin-app .admin-nav-group { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.admin-app .admin-nav-group-label { margin:14px 16px 4px; color:var(--md-sys-color-on-surface-variant,#59645c); font-size:11px; font-weight:750; line-height:16px; letter-spacing:.08em; text-transform:uppercase; }
+.admin-app .admin-nav-group:first-child .admin-nav-group-label { margin-top:0; }
 .admin-app .admin-nav-scroll {
   display: flex;
   flex-direction: column;
@@ -1110,6 +1113,8 @@
 .admin-app .admin-content > h1 { margin-block: 0 8px; }
 
 @media (max-width: 900px) {
+  .admin-app .admin-nav-group { display:contents; }
+  .admin-app .admin-nav-group-label { display:none; }
   .admin-app .admin-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .admin-app .admin-sidebar {
     top: 0;
