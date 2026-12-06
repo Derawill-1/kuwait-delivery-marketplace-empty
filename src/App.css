@@ -1362,3 +1362,62 @@ button:disabled {
 }
 
 .brand-mark-image{width:42px;height:42px;display:block;object-fit:contain;border-radius:12px;}
+
+
+/* Public landing page: always-visible top navigation */
+.public-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 1vw, 12px);
+  min-width: 0;
+}
+.public-top-nav button {
+  min-height: 42px;
+  padding: 0 clamp(7px, 1vw, 13px);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.public-top-nav button:hover,
+.public-top-nav button.active {
+  background: var(--green-light);
+  color: var(--green-dark);
+}
+@media (max-width: 900px) {
+  .topbar { gap: 10px; }
+  .public-top-nav { gap: 0; }
+  .public-top-nav button { padding: 0 7px; font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .topbar {
+    min-height: 68px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-top: 9px;
+    padding-bottom: 7px;
+    row-gap: 5px;
+  }
+  .public-top-nav {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    padding: 0 0 2px;
+  }
+  .public-top-nav::-webkit-scrollbar { display: none; }
+  .public-top-nav button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+  .topbar-actions { margin-inline-start: auto; }
+}
