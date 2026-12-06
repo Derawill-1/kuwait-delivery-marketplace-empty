@@ -1,17 +1,38 @@
 name: Verify RABTA web
-# Runs only when web source changes on this working branch: type-check, source audit and production build.
+# Validate both the consolidated release branch and isolated feature branches in PRs.
 on:
   push:
-    branches: [rabta/native-suite-consolidated]
+    branches:
+      - rabta/native-suite-consolidated
+      - rabta/ecommerce-gateway-foundation
     paths:
       - 'src/**'
       - 'index.html'
       - 'public/**'
       - 'package.json'
+      - 'package-lock.json'
       - 'scripts/**'
+      - 'tests/**'
+      - 'playwright.config.ts'
+      - '.github/workflows/verify-rabta-web.yml'
+      - 'vite.config.*'
+  pull_request:
+    branches:
+      - rabta/native-suite-consolidated
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'playwright.config.ts'
       - '.github/workflows/verify-rabta-web.yml'
       - 'vite.config.*'
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -21,7 +42,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install --no-audit --no-fund
+      - name: Install web dependencies (reconcile the currently stale lockfile)
+        run: npm install --no-audit --no-fund
       - run: npm run test:source-audit
       - run: npm run test:unit
       - run: npm run build
+      - name: Install Chromium for browser regression tests
+        run: npx playwright install --with-deps chromium
+      - name: Run browser regression tests
+        run: npm run test:e2e

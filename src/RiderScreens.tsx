@@ -107,7 +107,9 @@ function JobCard({ task, renderMap, onOpen }: { task: any; renderMap: (t: any, s
           <div className="rcard__tags">
             <M3Pill tone="neutral">{m.isBatch ? 'Bulk · ' + m.stops.length + ' stops' : 'Single'}</M3Pill>
             <M3Pill tone={m.w.tone}>{m.w.label}</M3Pill>
+            {task.dispatchRank===1&&<M3Pill tone="attention">Recommended</M3Pill>}
           </div>
+          {task.dispatchRank===1&&task.dispatchReasons?.length>0&&<span className="rcard__row">{task.dispatchReasons.join(' · ')}</span>}
           <strong className="rcard__price">{m.pay > 0 ? kd(m.pay) : 'Price pending'}</strong>
           <span className="rcard__row"><Ic d={CLOCK} />{m.min > 0 ? Math.round(m.min) + ' minutes' : '—'}</span>
           <span className="rcard__row"><Ic d={ROUTE} />{m.km > 0 ? m.km.toFixed(1) + ' km' : '—'}</span>
@@ -138,7 +140,9 @@ function JobDetail({ task, approved, hasActive, accepting, renderMap, onBack, on
           <div className="rcard__tags">
             <M3Pill tone="neutral">{m.isBatch ? 'Bulk · ' + m.stops.length + ' stops' : 'Single'}</M3Pill>
             <M3Pill tone={m.w.tone}>{m.w.label}</M3Pill>
+            {task.dispatchRank===1&&<M3Pill tone="attention">Recommended</M3Pill>}
           </div>
+          {task.dispatchReasons?.length>0&&<p className="rider-muted">Recommendation basis: {task.dispatchReasons.join(' · ')}</p>}
           <strong className="rcard__price rdetail__price">{m.pay > 0 ? kd(m.pay) : 'Price pending'}</strong>
           <div className="rlist">
             <div className="rrow"><span>Time</span><strong>{m.min > 0 ? Math.round(m.min) + ' minutes' : '—'}</strong></div>
@@ -360,6 +364,7 @@ export function RiderJobsScreen(p: any) {
       ) : (
         <>
           <div className="rider-results-heading"><h2>Available jobs</h2><span>{p.tasks.length}</span></div>
+          <p className="rider-muted">Recommendations use verified road pickup ETA and how long a job has waited. You choose whether to accept; tasks are never auto-assigned.</p>
           <div className="rjob-list">
             {p.tasks.map((t: any, i: number) => (
               <JobCard key={taskKey(t) || i} task={t} renderMap={p.renderMap} onOpen={() => setSel(t)} />

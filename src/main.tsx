@@ -39,7 +39,7 @@ createRoot(document.getElementById('root')!).render(
         : isVendorPage
           ? <><RiderSplash role="vendor" /><VendorApp /></>
           : isPublicRiderPage
-            ? <App initialPage="signup" />
+            ? <App initialPage="download" />
             : <App />}
   </StrictMode>,
 )

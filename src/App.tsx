@@ -476,40 +476,6 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
     >
       <header className="topbar">
 
-        {page === "download" && (
-          <section className="form-section">
-            <div className="form-narrow">
-              <div className="content-card">
-                <span className="eyebrow">RABTA RIDERS</span>
-                <h1>{isArabic ? "حمّل تطبيق رابطة للمندوبين" : "Get the RABTA Rider App"}</h1>
-                <p>{isArabic ? "أنشئ حسابك وسجّل بيانات التحقق داخل تطبيق المندوبين بعد تثبيته." : "Rider registration and verification take place inside the Rider app after installation."}</p>
-                <div className="notice" role="status">
-                  {isArabic ? "التنزيل غير متاح بعد. روابط التطبيقات ستُضاف عند نشر النسخ الرسمية." : "Downloads are not available yet. Official links will appear here when the apps are published."}
-                </div>
-                <div className="lp-grid lp-grid--2">
-                  <article className="lp-card">
-                    <h2>Android</h2>
-                    <p>{isArabic ? "ملف APK الرسمي" : "Official Android APK"}</p>
-                    <button className="button button-outline button-full" type="button" disabled>
-                      {isArabic ? "قريباً" : "Coming soon"}
-                    </button>
-                  </article>
-                  <article className="lp-card">
-                    <h2>iPhone</h2>
-                    <p>{isArabic ? "متجر App Store" : "Apple App Store"}</p>
-                    <button className="button button-outline button-full" type="button" disabled>
-                      {isArabic ? "قريباً" : "Coming soon"}
-                    </button>
-                  </article>
-                </div>
-                <button className="button button-primary button-full" type="button" onClick={() => navigate("home")}>
-                  {isArabic ? "العودة إلى الصفحة الرئيسية" : "Back to home"}
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
         {page === "info" && (
           <M3Button
             className="back-icon"
@@ -570,6 +536,40 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
 
 
       <main className="main-content">
+        {page === "download" && (
+          <section className="form-section">
+            <div className="form-narrow">
+              <div className="content-card">
+                <span className="eyebrow">RABTA RIDERS</span>
+                <h1>{isArabic ? "حمّل تطبيق رابطة للمندوبين" : "Get the RABTA Rider App"}</h1>
+                <p>{isArabic ? "أنشئ حسابك وسجّل بيانات التحقق داخل تطبيق المندوبين بعد تثبيته." : "Rider registration and verification take place inside the Rider app after installation."}</p>
+                <div className="notice" role="status">
+                  {isArabic ? "التنزيل غير متاح بعد. روابط التطبيقات ستُضاف عند نشر النسخ الرسمية." : "Downloads are not available yet. Official links will appear here when the apps are published."}
+                </div>
+                <div className="lp-grid lp-grid--2">
+                  <article className="lp-card">
+                    <h2>Android</h2>
+                    <p>{isArabic ? "ملف APK الرسمي" : "Official Android APK"}</p>
+                    <button className="button button-outline button-full" type="button" disabled>
+                      {isArabic ? "قريباً" : "Coming soon"}
+                    </button>
+                  </article>
+                  <article className="lp-card">
+                    <h2>iPhone</h2>
+                    <p>{isArabic ? "متجر App Store" : "Apple App Store"}</p>
+                    <button className="button button-outline button-full" type="button" disabled>
+                      {isArabic ? "قريباً" : "Coming soon"}
+                    </button>
+                  </article>
+                </div>
+                <button className="button button-primary button-full" type="button" onClick={() => navigate("home")}>
+                  {isArabic ? "العودة إلى الصفحة الرئيسية" : "Back to home"}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {page === "home" && (
           <section className="hero-section">
             <div className="hero-copy">
