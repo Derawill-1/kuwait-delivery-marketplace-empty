@@ -1,0 +1,38 @@
+name: Verify vendor-api
+# Runs only when the vendor-api Edge Function, its migration or its tests change. It never touches any Supabase project:
+# Deno type-check + tests run on the runner, and the database tests run on a throwaway PostgreSQL started on the runner.
+on:
+  push:
+    branches: [rabta/native-suite-consolidated]
+    paths:
+      - 'supabase/functions/vendor-api/**'
+      - 'supabase/migrations/20261205200000_vendor_api_atomic_status.sql'
+      - 'tests/db/vendor_api_status.*'
+      - 'tests/unit/vendorApiHandler.test.mjs'
+      - '.github/workflows/verify-vendor-api.yml'
+  workflow_dispatch:
+jobs:
+  deno:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno --version
+      - name: Type-check the Edge Function entry point and handler (strict)
+        run: deno check supabase/functions/vendor-api/index.ts supabase/functions/vendor-api/handler.ts
+      - name: Handler tests on the Deno runtime
+        run: deno test --allow-read tests/unit/vendorApiHandler.test.mjs
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a throwaway PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c 'select version()'
+      - name: Run migration + database tests (scratch database only)
+        run: |
+          chmod -R a+rX . 
+          sudo -u postgres env PSQL="psql" bash tests/db/vendor_api_status.test.sh

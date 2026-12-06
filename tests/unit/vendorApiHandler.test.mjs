@@ -215,3 +215,11 @@ test('verify_jwt stays safe: every session-authenticated action is verified via 
   assert.match(h, /p_actor: user\.id/);
   assert.doesNotMatch(h, /p_actor: body/);
 });
+
+test('both Admin clients (web and native) send expected_status with every admin_set_status request', () => {
+  const web = readFileSync(new URL('../../src/AdminApiManagement.tsx', import.meta.url), 'utf8');
+  const native = readFileSync(new URL('../../rabta-native/src/screens/AdminDashboard.tsx', import.meta.url), 'utf8');
+  assert.match(web, /action:"admin_set_status",vendor_user_id:a\.vendor_user_id,status:to,expected_status:a\.status/);
+  assert.match(native, /action:'admin_set_status',vendor_user_id:vendorId,status,expected_status:expectedStatus/);
+  for (const st of ['active', 'suspended', 'revoked']) assert.ok(native.includes(`updateApiAccount(a.vendor_user_id,'${st}',a.status)`), st);
+});

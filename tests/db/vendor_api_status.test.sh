@@ -4,6 +4,7 @@
 # Each call runs as its own autocommit statement, exactly as PostgREST/Edge Function would, so a failed call that
 # leaves partial state would be visible to the following assertions.
 set -u
+TMPD="$(mktemp -d)"
 DIR="$(cd "$(dirname "$0")" && pwd)"; ROOT="$DIR/../.."
 PSQL="${PSQL:?set PSQL}"; DB="rabta_vapi_test"
 $PSQL -d postgres -qc "drop database if exists $DB" -c "create database $DB" >/dev/null
@@ -94,10 +95,10 @@ ok "T10 matching expected_status accepted" "$(reset active; call $A $V suspended
 for mode in plain stale; do
   reset active; sql "insert into vendor_api_credentials(vendor_user_id,key_hash,status) values ('$V','c1','active'),('$V','c2','active')" >/dev/null
   exp1=null; [ $mode = stale ] && exp1="'active'"
-  ( $PSQL -d $DB -At -q -c "begin; select 'A:'||((public.rabta_vendor_api_set_status('$A','$V','suspended',null,$exp1))->>'status'); select pg_sleep(1.5); commit;" > /var/tmp/rabta-pg/ca.out 2>&1 ) &
+  ( $PSQL -d $DB -At -q -c "begin; select 'A:'||((public.rabta_vendor_api_set_status('$A','$V','suspended',null,$exp1))->>'status'); select pg_sleep(1.5); commit;" > "$TMPD/ca.out" 2>&1 ) &
   sleep 0.4; t0=$(date +%s.%N)
   rb=$($PSQL -d $DB -At -q -c "select 'B:'||((public.rabta_vendor_api_set_status('$A','$V','suspended',null,$exp1))->>'status')" 2>&1); t1=$(date +%s.%N); wait
-  ok "T11[$mode] winner A committed" "$(grep -c 'A:suspended' /var/tmp/rabta-pg/ca.out)" "1"
+  ok "T11[$mode] winner A committed" "$(grep -c 'A:suspended' "$TMPD/ca.out")" "1"
   ok "T11[$mode] loser B waited for A's lock then was rejected" "$(echo "$rb" | grep -c 'ERROR')/$(awk -v a=$t0 -v b=$t1 'BEGIN{print (b-a>0.8)?1:0}')" "1/1"
   ok "T11[$mode] exactly one status change recorded (1 audit, 1 notification, 2 keys revoked once)" "$(cnt admin_audit_log)/$(cnt notifications)/$(sql "select count(*) from vendor_api_credentials where status='revoked'")" "1/1/2"
 done
