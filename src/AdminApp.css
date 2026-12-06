@@ -1086,3 +1086,23 @@
 @media(max-width:420px){.admin-header{padding:10px 14px}.admin-header-controls{gap:8px}.rabta-language-toggle{min-height:36px}.admin-theme-toggle{min-width:38px;min-height:38px}}
 
 @media(max-width:760px){.admin-sidebar{box-sizing:border-box;padding:10px 12px;margin:0 3%;border-radius:12px}.admin-nav-item{padding:10px 12px;min-height:40px}}
+
+
+/* Keep visible gutters at both ends while the mobile admin navigation scrolls */
+@media (max-width: 760px) {
+  .admin-sidebar {
+    box-sizing: border-box;
+    scroll-padding-inline: 12px;
+    overscroll-behavior-inline: contain;
+  }
+  .admin-sidebar::before,
+  .admin-sidebar::after {
+    content: "";
+    display: block;
+    flex: 0 0 12px;
+    pointer-events: none;
+  }
+  .admin-sidebar .admin-nav-item {
+    flex: 0 0 auto;
+  }
+}
