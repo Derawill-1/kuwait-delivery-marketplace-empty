@@ -21,9 +21,9 @@ jobs:
           deno-version: v2.x
       - run: deno --version
       - name: Type-check the Edge Function entry point and handler (strict)
-        run: deno check supabase/functions/vendor-api/index.ts supabase/functions/vendor-api/handler.ts
+        run: deno check --node-modules-dir=none supabase/functions/vendor-api/index.ts supabase/functions/vendor-api/handler.ts
       - name: Handler tests on the Deno runtime
-        run: deno test --allow-read tests/unit/vendorApiHandler.test.mjs
+        run: deno test --node-modules-dir=none --allow-read tests/unit/vendorApiHandler.test.mjs
   database:
     runs-on: ubuntu-latest
     steps:
@@ -34,5 +34,6 @@ jobs:
           sudo -u postgres psql -c 'select version()'
       - name: Run migration + database tests (scratch database only)
         run: |
-          chmod -R a+rX . 
-          sudo -u postgres env PSQL="psql" bash tests/db/vendor_api_status.test.sh
+          # the postgres OS user cannot traverse the runner's home directory, so run from a copy under /tmp
+          mkdir -p /tmp/vt && cp -r tests supabase /tmp/vt/ && chmod -R a+rX /tmp/vt
+          sudo -u postgres env PSQL="psql" bash /tmp/vt/tests/db/vendor_api_status.test.sh
