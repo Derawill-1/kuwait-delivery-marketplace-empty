@@ -1138,10 +1138,14 @@
     scroll-padding-inline: 12px;
     -webkit-overflow-scrolling: touch;
   }
+  /* Real flex spacers keep the first and last nav labels inset throughout scrolling. */
   .admin-sidebar::before,
   .admin-sidebar::after {
-    content: none !important;
-    display: none !important;
+    content: "";
+    display: block;
+    flex: 0 0 12px;
+    min-width: 12px;
+    pointer-events: none;
   }
   .admin-sidebar .admin-nav-item {
     box-sizing: border-box;
