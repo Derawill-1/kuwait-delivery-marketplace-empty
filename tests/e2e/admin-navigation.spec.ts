@@ -171,10 +171,43 @@ for (const variant of [
         await page.setViewportSize({ width, height: 900 });
         const label = `${variant.name} @${width}`;
         expect(await pageOverflow(page), `${label}: horizontal page overflow`).toBeLessThanOrEqual(0);
-        const tops = await page.evaluate(() => [...document.querySelectorAll(".admin-nav-item")].map(i => i.getBoundingClientRect().top));
+        const desktopGeometry = await page.evaluate(() => {
+          const side = document.querySelector<HTMLElement>(".admin-sidebar")!;
+          const header = document.querySelector<HTMLElement>(".admin-header")!;
+          const brand = document.querySelector<HTMLElement>(".admin-brand")!;
+          const sideRect = side.getBoundingClientRect();
+          const sideStyle = getComputedStyle(side);
+          const innerLeft = sideRect.left + parseFloat(sideStyle.borderLeftWidth) + parseFloat(sideStyle.paddingLeft);
+          const innerRight = sideRect.right - parseFloat(sideStyle.borderRightWidth) - parseFloat(sideStyle.paddingRight);
+          const items = [...side.querySelectorAll<HTMLElement>(".admin-nav-item")].map(item => {
+            const r = item.getBoundingClientRect();
+            const style = getComputedStyle(item);
+            const range = document.createRange();
+            range.selectNodeContents(item);
+            const text = range.getBoundingClientRect();
+            return { left: r.left, right: r.right, top: r.top, textLeft: text.left, textRight: text.right, contentLeft: r.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft), contentRight: r.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight), scrollWidth: item.scrollWidth, clientWidth: item.clientWidth, whiteSpace: style.whiteSpace };
+          });
+          const headerRect = header.getBoundingClientRect();
+          const headerStyle = getComputedStyle(header);
+          const brandRect = brand.getBoundingClientRect();
+          const rtl = getComputedStyle(header).direction === "rtl";
+          const brandInset = rtl
+            ? headerRect.right - parseFloat(headerStyle.borderRightWidth) - parseFloat(headerStyle.paddingRight) - brandRect.right
+            : brandRect.left - headerRect.left - parseFloat(headerStyle.borderLeftWidth) - parseFloat(headerStyle.paddingLeft);
+          return { pad: [parseFloat(sideStyle.paddingLeft), parseFloat(sideStyle.paddingRight)], innerLeft, innerRight, items, brandInset };
+        });
+        const tops = desktopGeometry.items.map(item => item.top);
         expect(tops.every((t, i) => i === 0 || t > tops[i - 1]), `${label}: items must be stacked`).toBe(true);
-        const pad = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector(".admin-sidebar")!); return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight)]; });
-        expect(Math.abs(pad[0] - pad[1]), `${label}: unequal sidebar padding`).toBeLessThan(0.01);
+        expect(Math.abs(desktopGeometry.pad[0] - desktopGeometry.pad[1]), `${label}: unequal sidebar padding`).toBeLessThan(0.01);
+        expect(Math.abs(desktopGeometry.brandInset), `${label}: brand must align with header inner edge`).toBeLessThan(1.5);
+        for (const [index, item] of desktopGeometry.items.entries()) {
+          expect(item.left, `${label}: nav item ${index} exceeds sidebar left content edge`).toBeGreaterThanOrEqual(desktopGeometry.innerLeft - 1);
+          expect(item.right, `${label}: nav item ${index} exceeds sidebar right content edge`).toBeLessThanOrEqual(desktopGeometry.innerRight + 1);
+          expect(item.textLeft, `${label}: nav label ${index} exceeds button left padding`).toBeGreaterThanOrEqual(item.contentLeft - 1);
+          expect(item.textRight, `${label}: nav label ${index} exceeds button right padding`).toBeLessThanOrEqual(item.contentRight + 1);
+          expect(item.scrollWidth, `${label}: nav item ${index} has overflowing content`).toBeLessThanOrEqual(item.clientWidth + 1);
+          expect(item.whiteSpace, `${label}: desktop labels must be allowed to wrap`).not.toBe("nowrap");
+        }
         await checkHeadingAlignment(page, label);
       }
     });
