@@ -486,8 +486,6 @@ select:focus-visible, textarea:focus-visible {
 [dir="rtl"] .admin-table-wrap th, [dir="rtl"] .admin-table-wrap td { text-align: start; }
 @media (max-width: 720px) {
   .app-shell, .vendor-app, .rider-app, .admin-app { min-width: 0; }
-  .admin-layout { grid-template-columns: minmax(0, 1fr); }
-  .admin-sidebar { width: 100%; }
   .admin-content { min-width: 0; }
   .admin-table-wrap { max-width: 100%; overflow-x: auto; }
 }

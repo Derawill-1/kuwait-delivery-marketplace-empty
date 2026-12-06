@@ -121,10 +121,10 @@ html[lang="ar"], html[lang="ar"] body,
   min-width: 0;
   gap: var(--md-control-gap);
 }
-:where(.menu-panel, .vendor-menu-panel, .rider-site-menu, .admin-sidebar) {
+:where(.menu-panel, .vendor-menu-panel, .rider-site-menu) {
   gap: 4px;
 }
-:where(.menu-panel, .vendor-menu-panel, .rider-site-menu, .admin-sidebar) :where(a, button) {
+:where(.menu-panel, .vendor-menu-panel, .rider-site-menu) :where(a, button) {
   text-align: start;
   line-height: 1.45;
 }
@@ -134,15 +134,6 @@ html[lang="ar"], html[lang="ar"] body,
   :where(.app-shell, .vendor-app, .rider-app, .admin-app) {
     overflow-wrap: anywhere;
   }
-  :where(.admin-layout) { grid-template-columns: minmax(0, 1fr); }
-  :where(.admin-sidebar) {
-    position: static;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-  }
-  :where(.admin-sidebar) :where(button) { flex: 0 0 auto; }
   :where(.admin-content, .main-content, .vendor-main, .rider-main) {
     padding-inline: var(--md-page-gutter);
   }
