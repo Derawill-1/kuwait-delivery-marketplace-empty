@@ -15,6 +15,8 @@ Apply only after the existing base schema and permissions are verified:
 7. `07-rider-emergency-response.sql`
 8. `08-fraud-risk-human-review.sql`
 9. `09-owner-protection-and-staff-management.sql`
+10. `10-emergency-policy-rate-limit-duty-retention.sql` (replaces pack 07 emergency functions; staging-verified 2026-12-06, not applied to dev/production)
+11. `11-revoke-anon-execute-hardening.sql` (staging-verified; not applied to dev/production)
 
 Files 01–03 are existing foundation packs. Files 04–09 were added on the isolated post-build branch.
 
