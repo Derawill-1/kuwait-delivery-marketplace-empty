@@ -1054,6 +1054,11 @@
 .admin-app .admin-nav-group { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .admin-app .admin-nav-group-label { margin:14px 16px 4px; color:var(--md-sys-color-on-surface-variant,#59645c); font-size:11px; font-weight:750; line-height:16px; letter-spacing:.08em; text-transform:uppercase; }
 .admin-app .admin-nav-group:first-child .admin-nav-group-label { margin-top:0; }
+.admin-app .admin-nav .admin-nav-workspace { font-weight:650; }
+.admin-app .admin-workspace-tabs { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 18px; padding:0 0 12px; border-bottom:1px solid var(--md-sys-color-outline-variant,#d9e1db); }
+.admin-app .admin-workspace-tab { min-height:36px; padding:7px 14px; border:1px solid var(--md-sys-color-outline-variant,#d9e1db); border-radius:999px; background:transparent; color:var(--md-sys-color-on-surface-variant,#414941); font:inherit; font-size:13px; line-height:20px; }
+.admin-app .admin-workspace-tab-active { background:var(--md-sys-color-secondary-container,#d5e8d9); border-color:transparent; color:var(--md-sys-color-on-secondary-container,#101f17); font-weight:700; }
+.admin-app .admin-workspace-tab:focus-visible { outline:2px solid var(--md-sys-color-primary,#356b52); outline-offset:2px; }
 .admin-app .admin-nav-scroll {
   display: flex;
   flex-direction: column;
