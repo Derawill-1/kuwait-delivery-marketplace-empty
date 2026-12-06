@@ -492,6 +492,14 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
           <span>RABTA</span>
         </M3Button>
 
+        <nav className="public-top-nav" aria-label="Main navigation">
+          <M3Button className={page === "home" ? "active" : ""} onClick={() => navigate("home")}>{t.home}</M3Button>
+          <M3Button className={page === "info" && info === "about" ? "active" : ""} onClick={() => openInfo("about")}>{t.about}</M3Button>
+          <M3Button className={page === "info" && info === "how" ? "active" : ""} onClick={() => openInfo("how")}>{t.how}</M3Button>
+          <M3Button className={page === "info" && info === "vendors" ? "active" : ""} onClick={() => openInfo("vendors")}>{t.vendors}</M3Button>
+          <M3Button className={page === "info" && info === "riders" ? "active" : ""} onClick={() => openInfo("riders")}>{t.riders}</M3Button>
+          <M3Button className={page === "info" && info === "contact" ? "active" : ""} onClick={() => openInfo("contact")}>{t.contact}</M3Button>
+        </nav>
         <div className="topbar-actions">
           <M3Button
             className="theme-button"
@@ -503,35 +511,8 @@ function App({ initialPage = "home" }: { initialPage?: Page }) {
             {darkMode ? "☀" : "☾"}
           </M3Button>
           <LanguageToggle language={language} onChange={changeLanguage} />
-          <M3Button
-            className="menu-button"
-            type="button"
-            aria-label="Toggle navigation"
-            aria-expanded={menuOpen}
-            onClick={() => {
-              setMenuOpen(!menuOpen);
-            }}
-          >
-            {menuOpen ? "✕" : "☰"}
-          </M3Button>
         </div>
       </header>
-
-            {menuOpen && (
-        <nav className="menu-panel">
-          <M3Button onClick={() => navigate("home")}>{t.home}</M3Button>
-          <M3Button onClick={() => openInfo("about")}>{t.about}</M3Button>
-          <M3Button onClick={() => openInfo("how")}>{t.how}</M3Button>
-          {page === "home" && (
-<M3Button onClick={() => openInfo("vendors")}>{t.vendors}</M3Button>
-)}
-          {page === "home" && (
-<M3Button onClick={() => openInfo("riders")}>{t.riders}</M3Button>
-)}
-          <M3Button onClick={() => openInfo("contact")}>{t.contact}</M3Button>
-          <M3Button onClick={() => openInfo("policies")}>{t.policiesLink}</M3Button>
-        </nav>
-      )}
 
 
 
