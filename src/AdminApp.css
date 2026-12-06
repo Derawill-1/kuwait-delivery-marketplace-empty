@@ -1175,3 +1175,6 @@
     margin: 16px auto !important;
   }
 }
+
+.admin-profile-button{min-height:38px;padding:7px 12px;border:1px solid var(--md3-legacy-color-dce5df,#dce5df);border-radius:999px;background:transparent;color:inherit;font-size:13px}
+@media(max-width:760px){.admin-profile-button{min-height:36px;padding:6px 10px}}
